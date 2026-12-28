@@ -1,6 +1,7 @@
 """应用入口。所有业务接口共用身份与存储，仅测试显式注入替身。"""
-from contextlib import asynccontextmanager
+
 import os
+from contextlib import asynccontextmanager
 from pathlib import Path
 from secrets import token_urlsafe
 
@@ -9,11 +10,20 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from contracts.materials import LibraryEngine
+
+from . import libraries, workspace
 from .context import (
-    COOKIE_NAME, COOKIE_SECONDS, Clock, DeactivateHook, Services,
-    find_learner, identifier, session_hash, system_time,
+    COOKIE_NAME,
+    COOKIE_SECONDS,
+    Clock,
+    DeactivateHook,
+    Services,
+    find_learner,
+    identifier,
+    session_hash,
+    system_time,
 )
-from .db import Database, ROOT
+from .db import ROOT, Database
 from .http import ApiBoundary, install_error_handlers
 from .migrate import MIGRATION_DIRS, migrate
 
@@ -33,14 +43,19 @@ def create_app(
         selected = engine
         if selected is None:
             from learning.library import create_engine
+
             selected = create_engine()
         migrate(db, migration_dirs)
         app.state.services = Services(db, selected, clock or system_time, on_deactivate)
         yield
 
     app = FastAPI(
-        title="MasteryPath", version="0.2", lifespan=lifespan,
-        docs_url=None, redoc_url=None, openapi_url="/api/v1/openapi.json",
+        title="MasteryPath",
+        version="0.2",
+        lifespan=lifespan,
+        docs_url=None,
+        redoc_url=None,
+        openapi_url="/api/v1/openapi.json",
     )
     allowed = os.getenv("MP_ALLOWED_HOSTS", "localhost,127.0.0.1,testserver")
     app.add_middleware(ApiBoundary)
@@ -71,10 +86,18 @@ def create_app(
                 (session_hash(token), learner_id, now, now + COOKIE_SECONDS * 1000),
             )
         response.set_cookie(
-            COOKIE_NAME, token, max_age=COOKIE_SECONDS, httponly=True,
-            secure=request.url.scheme == "https", samesite="strict", path="/",
+            COOKIE_NAME,
+            token,
+            max_age=COOKIE_SECONDS,
+            httponly=True,
+            secure=request.url.scheme == "https",
+            samesite="strict",
+            path="/",
         )
         return {"learnerId": learner_id}
+
+    for router in (workspace.router, libraries.router):
+        app.include_router(router, prefix="/api/v1")
 
     dist = Path(web_dist) if web_dist is not None else ROOT / "web/dist"
     if dist.is_dir():

@@ -1,10 +1,11 @@
 """按统一序号应用业务和学习模块的迁移。每次升级全量成功或一并回滚。"""
+
 import hashlib
-from pathlib import Path
 import re
 import sqlite3
+from pathlib import Path
 
-from .db import Database, ROOT
+from .db import ROOT, Database
 
 MIGRATION_DIRS = (ROOT / "server/migrations", ROOT / "learning/migrations")
 
@@ -13,8 +14,8 @@ def _execute(db: sqlite3.Connection, script: str) -> None:
     # executescript 会先提交未完成事务。按完整语句执行也支持触发器内的分号。
     start = 0
     for i, character in enumerate(script):
-        if character == ";" and sqlite3.complete_statement(script[start:i + 1]):
-            db.execute(script[start:i + 1])
+        if character == ";" and sqlite3.complete_statement(script[start : i + 1]):
+            db.execute(script[start : i + 1])
             start = i + 1
     if script[start:].strip():
         db.execute(script[start:])
@@ -34,7 +35,7 @@ def migrate(database: Database, directories: tuple[Path, ...] = MIGRATION_DIRS) 
         db.execute("""CREATE TABLE IF NOT EXISTS schema_migrations (
                         name TEXT PRIMARY KEY NOT NULL, digest TEXT NOT NULL)""")
         existing = dict(db.execute("SELECT name, digest FROM schema_migrations ORDER BY name"))
-        if list(existing) != [p.name for p in files[:len(existing)]]:
+        if list(existing) != [p.name for p in files[: len(existing)]]:
             raise RuntimeError("当前数据库版本与迁移序列不兼容，请使用对应版本或恢复备份。")
         for path in files:
             script = path.read_text(encoding="utf-8")

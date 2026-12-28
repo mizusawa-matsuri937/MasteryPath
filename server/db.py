@@ -1,9 +1,10 @@
 """连接按事务使用，无全局游标。写事务的边界由业务服务决定。"""
+
+import os
+import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-import os
-import sqlite3
 
 ROOT = Path(__file__).resolve().parent.parent
 

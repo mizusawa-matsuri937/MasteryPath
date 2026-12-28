@@ -19,6 +19,7 @@ def clock():
 
         def __call__(self):
             return self.now
+
     return Clock()
 
 
@@ -28,9 +29,11 @@ def factory(storage, clock):
         options.setdefault("engine", object())
         options.setdefault("clock", clock)
         return create_app(
-            storage, migration_dirs=(MIGRATION_DIRS[0], Path(__file__).parent / "migrations"),
+            storage,
+            migration_dirs=(MIGRATION_DIRS[0], Path(__file__).parent / "migrations"),
             **options,
         )
+
     return start
 
 

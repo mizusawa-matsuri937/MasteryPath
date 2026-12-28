@@ -1,8 +1,9 @@
 """请求级身份、时钟及业务事务。权限必须与所保护的数据在同一快照中读取。"""
+
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from hashlib import sha256
 from sqlite3 import Connection
 from time import time_ns
@@ -12,8 +13,8 @@ from uuid import uuid4
 from fastapi import Depends, Request
 
 from contracts.materials import LibraryEngine
-from .db import Database
 
+from .db import Database
 
 COOKIE_NAME = "mp_session"
 COOKIE_SECONDS = 365 * 24 * 60 * 60
@@ -26,7 +27,7 @@ def system_time() -> int:
 
 
 def timestamp(ms: int) -> str:
-    return datetime.fromtimestamp(ms / 1000, timezone.utc).isoformat(timespec="milliseconds")
+    return datetime.fromtimestamp(ms / 1000, UTC).isoformat(timespec="milliseconds")
 
 
 def identifier() -> str:

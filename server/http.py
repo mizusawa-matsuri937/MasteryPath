@@ -1,4 +1,5 @@
 """同源约束、请求上限与面向客户端的稳定错误体。"""
+
 import sqlite3
 
 from fastapi import FastAPI, Request
@@ -10,13 +11,14 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from .context import ApiError
 
-
 FILE_LIMIT = 20 * 1024 * 1024
 REQUEST_LIMIT = FILE_LIMIT + 64 * 1024  # multipart 元数据
 
 
 def error(status: int, code: str, message: str) -> JSONResponse:
-    return JSONResponse({"code": code, "message": message}, status, headers={"Cache-Control": "no-store"})
+    return JSONResponse(
+        {"code": code, "message": message}, status, headers={"Cache-Control": "no-store"}
+    )
 
 
 def install_error_handlers(app: FastAPI) -> None:
@@ -44,6 +46,7 @@ def install_error_handlers(app: FastAPI) -> None:
 
 class ApiBoundary:
     """使用 ASGI 接口，避免截断后续的导师事件流。"""
+
     def __init__(self, app: ASGIApp):
         self.app = app
 
@@ -56,8 +59,11 @@ class ApiBoundary:
             origin = headers.get("origin")
             site = headers.get("sec-fetch-site", "none")
             expected = f"{scope['scheme']}://{headers.get('host', '')}".lower()
-            if (site not in ("none", "same-origin") or len(headers.getlist("origin")) > 1
-                    or (origin is not None and origin.lower() != expected)):
+            if (
+                site not in ("none", "same-origin")
+                or len(headers.getlist("origin")) > 1
+                or (origin is not None and origin.lower() != expected)
+            ):
                 return await error(403, "ORIGIN_DENIED", "请从当前站点发起请求。")(scope, receive, send)
             length = headers.get("content-length")
             if length and (not length.isdecimal() or len(length) > 12 or int(length) > REQUEST_LIMIT):
