@@ -28,6 +28,10 @@ def migrate(database: Database, directories: tuple[Path, ...] = MIGRATION_DIRS) 
     if len({p.name[:3] for p in files}) != len(files):
         raise RuntimeError("数据库迁移序号冲突。")
     database.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    try:
+        database.path.touch(mode=0o600, exist_ok=False)
+    except FileExistsError:
+        pass  # 不改变现有文件的所有权或权限。
     applied = []
     with database.connection() as db:
         db.execute("PRAGMA journal_mode=WAL")
