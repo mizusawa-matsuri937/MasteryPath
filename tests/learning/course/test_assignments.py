@@ -323,3 +323,69 @@ def test_simultaneous_enter_and_pinned_old_version(lab):
     assert cards[0]["stem"] == EXAMPLES["versionData"]["stem"]
     with lab.database.transaction() as db:
         assert db.execute("SELECT count(*) FROM attempts").fetchone()[0] == 1
+
+
+def test_unbound_card_history_and_review_are_rechecked_on_new_publication(lab):
+    from server.assessment import issue
+
+    lab.now = START
+    with lab.database.transaction(write=True) as db:
+
+        def ai_card(point, stem):
+            return issue(
+                db,
+                learner_id="one",
+                scope_id="course-a",
+                point_id=point,
+                source="TUTOR",
+                now=lab.now,
+                card={
+                    "kind": "SHORT",
+                    "stem": stem,
+                    "correctAnswer": "示例",
+                    "explanation": "受限前的合成反馈",
+                },
+            )["attemptId"]
+
+        same = ai_card("point-a", "简述调度方式")
+        copy = ai_card("extra", "上一课所说的 ＦＣＦＳ 是什么？")
+        unrelated = ai_card("extra", "内存分配方式有哪些？")
+    feedback = answer(lab, same)
+    assert feedback["correctAnswer"] == "示例"
+    publish(lab)
+    for blocked in (same, copy):
+        assert lab.call("one", f"/attempts/{blocked}", status=403)["code"] == "ANSWER_RESTRICTED"
+        assert lab.call("one", f"/attempts/{blocked}/retry", {}, 403)["code"] == "ANSWER_RESTRICTED"
+    assert answer(lab, same, status=403)["code"] == "ANSWER_RESTRICTED"
+    assert lab.call("one", "/attempts?scopeId=course-a&pointId=point-a")["items"] == []
+    assert lab.call("one", f"/attempts/{unrelated}")["card"]["stem"] == "内存分配方式有哪些？"
+    lab.now = START + 600_000
+    review = lab.call("one", "/reviews")["items"][0]
+    assert (
+        lab.call("one", f"/reviews/{review['roundId']}/practice", {}, 403)["code"] == "ANSWER_RESTRICTED"
+    )
+    lab.now = INITIAL
+    assert lab.call("one", f"/attempts/{same}")["feedback"] == feedback
+    assert lab.call("one", f"/attempts/{copy}")["card"]["stem"].endswith("是什么？")
+
+
+def test_hint_off_new_retry_is_unanswered_for_unbound_lookup(lab):
+    task = publish(lab, hintMode=False)["id"]
+    lab.now = START
+    attempt = enter(lab, task)["card"]["attemptId"]
+    answer(lab, attempt)
+    with lab.database.transaction() as db:
+        assert not policy.has_restricted(db, "one", "course-a", lab.now)
+        assert policy.has_restricted(db, "two", "course-a", lab.now)
+    retry = lab.call("one", f"/attempts/{attempt}/retry", {}, 201)
+    with lab.database.transaction() as db:
+        assert policy.has_restricted(db, "one", "course-a", lab.now)
+        assert not policy.authorize(db, "one", "course-a", "point-a", task, attempt, lab.now)[
+            "restricted"
+        ]
+        assert policy.authorize(db, "one", "course-a", "point-a", task, retry["attemptId"], lab.now)[
+            "restricted"
+        ]
+    answer(lab, retry["attemptId"])
+    with lab.database.transaction() as db:
+        assert not policy.has_restricted(db, "one", "course-a", lab.now)

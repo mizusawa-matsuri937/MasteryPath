@@ -1,5 +1,6 @@
 """BR-13。同一数据库快照核对本人与原始范围，读写均按最新有效期限判断。"""
 
+import json
 from sqlite3 import Connection, Row
 
 from server.assessment import access
@@ -16,9 +17,11 @@ _LOCKED = """
     JOIN card_versions v ON v.id=ac.card_version
     WHERE a.scope_id=:scope AND a.deadline>:now
     AND (a.hint_mode=1 OR a.starts_at>:now OR NOT EXISTS (
-        SELECT 1 FROM attempts t JOIN answers b ON b.attempt_id=t.id
-        WHERE t.learner_id=:learner AND t.scope_id=a.scope_id AND t.assignment_id=a.id
-          AND t.card_version=ac.card_version AND t.source='ASSIGNMENT'
+        SELECT 1 FROM answers b WHERE b.attempt_id=(
+            SELECT t.id FROM attempts t WHERE t.learner_id=:learner AND t.scope_id=a.scope_id
+              AND t.assignment_id=a.id AND t.card_version=ac.card_version AND t.source='ASSIGNMENT'
+            ORDER BY t.issued_at DESC,t.rowid DESC LIMIT 1
+        )
     ))
 """
 
@@ -66,6 +69,24 @@ def window(assignment: Row, now: int, submitted: bool) -> Visibility:
     )
 
 
+def _ordinary_locked(db, learner, scope, point, version, now) -> bool:
+    """无来源卡片若与作业同点，或跨点重现其完整题目与答案，均暂停下发和回显。"""
+    if _locked(db, learner, scope, now, point=point, first=True).fetchone():
+        return True
+    row = db.execute(
+        "SELECT * FROM card_versions WHERE id=? AND scope_id=? AND point_id=?",
+        (version, scope, point),
+    ).fetchone()
+    if not row or row["origin"] != "AI" or row["created_by"] != learner:
+        raise denied()
+    material = [row["stem"], row["explanation"], row["direction"]]
+    material.extend(item["text"] for item in json.loads(row["options"]))
+    if row["kind"] != "SINGLE":
+        material.append(row["correct_answer"])
+    text = "\n".join(part for part in material if part)
+    return matches(text, _locked(db, learner, scope, now))
+
+
 def visibility(db: Connection, binding: Row | dict, now: int) -> Visibility:
     """供签发、作答、重发和历史反馈使用。binding 由服务端创建或取自 attempts。"""
     learner, scope, point = binding["learner_id"], binding["scope_id"], binding["point_id"]
@@ -82,7 +103,7 @@ def visibility(db: Connection, binding: Row | dict, now: int) -> Visibility:
     if assignment is None:
         if origin == "ASSIGNMENT":
             raise denied()
-        locked = _locked(db, learner, scope, now, point=point, first=True).fetchone()
+        locked = _ordinary_locked(db, learner, scope, point, binding["card_version"], now)
         return Visibility(not locked, not locked)
     if origin not in ("ASSIGNMENT", "REVIEW"):
         raise denied()
@@ -178,8 +199,6 @@ def protected_text(
 
 def filter_materials(db: Connection, learner_id: str, version_ids: list[str], now: int) -> list[str]:
     """在库的普通授权之外，单独过滤含未开放题面、答案、解析的课程资料版本。"""
-    import json
-
     from server.courses import require_course
 
     if not version_ids:
