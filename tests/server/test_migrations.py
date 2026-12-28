@@ -1,4 +1,5 @@
 import sqlite3
+from shutil import copy2
 
 import pytest
 
@@ -8,7 +9,9 @@ from server.migrate import MIGRATION_DIRS, migrate
 
 def test_reopen_and_rollback(tmp_path):
     storage = Database(tmp_path / "data" / "sample.sqlite3")
-    folders = (MIGRATION_DIRS[0], tmp_path)
+    # 固定 M1 快照，再由升级测试验证本阶段新增的迁移。
+    copy2(MIGRATION_DIRS[0] / "001_workspace.sql", tmp_path)
+    folders = (tmp_path,)
     assert migrate(storage, folders) == ["001_workspace.sql"]
     assert migrate(storage, folders) == []
     with storage.connection() as db:

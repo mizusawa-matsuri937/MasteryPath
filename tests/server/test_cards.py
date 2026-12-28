@@ -1,0 +1,95 @@
+from copy import deepcopy
+
+import pytest
+
+from server.assessment import get_attempt, issue, pause_card, restore_card, saved_event, validate_card
+from server.assessment.cards import grade, load_version
+from server.context import ApiError
+
+SINGLE = {
+    "kind": "SINGLE",
+    "stem": "选择就绪状态",
+    "options": [{"label": "A", "text": "就绪"}, {"label": "B", "text": "阻塞"}],
+    "correctAnswer": "A",
+    "explanation": "可以投入运行。",
+    "direction": "比较两个状态的条件。",
+}
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        {},
+        {"kind": "SHORT", "stem": "无答案"},
+        {"kind": "OPEN", "stem": "\u200b"},
+        {"kind": "OPEN", "stem": "讨论", "options": [{"label": "A", "text": "一个选项"}]},
+        SINGLE | {"correctAnswer": "C"},
+        SINGLE | {"correctAnswer": ["A", "B"]},
+        SINGLE | {"options": [{"label": "A", "text": "B"}, {"label": "B", "text": "阻塞"}]},
+        SINGLE | {"options": [{"label": "A", "text": "就绪"}, {"label": "B", "text": "就绪"}]},
+        SINGLE | {"options": [{"label": "A", "text": "就绪"}, {"label": "A", "text": "阻塞"}]},
+        SINGLE | {"options": []},
+        SINGLE | {"assignmentId": "fake"},
+        SINGLE | {"correctAnswer": " "},
+        SINGLE | {"stem": "x" * 4001},
+    ],
+)
+def test_invalid_card_must_not_be_issued(case, client, study, clock):
+    with (
+        pytest.raises(ApiError) as exc,
+        client.app.state.services.database.transaction(write=True) as db,
+    ):
+        issue(db, **study, source="TUTOR", now=clock.now, card=case)
+    assert exc.value.code == "INVALID_CARD"
+    with client.app.state.services.database.transaction() as db:
+        assert not db.execute("SELECT 1 FROM card_versions").fetchone()
+        assert not db.execute("SELECT 1 FROM attempts").fetchone()
+
+
+@pytest.mark.parametrize(
+    "card,answers",
+    [
+        (SINGLE, [("A", "correct"), ("就绪", "correct"), ("阻塞", "incorrect"), ("B", "incorrect")]),
+        (
+            SINGLE | {"correctAnswer": "就绪"},
+            [("A", "correct"), ("就绪", "correct"), ("a", "incorrect")],
+        ),
+        (
+            {"kind": "SHORT", "stem": "算法名称", "correctAnswer": "Round  Robin"},
+            [
+                ("  Round \t\nRobin  ", "correct"),
+                ("round robin", "incorrect"),
+                ("RoundRobin", "incorrect"),
+            ],
+        ),
+        ({"kind": "OPEN", "stem": "思考"}, [("任何有内容的回答", "ungraded")]),
+    ],
+)
+def test_deterministic_grading_no_private_fields(client, study, clock, card, answers):
+    with client.app.state.services.database.transaction(write=True) as db:
+        public = issue(db, **study, source="TUTOR", now=clock.now, card=deepcopy(card))
+        assert public["origin"] == "AI" and public["status"] == "ACTIVE"
+        assert not {"correctAnswer", "learnerId", "direction", "explanation"}.intersection(public)
+        assert get_attempt(db, study["learner_id"], public["attemptId"], clock.now) == {
+            "card": public,
+            "feedback": None,
+        }
+        assert saved_event(db, public["attemptId"]) is None
+        version = load_version(db, public["cardVersion"])
+        assert [grade(version, s) for s, _ in answers] == [g for _, g in answers]
+        assert validate_card(card)["stem"] == card["stem"]
+
+
+def test_reported_versions_do_not_replace_history(client, study, clock):
+    with client.app.state.services.database.transaction(write=True) as db:
+        first = issue(db, **study, source="TUTOR", now=clock.now, card=SINGLE)
+        old = first["cardVersion"]
+        pause_card(db, old)
+        assert load_version(db, old)["status"] == "REPORTED"
+        with pytest.raises(ApiError, match="暂停"):
+            issue(db, **study, source="TUTOR", now=clock.now, card={"cardVersion": old})
+        later = restore_card(db, old, SINGLE | {"stem": "修订后"}, clock.now)
+        assert load_version(db, old)["status"] == "RETIRED"
+        assert load_version(db, old)["stem"] == SINGLE["stem"]
+        assert load_version(db, old, latest=True)["id"] == later
+        assert load_version(db, later)["stem"] == "修订后"
