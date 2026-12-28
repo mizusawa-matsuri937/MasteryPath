@@ -124,14 +124,21 @@ def _scan(db, session, gateway, token, now):
     if challenge["status"] != "WAITING":
         raise ApiError(409, "QR_USED", "该码已被确认，请恢复网页或重新扫码。")
     browser = Session(session.services, challenge["owner_digest"])
-    learner = browser.learner(db)
-    label = None
-    if challenge["purpose"] == "BIND":
-        if auth.target(db, browser, now) != challenge["account_id"]:
-            raise denied()
-        label = require_account(db, learner)["display_name"]
-    else:
-        _login_page(auth.current_account(db, learner))
+    # The mobile caller was checked by session.transaction. An expired or
+    # disabled peer must not be interpreted as the phone's own login failure.
+    try:
+        learner = browser.learner(db)
+        label = None
+        if challenge["purpose"] == "BIND":
+            if auth.target(db, browser, now) != challenge["account_id"]:
+                raise denied()
+            label = require_account(db, learner)["display_name"]
+        else:
+            _login_page(auth.current_account(db, learner))
+    except ApiError as exc:
+        if exc.code in {"SESSION_REQUIRED", "ACCOUNT_DISABLED", "ACCOUNT_LOCKED", "LOGIN_REQUIRED"}:
+            raise ApiError(409, "QR_CANCELLED", "网页身份已变化，请刷新网页后重新扫码。") from None
+        raise
     return challenge, label
 
 
@@ -214,7 +221,14 @@ def poll(data: Poll, session: Current, gateway: Gateway, request: Request, respo
             return {"status": "PENDING"}
         app, subject, account = row["app_id"], row["subject"], row["account_id"]
         scanner = Session(session.services, row["scanner_digest"])
-        scanner.learner(db)
+        try:
+            scanner.learner(db)
+        except ApiError as exc:
+            if exc.code == "SESSION_REQUIRED" or (
+                row["purpose"] == "BIND" and exc.code == "ACCOUNT_DISABLED"
+            ):
+                raise ApiError(409, "QR_CANCELLED", "小程序身份已变化，请重新扫码。") from None
+            raise
         if row["purpose"] == "LOGIN":
             _login_page(auth.current_account(db, learner))
             if auth.target(db, scanner, now) != account or auth.binding(db, app, account) != subject:

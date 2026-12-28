@@ -87,3 +87,34 @@ def test_binding_pairing_error_budget_survives_transaction_and_expires_qr(wx):
         assert not db.execute("SELECT 1 FROM wechat_bindings").fetchone()
         row = db.execute("SELECT * FROM wechat_challenges WHERE purpose='BIND'").fetchone()
         assert row["pairing_errors"] == 5 and row["pairing_hash"] is None and row["subject"] is None
+
+
+def test_logged_out_browser_does_not_invalidate_logged_in_scanner(wx):
+    user = onboard(wx)
+    browser = wx.new()
+    qr = challenge(browser)
+    assert browser.post("/api/v1/auth/logout").status_code == 200
+    assert wxpost(wx.client, "qr/preview", qr, 409)["code"] == "QR_CANCELLED"
+    assert current(wx.client) == user
+
+
+def test_disabled_binding_target_does_not_disable_scanner(wx):
+    browser = wx.new()
+    _, target = register(browser)
+    qr = challenge(browser, "BIND")
+    with wx.db.transaction(write=True) as db:
+        db.execute("UPDATE accounts SET disabled=1 WHERE id=?", (target["account"]["id"],))
+    assert wxpost(wx.client, "qr/preview", qr, 409)["code"] == "QR_CANCELLED"
+    assert wxpost(browser, "qr/poll", qr, 403)["code"] == "ACCOUNT_DISABLED"
+    assert current(wx.client)["account"] is None
+
+
+def test_logged_out_scanner_cannot_finish_binding_or_sign_out_browser(wx):
+    browser = wx.new()
+    _, target = register(browser)
+    qr = challenge(browser, "BIND")
+    approval = approve(wx, qr)
+    assert wx.client.post("/api/v1/auth/logout").status_code == 200
+    confirmation = {**qr, "pairingCode": approval["pairingCode"]}
+    assert wxpost(browser, "qr/poll", confirmation, 409)["code"] == "QR_CANCELLED"
+    assert current(browser) == target and not browser.get("/api/v1/wechat/status").json()["linked"]
