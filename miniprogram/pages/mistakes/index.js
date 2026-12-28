@@ -119,7 +119,7 @@ studyPage({
     if (!canUpload || !path) return
     return this.act('识别中', async live => {
       try {
-        const response = await photo.recognize(this.args.courseId, path, imageId => {
+        const response = await photo.recognize(this.args.courseId, path, live, imageId => {
           if (live() && imageId && this.draft.form.photo === path && !this.draft.form.imageId) {
             this.update({ imageId, canUpload: false })
           }
