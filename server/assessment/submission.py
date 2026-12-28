@@ -65,6 +65,10 @@ def submit(db: Connection, learner_id: str, attempt_id: str, answer: str, now: i
         if saved["answer"] != answer:
             raise ApiError(409, "ATTEMPT_CONFLICT", "本次作答已保存，不能覆盖。如需修改，请另开一轮。")
     else:
+        if binding["mistake_id"] and not view.can_submit:
+            from learning.mistakes.access import require_open
+
+            require_open(db, binding)
         require_submission(view)
         access.require_point(db, learner_id, binding["scope_id"], binding["point_id"])
         if version["status"] != "ACTIVE":
@@ -102,6 +106,10 @@ def reissue(
 ) -> dict:
     binding = owned_attempt(db, learner_id, attempt_id)
     view = access.visibility(db, binding, now)
+    if binding["mistake_id"] and not view.can_submit:
+        from learning.mistakes.access import require_open
+
+        require_open(db, binding)
     if (
         reviewing
         and binding["assignment_id"] is not None
