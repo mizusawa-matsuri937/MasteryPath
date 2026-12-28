@@ -135,10 +135,13 @@
 
 使用 HTTPS、加盐单向密码存储、参数化查询与显示转义。权限校验失败时拒绝访问。审核、授权、账号及配置变更留痕至少 90 天。外部服务只接收去标识后的必要信息，无法去除个人信息时停止外发。外部故障不影响本地地图、历史题卡、手工录题与站内复习。
 
-## 迭代二业务入口与证据
+## 迭代二与 M5 验收入口及证据
 
-| 用例 | 操作和数据入口 | 验证记录 |
+| 用例 / 验收项 | 操作和数据入口 | 验证记录 |
 | --- | --- | --- |
 | UC-12A、10、03、04 | [微信登录、扫码、授权、复习与原生学习](../miniprogram/README.md)，[服务端换证和投递](../server/wechat/README.md) | [DEV-010](../evidence/M4/DEV-010/verification.md) |
 | UC-11A、11B | [历史统计、去重、差额保护与个人 PDF](../server/reports/README.md) | [DEV-011](../evidence/M4/DEV-011/verification.md) |
 | UC-14、15、03、04 | [错题确认和同类题](../learning/mistakes/README.md)，[跨模块失败恢复](../tests/integration/test_m4_resilience.py) | [DEV-012](../evidence/M4/DEV-012/verification.md) |
+| T-PATH～T-QA、P1、S1～S7 | [用户手册](user-manual.md)，[S1～S7 架构与表约束](architecture-s1-s7.md)，[三人答辩剧本](defense.md)，[源码打包校验](../tools/package_delivery.py) | [DEV-013](../evidence/M5/DEV-013/verification.md) |
+| T-AUTH～T-QA、P2、部署恢复 | [Linux/HTTPS 部署手册](../deploy/README.md)，[每分钟可用性探针](../deploy/availability.py)，[容量核对](../deploy/capacity.py)，[备份与两轮恢复](../deploy/backup.md) | [DEV-014](../evidence/M5/DEV-014/verification.md) |
+| T-REF/COACH/ERR/QA、P3～P6 | [AI 质量与表 5-1 降级](ai-quality.md)，[综合降级测试](../tests/integration/test_m5_quality_degradation.py) | [DEV-015](../evidence/M5/DEV-015/verification.md) |
