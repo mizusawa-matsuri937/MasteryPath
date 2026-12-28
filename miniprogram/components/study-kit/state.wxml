@@ -1,0 +1,30 @@
+<template name="status">
+  <view wx:if="{{loading}}" class="empty">正在读取…</view>
+  <view wx:elif="{{blocked}}" class="empty">
+    <view class="error">{{error}}</view>
+    <view class="actions">
+      <button class="btn compact" bindtap="home">返回首页</button>
+      <button class="btn primary compact" bindtap="refresh">重新读取</button>
+    </view>
+  </view>
+</template>
+<template name="class-list">
+  <view wx:if="{{!list.length}}" class="empty">还没有以学生身份加入课程。</view>
+  <button class="item" wx:for="{{list}}" wx:key="id" data-id="{{item.id}}" bindtap="chooseClass">
+    <view class="grow">
+      <view class="subject">{{item.name}}</view>
+      <view class="muted">{{item.term}} {{item.teacher}}</view>
+    </view>
+    <text class="chevron">›</text>
+  </button>
+</template>
+<template name="attempts">
+  <button class="item" wx:for="{{items}}" wx:key="id" data-id="{{item.id}}" bindtap="openAttempt">
+    <view class="grow">
+      <view class="mini-label">{{item.source}} · {{item.kind}}  {{item.date}}</view>
+      <view class="prompt clip">{{item.title}}</view>
+      <view wx:if="{{item.origin}}" class="muted">{{item.origin}}</view>
+    </view>
+    <text class="mini-status">{{item.status}}  ›</text>
+  </button>
+</template>
