@@ -181,6 +181,17 @@ def deactivate(db: Connection, scope_id: str, point_id: str, now: int) -> None:
         finish(db, reconcile(db, run, now), "FAILED", "POINT_INACTIVE", now)
 
 
+def revoke(db: Connection, learner_id: str, now: int, scope_id: str | None = None) -> None:
+    """禁用账号或失去本班学生身份时，同事务结束相关运行并使在途决策过期。"""
+    active = db.execute(
+        """SELECT * FROM coach_runs WHERE learner_id=? AND (? IS NULL OR scope_id=?)
+           AND status IN ('RUNNING','WAITING_ANSWER')""",
+        (learner_id, scope_id, scope_id),
+    ).fetchall()
+    for run in active:
+        finish(db, reconcile(db, run, now), "FAILED", "ACCESS_DENIED", now)
+
+
 def invalidate_card(db: Connection, card_version: str, now: int) -> None:
     waiting = db.execute(
         """SELECT r.* FROM coach_runs r JOIN coach_steps s ON s.run_id=r.id AND s.number=r.step_count
