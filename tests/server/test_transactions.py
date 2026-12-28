@@ -199,7 +199,14 @@ def test_observer_retry_is_separate_from_first_commit(client, study, factory, cl
         session.cookies.update(cookies)
         assert send(session, quiz, "value") == send(session, quiz, "value") == first
         replay = another(session, quiz)
+        assert "parentAttemptId" not in quiz and replay["parentAttemptId"] == quiz["attemptId"]
+        assert replay["source"] == "COACH" and replay["runId"] == quiz["runId"]
         assert send(session, replay, "value")["mastery"] == 0.4
+        history = session.get(
+            f"{API}/attempts", params={"scopeId": study["scope_id"], "pointId": study["point_id"]}
+        ).json()["items"]
+        assert [a["card"] for a in history] == [replay, quiz]
+        assert session.get(f"{API}/attempts/{replay['attemptId']}").json()["card"] == replay
     assert len(calls) == 2 and calls[0] == calls[1]
     with store.transaction(write=True) as db:
         assert db.execute("SELECT count(*) FROM observed").fetchone()[0] == 1

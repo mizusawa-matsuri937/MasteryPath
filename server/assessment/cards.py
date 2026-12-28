@@ -197,6 +197,7 @@ def public_card(binding: Row | dict, version: Row) -> dict:
         ("assignment_id", "assignmentId"),
         ("mistake_id", "mistakeId"),
         ("run_id", "runId"),
+        ("parent_attempt_id", "parentAttemptId"),
     ):
         if binding[col]:
             data[key] = binding[col]

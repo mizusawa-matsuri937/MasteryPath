@@ -69,6 +69,7 @@ def test_wrong_answer_exact_due_and_following_days(client, study, clock):
     assert due["pointName"] == "进程调度" and due["scopeName"] == "操作系统"
     exercise = client.post(f"{API}/reviews/{due['roundId']}/practice")
     assert exercise.status_code == 201 and exercise.json()["source"] == "REVIEW"
+    assert exercise.json()["parentAttemptId"] == card["attemptId"]
     assert client.get(API + "/reviews").json()["items"] == [due]
     first = send(client, exercise.json(), "FCFS")
     assert first["mastery"] == 0.8 and first["mastered"]
@@ -96,7 +97,16 @@ def test_wrong_answer_exact_due_and_following_days(client, study, clock):
 def test_forbid_forgery_and_cross_learner_access(client, study, clock, factory):
     card = self_card(client, study)
     attempt_id = card["attemptId"]
-    for field in ("result", "mastery", "assignmentId", "learnerId", "scopeId", "correctAnswer", "dueAt"):
+    for field in (
+        "result",
+        "mastery",
+        "assignmentId",
+        "learnerId",
+        "scopeId",
+        "correctAnswer",
+        "dueAt",
+        "parentAttemptId",
+    ):
         payload = {"attemptId": attempt_id, "answer": "FCFS", field: "forged"}
         assert client.post(API + "/attempts/submit", json=payload).status_code == 422
     for blank in ("", "  ", "\n\t", "\u200b"):
