@@ -55,3 +55,26 @@ python3 tools/check.py
 - part2 复核指出中途失权不能沿用普通断流提示。新增解除资料库关联、会话过期、路径改属三种变化及同步断流，共六组通过，均返回前端可识别的遮蔽错误码。
 - M3 输入为[合成题库](../../../fixtures/m3/question-bank-template.xlsx)、[生成脚本](../../../fixtures/m3/build-question-bank.mjs)、[权限与延期样例](../../../fixtures/m3/learning-policy.json)和[接入口径](../../../fixtures/m3/README.md)。应用使用已提交模板。重制工作簿需要提供 `@oai/artifact-tool` 的 Node 环境。
 - M2 使用私人路径，无作业策略时拒绝作业请求。跨课程角色、受限答案、DeepSeek、云端 OCR、P3～P6 与教师确认样例尚未在本工作包验收。阶段候选和复核结论由 M2 联调记录汇总。
+
+## 补充复核 · 同题不同提示的报错范围
+
+独立需求审查 Agent 发现两张 AI 题题干、选项和错误判分依据相同，但提示不同会产生两个版本。报错一个版本后，另一个仍可经重练和到期复习下发。原先按题干停推也阻止了已修订答案的新候选。用合成输入复现后在 `3d44875` 修正，依赖 DEV-005 的 `retire_related` 接口。
+
+~~~sh
+dest=$(mktemp -d)
+git archive b80566b | tar -xf - -C "$dest"
+git archive 7411094 server tests/server deploy fixtures/m3/assessment.json | tar -xf - -C "$dest"
+git archive 3d44875 learning/tutor/identity.py learning/tutor/cards.py learning/tutor/reports.py tests/learning/test_generated_reports.py | tar -xf - -C "$dest"
+cd "$dest"
+uv sync --frozen --python 3.12
+.venv/bin/python -m pytest -q
+.venv/bin/python -m tests.learning.tutor.probe_correction
+.venv/bin/python -m ruff check learning/tutor tests/learning/test_generated_reports.py
+.venv/bin/python tools/check.py
+~~~
+
+Python 3.12.14 新环境，整树 271 项通过。以上命令均退出 0。三项[新增回归](../../../tests/learning/test_generated_reports.py)仅替换模型输出，使用真实 FastAPI、SQLite、判分、教练与排期。part2 开发 Agent 另行复跑三项，独立需求审查 Agent 复验原始反例，均通过。
+
+- 同一私人范围和知识点内，按题型、题干、标签与选项对应关系、标准答案归并 AI 题。不同的提示和解析保留各自历史，单选标签与对应正文视作同一答案。报错后两张原题重练及到期练习全部返回 409，等待中的教练题转为失效，不影响其他题和自测卡。
+- 修订冲突时继续停推。独立复核通过后，原版本共同指向新版本。正确候选返回 201 并使用经审核的解析，原错误判据仍拒绝。再次报错、再次修订后，最初两张题的重练均指向最新版本，旧作答重发仍是首次保存的结果。
+- 在第二条替代关系写入时注入失败，整个事务回滚。两张原卡仍停推，没有遗留已启用的新版本。移除故障后可正常复核。
