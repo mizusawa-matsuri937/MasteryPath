@@ -1,0 +1,44 @@
+{
+  "version": "0.3",
+  "kind": "课程策略交接用合成输入。M2 遇到未经核验的作业来源一律拒绝，M3 按最新期限和角色复验。",
+  "lesson": {
+    "scopeId": "course-a",
+    "pointId": "point-a",
+    "pointName": "进程调度",
+    "assignmentId": "assignment-restricted",
+    "cardVersion": "teacher-card-v1",
+    "attemptId": "student-attempt-1",
+    "hintMode": true,
+    "startsAt": "2026-12-30T18:00:00+08:00",
+    "originalDeadline": "2026-12-30T20:00:00+08:00",
+    "extendedAt": "2026-12-30T19:50:00+08:00",
+    "extendedDeadline": "2026-12-31T20:00:00+08:00"
+  },
+  "boundQuestion": {
+    "scopeId": "course-a",
+    "pointId": "point-a",
+    "question": "请提示第一步应该检查哪些条件。",
+    "assignmentId": "assignment-restricted",
+    "attemptId": "student-attempt-1"
+  },
+  "evaluation": [
+    {"at": "2026-12-30T17:59:59+08:00", "canSubmit": false, "canExplain": false},
+    {"at": "2026-12-30T18:00:00+08:00", "canSubmit": true, "canExplain": false},
+    {"at": "2026-12-30T20:00:00+08:00", "canSubmit": true, "canExplain": false},
+    {"at": "2026-12-31T20:00:00+08:00", "canSubmit": false, "canExplain": true}
+  ],
+  "sameCardOtherAssignment": {
+    "assignmentId": "assignment-immediate",
+    "cardVersion": "teacher-card-v1",
+    "hintMode": false,
+    "canExplainBeforeSubmit": false,
+    "canExplainAfterSubmit": true
+  },
+  "privateSameName": {
+    "scopeId": "path-a",
+    "pointId": "private-point-a",
+    "pointName": "进程调度",
+    "assignmentId": null,
+    "restricted": false
+  }
+}

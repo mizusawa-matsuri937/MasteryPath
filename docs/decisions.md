@@ -47,6 +47,10 @@ part3 开发 Agent 用合成讲义、真实本机 BGE、Qwen 和 Tesseract 检�
 
 [#6](https://github.com/mizusawa-matsuri937/MasteryPath/issues/6)　接入地图生成、资料问答与可恢复的 AI 教练 · [交付条件](tasks.md#dev-006)
 
+提问先持久保存，成功后将回答、核验引用和可选题卡同事务写入。短期消息只选取仍然有权使用的内容，未标号的回答也保留来源依赖。教练只观察与当前运行匹配的已提交作答，最后一步出题仍可提交。报错题立即停推，私人路径中的本人纠正稿由独立模型复算，确认后新建题卡版本。
+
+part3 及教练专项开发 Agent 对照 V3.3 图 3-2、3-13 至 3-15，用控制时钟、并发、权限变化、真实 BGE 与 Qwen 验证工作流。独立复核发现的引用参数冲突、失权提示、跨轮权限与同题重复版本已修正。见[验证记录](../evidence/M2/DEV-006/verification.md)和[M3 题库及权限交接](../fixtures/m3/README.md)。
+
 ### DEV-007
 
 [#7](https://github.com/mizusawa-matsuri937/MasteryPath/issues/7)　搭建教师、学生与管理员的 Web 工作区 · [交付条件](tasks.md#dev-007)
