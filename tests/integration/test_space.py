@@ -291,3 +291,18 @@ def test_index_outage_then_retry_and_unavailable_original(database):
             response = c.get(f"{PREFIX}/versions/{v1['versionId']}/{endpoint}")
             assert response.status_code in (404, 410)
             assert "selects a task" not in response.text
+
+
+def test_same_origin_static_entry_and_pdf_icon(database, tmp_path):
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / "index.html").write_text("<title>MasteryPath</title>")
+    (dist / "mark.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg"/>')
+    with TestClient(create_app(database, web_dist=dist)) as c:
+        assert "MasteryPath" in c.get("/").text
+        icon = c.get("/favicon.ico", follow_redirects=True)
+        assert icon.status_code == 200 and icon.headers["content-type"].startswith("image/svg+xml")
+        assert not c.cookies
+        assert c.get("/api/v1/health").json()["status"] == "ok"
+        assert c.get("/api/v1/paths").status_code == 401
+        assert c.get("/api/v1/does-not-exist").status_code == 404

@@ -6,6 +6,7 @@ from pathlib import Path
 from secrets import token_urlsafe
 
 from fastapi import FastAPI, Request, Response
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -101,6 +102,11 @@ def create_app(
 
     dist = Path(web_dist) if web_dist is not None else ROOT / "web/dist"
     if dist.is_dir():
+
+        @app.get("/favicon.ico", include_in_schema=False)
+        def favicon():
+            return RedirectResponse(url="/mark.svg", status_code=302)
+
         app.mount("/", StaticFiles(directory=dist, html=True), name="web")
     return app
 
