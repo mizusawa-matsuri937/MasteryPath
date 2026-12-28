@@ -21,7 +21,9 @@ MAX_ROW = 1001
 HEADER = ("知识点", "题型", "题干", "选项A", "选项B", "选项C", "选项D", "答案", "解析", "提示")
 TYPE_LIST = '"单选题,简答题,开放题"'
 _FORBIDDEN = re.compile(
-    r"macro|vba|activex|externallink|oleobject|embedding|ddeLink|attachedToolbars", re.IGNORECASE
+    r"macro|vba|activex|external(?:link|reference|data|book)|oleobject|embedding|ddelink|"
+    r"attachedtoolbars|connection|querytable|webpr|customui",
+    re.IGNORECASE,
 )
 _URI = re.compile(r"^(?:[a-z][a-z0-9+.-]*:|[/\\]{2})", re.IGNORECASE)
 _CELL = re.compile(r"([A-J])([1-9]\d{0,3})")
@@ -162,8 +164,7 @@ def read_rows(filename: str, content: bytes) -> tuple[dict[int, tuple[str, ...]]
         InvalidFileException,
         ValueError,
         TypeError,
-        KeyError,
-        IndexError,
+        LookupError,
         OverflowError,
         AttributeError,
         OSError,

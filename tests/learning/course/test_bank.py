@@ -247,3 +247,17 @@ def test_foreign_versions_points_and_invalid_manual_answers_rejected(lab):
     ):
         assert teacher.post(URL, json={**SHORT, "pointId": point, **bad}).status_code == 422
     assert not teacher.get(URL).json()["items"]
+
+
+def test_maximum_batch_keeps_last_row_and_all_versions(lab):
+    lab.seed()
+    data = workbook(
+        *[["进程调度", "简答题", f"合成题 {i}", None, None, None, None, "FCFS"] for i in range(1000)]
+    )
+    draft = preview(lab, data).json()
+    assert draft["valid"] and len(draft["items"]) == 1000 and draft["items"][-1]["row"] == 1001
+    saved = lab.client.post(CONFIRM, json={"previewId": draft["previewId"]})
+    assert saved.status_code == 201
+    items = saved.json()["items"]
+    assert len({row["cardVersion"] for row in items}) == 1000 and items[-1]["stem"] == "合成题 999"
+    assert lab.client.get(URL).json()["items"] == items
