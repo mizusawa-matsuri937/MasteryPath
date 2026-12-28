@@ -1,0 +1,90 @@
+<import src="../../components/study-kit/state.wxml"/>
+<view class="page study">
+  <template is="status" data="{{loading, blocked, error}}"/>
+  <block wx:if="{{!loading && !blocked}}">
+    <block wx:if="{{!scope}}">
+      <view class="between">
+        <view class="eyebrow">学习空间</view>
+        <button class="link" bindtap="toggleHistory">{{history ? '选点学习' : '练习记录'}}</button>
+      </view>
+      <view class="title">{{history ? '练习记录' : '从哪里开始？'}}</view>
+      <view class="subtitle">{{history ? '选择范围与知识点，找回已签发的题卡。' : '学习路径由你安排，班级课程跟随教学进度。'}}</view>
+      <view class="section">
+        <view class="section-title">个人路径</view>
+        <view wx:if="{{!paths.length}}" class="empty">在 Web 端创建学习路径后，可以回到这里学习。</view>
+        <button wx:for="{{paths}}" wx:key="id" class="item" bindtap="choosePath" data-id="{{item.id}}">
+          <view class="grow subject">{{item.title}}</view>
+          <text class="mini-label">{{item.count}} 个知识点</text><text class="chevron">›</text>
+        </button>
+          <template is="pager" data="{{page:pages.paths}}"/>
+      </view>
+      <view class="section">
+        <view class="between">
+          <view class="section-title">课程</view>
+          <button class="link" bindtap="courses">加入课程</button>
+        </view>
+        <template is="class-list" data="{{list:classes}}"/>
+        <template is="pager" data="{{page:pages.classes}}"/>
+      </view>
+    </block>
+    <block wx:elif="{{!selected}}">
+      <view class="eyebrow">{{course ? '课程学习' : '个人路径'}}</view>
+      <view class="title">{{name}}</view>
+      <view class="actions" wx:if="{{course}}">
+        <button class="btn primary" bindtap="assignments">课程作业</button>
+        <button class="btn" bindtap="mistakes">错题本</button>
+      </view>
+      <view class="section">
+        <view class="section-title">{{history ? '按知识点找记录' : '知识目录'}}</view>
+        <view wx:if="{{!points.length}}" class="empty">还没有知识点。</view>
+        <button class="item" wx:for="{{points}}" wx:key="id" data-id="{{item.id}}" bindtap="choosePoint">
+          <view class="ring {{item.mastered ? 'filled' : ''}}"></view>
+          <view class="grow">
+            <view class="mini-label">{{item.section}}</view>
+            <view class="subject">{{item.name}}</view>
+            <view wx:if="{{item.id === suggestion && !history}}" class="mini-status">建议先学</view>
+          </view>
+          <text class="mini-label">{{item.active ? item.score : '仅历史'}}</text><text class="chevron">›</text>
+        </button>
+          <template is="pager" data="{{page:pages.points}}"/>
+      </view>
+    </block>
+    <block wx:else>
+      <view class="eyebrow">{{name}} · {{selected.section}}</view>
+      <view class="title">{{selected.name}}</view>
+      <view class="subtitle">{{selected.type}} · 掌握度 {{selected.score}}</view>
+      <view wx:if="{{selected.due}}" class="note">下次复习 {{selected.due}}（北京）</view>
+      <view wx:if="{{!selected.active}}" class="note">知识点已停用，可以回看历史。</view>
+      <view class="actions">
+        <button class="btn primary" bindtap="chat">{{selected.active ? '向导师提问' : '查看问答'}}</button>
+        <button class="btn" wx:if="{{course}}" bindtap="mistakes">相关错题</button>
+      </view>
+      <view wx:if="{{selected.active && !history}}" class="section">
+        <view class="section-title">练一道题</view>
+        <view class="actions">
+          <picker class="grow" mode="selector" range="{{kinds}}" value="{{kind}}" bindchange="changeKind" disabled="{{!!busy}}">
+            <view class="select">{{kinds[kind]}} <text>⌄</text></view>
+          </picker>
+          <button class="btn" bindtap="start" disabled="{{!!busy}}">{{busy || '请导师出题'}}</button>
+        </view>
+        <button wx:if="{{!course}}" bindtap="edit" class="link tight" disabled="{{!!busy}}">{{editor ? '收起自测题' : '自己编一道自测题'}}</button>
+        <view wx:if="{{editor && !course}}" class="stack">
+          <textarea class="textarea" aria-label="自测题题干" maxlength="4000" placeholder="输入简答题题干" value="{{stem}}" bindinput="change" data-field="stem"/>
+          <input class="input" aria-label="标准答案" maxlength="4000" placeholder="唯一标准答案" value="{{reference}}" bindinput="change" data-field="reference"/>
+          <button class="btn" data-type="self" bindtap="start" disabled="{{!!busy}}">创建并作答</button>
+        </view>
+        <view wx:if="{{error}}" class="error">{{error}}</view>
+      </view>
+      <view class="section">
+        <view class="between">
+          <view class="section-title">练习记录</view>
+          <button class="link" wx:if="{{history && selected.active}}" bindtap="toggleHistory">新练习</button>
+          <button class="link" wx:else bindtap="refresh" disabled="{{!!busy}}">刷新</button>
+        </view>
+        <view wx:if="{{!attempts.length}}" class="empty">这个知识点还没有可见的题卡。</view>
+        <template is="attempts" data="{{items:attempts}}"/>
+        <template is="pager" data="{{page:pages.attempts}}"/>
+      </view>
+    </block>
+  </block>
+</view>

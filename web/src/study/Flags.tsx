@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Check, Flag, Pencil, RefreshCw } from 'lucide-react'
 import { key, send } from '../api'
 import { useAction, useResource } from '../components/hooks'
@@ -16,6 +16,7 @@ type Ticket = {
   id: string; reason: string; scopeId: string; pointId: string; card?: Card
   attemptId?: string; answerId?: string; version: string; status: 'OPEN' | 'CORRECTED' | 'RESOLVED'
   createdAt: string; quarantined: boolean; correction?: Correction
+  scopeName?: string; pointName?: string; canCorrect?: boolean; mistakeId?: string
 }
 const status = { OPEN: '已登记', CORRECTED: '待复核', RESOLVED: '已解决' }
 
@@ -34,7 +35,8 @@ export function useFlag(onQuarantine?: () => void) {
           onQuarantine?.()
         }
         setTarget(undefined)
-        notify(ticket.quarantined ? '已暂停推送该题，请在报错记录里修订' : '已登记，可在报错记录中查看')
+        notify(ticket.quarantined && ticket.canCorrect !== false
+          ? '已暂停推送该题，请在报错记录里修订' : '已登记，可在报错记录中查看')
       }} />,
   }
 }
@@ -78,13 +80,27 @@ export function FlagPage() {
   const [editing, setEditing] = useState<Ticket>()
   const [reviewing, setReviewing] = useState<string>()
   const review = useAction()
+  const [accessError, setAccessError] = useState('')
+  useEffect(() => {
+    const revoke = (event: Event) => {
+      const { path, message } = (event as CustomEvent).detail
+      if (!path.startsWith('/feedback/reports/')) return
+      setEditing(undefined)
+      setReviewing(undefined)
+      setAccessError(message || '当前无权修订该题。')
+      reload()
+    }
+    window.addEventListener('mp:access', revoke)
+    return () => window.removeEventListener('mp:access', revoke)
+  }, [reload])
   return (
     <div className="content issue-page">
       <div className="page-heading">
         <div><h1>报错记录</h1><p>核对生成题的问题，修改后再提交独立复核。</p></div>
-        <button className="btn" onClick={reload} disabled={loading || review.busy}><RefreshCw />刷新</button>
+        <button className="btn" onClick={() => { setAccessError(''); reload() }} disabled={loading || review.busy}><RefreshCw />刷新</button>
       </div>
       {loading && <Loading />}
+      <Problem message={accessError} />
       <Problem message={error} retry={reload} />
       {value?.items.length === 0 && <div className="map-start">
         <h2>暂无报错记录</h2><p>如果导师回答或生成的题目有误，可在对应内容旁提交报错。</p>
@@ -92,25 +108,28 @@ export function FlagPage() {
       {value?.items.map(item => {
         const path = paths.find(p => p.id === item.scopeId)
         const point = path?.modules.flatMap(m => m.points).find(p => p.id === item.pointId)
-        const canCorrect = item.quarantined && !!item.card && !!path && item.status !== 'RESOLVED'
+        const canCorrect = item.quarantined && !!item.card && item.status !== 'RESOLVED'
+          && (item.canCorrect ?? !!path)
         return (
           <article key={item.id} className="issue-item">
             <div className="section-heading">
-              <h3>{item.attemptId ? '题目报错' : '回答报错'} · {point?.name || path?.topic || '学习记录'}</h3>
+              <h3>{item.attemptId ? '题目报错' : '回答报错'} · {item.pointName || point?.name || path?.topic || '学习记录'}</h3>
               <span className={'tag ' + (item.status === 'RESOLVED' ? 'green' : item.quarantined ? 'orange' : '')}>
                 {item.status === 'OPEN' && item.quarantined ? '已停推' : status[item.status]}
               </span>
             </div>
-            <small>{formatTime(item.createdAt)} · {path?.topic || '课程学习'} · <span title={item.version}>版本 {item.version.slice(0, 8)}</span></small>
+            <small>{formatTime(item.createdAt)} · {item.scopeName || path?.topic || '课程学习'} · <span title={item.version}>版本 {item.version.slice(0, 8)}</span></small>
             {item.card && <p><MathText text={item.card.stem} /></p>}
             <p>报错原因　{item.reason}</p>
-            {item.correction && <details>
+            {item.correction && (canCorrect || item.status === 'RESOLVED') && <details>
               <summary>查看修订稿</summary>
               <p><MathText text={item.correction.stem} /></p>
               {item.correction.options.map(option => <p key={option.label}>{option.label}　<MathText text={option.text} /></p>)}
               <p>答案　<MathText text={item.correction.correctAnswer} /></p>
               <p>解析　<MathText text={item.correction.explanation} /></p>
             </details>}
+            {item.mistakeId && item.card && <a className="link"
+              href={'#/mistakes/' + key(item.scopeId) + '/' + key(item.mistakeId)}>查看关联错题</a>}
             {canCorrect && <div className="issue-actions">
               <button className="btn compact" onClick={() => setEditing(item)} disabled={review.busy}><Pencil />修订题目</button>
               {item.status === 'CORRECTED' && <button className="btn primary compact" disabled={review.busy}

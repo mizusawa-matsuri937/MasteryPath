@@ -1,0 +1,11 @@
+.auth-page { padding: 64rpx 48rpx 56rpx; }
+.brand { display: flex; align-items: center; gap: 18rpx; color: #193f33; font-size: 36rpx; font-weight: 650; margin-bottom: 80rpx; }
+.logo { width: 74rpx; height: 74rpx; }
+.auth-page .subtitle { margin: 16rpx 0 54rpx; }
+.consent { font-size: 26rpx; color: #506a60; padding-left: 22rpx; border-left: 5rpx solid #b2d7c9; margin: 58rpx 0 42rpx; }
+.auth-page .field { margin-top: 26rpx; }
+.auth-page .btn { margin-top: 22rpx; }
+.auth-page form .btn { margin-top: 42rpx; }
+.wide { width: 100%; justify-content: center; margin-top: 10rpx; }
+.expiry { margin-top: 14rpx; }
+.scan { border-top: 1px solid #dce7e1; border-bottom: 0; margin-top: 64rpx; }

@@ -1,0 +1,59 @@
+<import src="../../components/study-kit/state.wxml"/>
+<view class="page study">
+  <template is="status" data="{{loading, blocked, error}}"/>
+  <block wx:if="{{!loading && !blocked}}">
+    <view class="between">
+      <view class="eyebrow">{{assignment ? '作业辅导' : '学习导师'}}</view>
+      <button class="link" disabled="{{!!busy}}" bindtap="refresh">刷新记录</button>
+    </view>
+    <view class="title">{{topic}}</view>
+    <view wx:if="{{assignment}}" class="note">从原作业提问，回答与引用遵守当前提示规则。</view>
+    <view wx:if="{{active}}">
+      <textarea class="textarea space" value="{{text}}" bindinput="type" maxlength="2000" disabled="{{!!busy}}" placeholder="写下你的问题，也可以请导师出一道练习题。" aria-label="向导师提问"/>
+      <view class="between tight">
+        <text class="muted">请勿填写身份或联系方式</text>
+        <button class="btn primary compact" bindtap="ask" disabled="{{!!busy || !text}}">发送</button>
+      </view>
+    </view>
+    <view wx:else class="note">该知识点已停用，当前仅可回看。</view>
+    <view class="note" wx:if="{{busy || note}}">{{busy || note}}</view>
+    <view class="error" wx:if="{{error}}">{{error}}</view>
+    <view wx:if="{{!turns.length}}" class="empty">这里会保存你的问题与获准查看的出处。</view>
+    <view class="turn" wx:for="{{turns}}" wx:key="id">
+      <view class="mini-label">{{item.date}} {{item.assignmentId ? ' · 课程作业' : ''}}</view>
+      <view class="question">{{item.question}}</view>
+      <view class="mini-status">导师　{{item.method}}</view>
+      <view class="muted tight" wx:if="{{item.notice}}">{{item.notice}}</view>
+      <view class="prompt"><text user-select>{{item.text}}</text></view>
+      <button wx:if="{{!item.complete && active}}" class="btn compact tight" data-retry="{{item.id}}" bindtap="ask" disabled="{{!!busy}}">重发原问题</button>
+      <button class="reference" wx:for="{{item.citations}}" wx:key="id" wx:for-item="ref" wx:for-index="position" data-index="{{index}}" data-number="{{ref.number}}" disabled="{{!!busy}}" bindtap="cite">[{{ref.number}}] {{ref.title}}　›</button>
+      <view class="note" wx:if="{{citation && citation.questionId === item.id}}">
+        <view class="between">
+          <text>{{citation.title}}</text>
+          <button class="link" bindtap="closeCitation">收起</button>
+        </view>
+        <view class="muted">{{citation.location}}</view>
+        <view class="prompt">{{citation.text}}</view>
+      </view>
+      <button class="item" wx:if="{{item.cardId}}" data-id="{{item.cardId}}" bindtap="openAttempt">
+        <view class="grow">
+          <view class="mini-status">打开随堂练习</view>
+          <view class="prompt clip">{{item.cardTitle}}</view>
+        </view>
+        <text class="chevron">›</text>
+      </button>
+      <view class="between">
+        <button wx:if="{{course}}" class="link" data-id="{{item.id}}" bindtap="mistake" disabled="{{!!busy}}">带入错题本</button>
+        <button wx:if="{{item.answerId}}" class="link" data-id="{{item.answerId}}" bindtap="report" disabled="{{!!busy}}">回答报错</button>
+      </view>
+      <view wx:if="{{reporting && reporting === item.answerId}}">
+        <textarea class="textarea" maxlength="1000" aria-label="报错原因" placeholder="请说明回答或出处的问题" value="{{reason}}" bindinput="reason"/>
+        <view class="actions">
+          <button class="btn compact" bindtap="report" disabled="{{!!busy}}">取消</button>
+          <button class="btn compact primary" bindtap="submitReport" disabled="{{!!busy}}">提交报错</button>
+        </view>
+      </view>
+    </view>
+    <template is="pager" data="{{page:pages.turns}}"/>
+  </block>
+</view>

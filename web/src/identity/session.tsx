@@ -124,6 +124,8 @@ export function SessionBoundary({ children }: { children: (initial: WorkspaceDat
     }
     const lost = (event: Event) => {
       const { code, status, message, path } = (event as CustomEvent).detail
+      // A rejected scanner is not the guest browser's account. Keep its password option available.
+      if (path === '/wechat/qr/poll' && !current.current?.account && code === 'ACCOUNT_DISABLED') return
       if (code === 'SESSION_CHANGED' || code === 'ACCOUNT_DISABLED' || code === 'SESSION_REQUIRED' || status === 401) {
         setDisabled(code === 'ACCOUNT_DISABLED')
         reset(message || '登录已失效，请重新载入。')

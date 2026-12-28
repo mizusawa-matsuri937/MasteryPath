@@ -14,7 +14,8 @@ const actions: Record<string, string> = {
   ASSISTANT_CHANGED: '调整助教权限',
   INVITE_RESET: '重置邀请码', CATALOG_SAVE: '保存课程目录', BANK_ADD: '新增题目',
   BANK_REVISE: '修订题目', BANK_IMPORT: '导入题库', ASSIGNMENT_PUBLISHED: '发布作业',
-  ASSIGNMENT_EXTENDED: '延长作业期限',
+  ASSIGNMENT_EXTENDED: '延长作业期限', WECHAT_BOUND: '关联微信', WECHAT_SUBSCRIBED: '订阅微信摘要',
+  WECHAT_UNSUBSCRIBED: '取消微信摘要', WECHAT_DECLINED: '未授权微信摘要',
 }
 const fields: Record<string, string> = {
   ...labels, isAdmin: '管理员', disabled: '账号状态', qualification: '教师资格', name: '课程名称',

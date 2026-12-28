@@ -1,0 +1,46 @@
+<view class="page auth-page">
+  <view class="brand"><image class="logo" src="/assets/mark.svg" mode="aspectFit" />MasteryPath</view>
+  <block wx:if="{{mode === 'confirm'}}">
+    <view class="title">第一次使用？</view>
+    <view class="subtitle">确认后将用当前微信创建普通学习账号。已有学习记录，请先用原账号登录，再绑定微信。</view>
+    <form bindsubmit="confirm">
+      <label class="field">显示名称
+        <input class="input" name="displayName" maxlength="60" placeholder="你希望别人如何称呼你" disabled="{{busy}}" />
+      </label>
+      <view wx:if="{{expires}}" class="muted expiry">请在 {{expires}}（北京）前确认。</view>
+      <view wx:if="{{error}}" class="error" role="alert">{{error}}</view>
+      <button form-type="submit" class="btn primary" loading="{{busy}}" disabled="{{busy}}">确认创建并登录</button>
+    </form>
+    <button class="link wide" data-mode="password" bindtap="change" disabled="{{busy}}">已有账号，用密码登录</button>
+    <button class="link wide" data-mode="wechat" bindtap="change" disabled="{{busy}}">返回微信登录</button>
+  </block>
+  <block wx:elif="{{mode === 'password'}}">
+    <view class="title">用已有账号登录</view>
+    <view class="subtitle">登录后可在“我的”绑定当前微信。</view>
+    <form bindsubmit="password">
+      <label class="field">账号
+        <input class="input" name="username" placeholder="输入 Web 端账号" maxlength="40" disabled="{{busy}}" />
+      </label>
+      <label class="field">密码
+        <input class="input" name="password" password placeholder="输入密码" maxlength="128" disabled="{{busy}}" />
+      </label>
+      <view wx:if="{{error}}" class="error" role="alert">{{error}}</view>
+      <button form-type="submit" class="btn primary" loading="{{busy}}" disabled="{{busy}}">登录账号</button>
+    </form>
+    <button class="link wide" data-mode="wechat" bindtap="change" disabled="{{busy}}">返回微信登录</button>
+  </block>
+  <block wx:else>
+    <view class="title">回到学习空间</view>
+    <view class="subtitle">接着上次的进度学习，查看到期复习和课程作业。</view>
+    <view class="consent">点击微信登录后，仅用微信身份核验账号。首次使用需要你确认建档。</view>
+    <view wx:if="{{available === false}}" class="error">微信登录暂不可用。请使用已有账号，或到 Web 端注册。</view>
+    <view wx:if="{{error}}" class="error" role="alert">{{error}}</view>
+    <button class="btn primary" bindtap="wechat" disabled="{{busy || available === false}}" loading="{{busy}}">微信登录</button>
+    <button class="btn" bindtap="change" data-mode="password" disabled="{{busy}}">账号密码登录</button>
+    <button wx:if="{{available === false}}" class="link wide" bindtap="check">重新检查微信服务</button>
+    <navigator wx:if="{{!busy}}" class="menu-row scan" url="{{scanUrl}}">
+      <view class="flex"><view class="menu-title">扫码绑定已有账号</view><view class="muted">使用网页“我的账号”里的绑定码</view></view>
+      <view class="arrow" />
+    </navigator>
+  </block>
+</view>

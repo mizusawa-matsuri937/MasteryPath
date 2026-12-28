@@ -1,0 +1,17 @@
+{
+  "appid": "touristappid",
+  "projectname": "MasteryPath",
+  "description": "掌握式学习 · 随身学习与复习",
+  "compileType": "miniprogram",
+  "miniprogramRoot": "./",
+  "setting": {
+    "es6": true,
+    "minified": true,
+    "urlCheck": true,
+    "postcss": true,
+    "uploadWithSourceMap": false
+  },
+  "packOptions": {
+    "ignore": [{ "type": "file", "value": "README.md" }]
+  }
+}
