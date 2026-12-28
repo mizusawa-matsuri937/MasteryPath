@@ -28,10 +28,10 @@
 
 | 场景 | 命令 | 口径与执行约束 | 当前状态 |
 | --- | --- | --- | --- |
-| P3 小样本 / 全量 | `.venv/bin/python -m tools.performance.search --documents 30 > .local/p3-small.json`<br>`.venv/bin/python -m tools.performance.search --full > .local/p3-full.json` | 1 万份 × 50 段（50 万段），预热 5 次 + 正式 30 次；原件首字节 ≤1.5 秒，前 4 段检索 ≤2.0 秒；全量需约 7 GiB 临时磁盘余量并单人串行执行 | 30 份小样本见 [DEV-012 记录](../evidence/M4/DEV-012/verification.md)；全量待 M5 主集成串行执行 |
-| P4 / P5 离线工具自检 | `.venv/bin/python -m tools.performance.learning --scenario tutor --smoke --out .local/check-tutor.json`<br>`.venv/bin/python -m tools.performance.learning --scenario coach --smoke --out .local/check-coach.json`<br>`.venv/bin/python -m tools.performance.learning --scenario map --smoke --out .local/check-map.json` | 单条页面链路自检，注入隔离替身（`offline-test-double`），**明确不具备 P4/P5 性能达标评定资格** | 待 M5 主集成串行执行浏览器自检 |
+| P3 小样本 / 全量 | `.venv/bin/python -m tools.performance.search --documents 30 > .local/p3-small.json`<br>`.venv/bin/python -m tools.performance.search --full > .local/p3-full.json` | 1 万份 × 50 段（50 万段），预热 5 次 + 正式 30 次；原件首字节 ≤1.5 秒，前 4 段检索 ≤2.0 秒；全量需约 7 GiB 临时磁盘余量并单人串行执行 | **本机全量已实测通过**（10,000 份 × 50 段：原件 P95 2.028 ms，检索 P95 959.849 ms，详见 [DEV-015 验证记录](../evidence/M5/DEV-015/verification.md)） |
+| P4 / P5 离线工具自检 | `.venv/bin/python -m tools.performance.learning --scenario tutor --smoke --out .local/check-tutor.json`<br>`.venv/bin/python -m tools.performance.learning --scenario coach --smoke --out .local/check-coach.json`<br>`.venv/bin/python -m tools.performance.learning --scenario map --smoke --out .local/check-map.json` | 单条页面链路自检，注入隔离替身（`offline-test-double`），**明确不具备 P4/P5 性能达标评定资格** | **离线工具链路已核对**（三项均退出 0、`withinSampleLimits: false`，不计达标） |
 | P4 / P5 真实模型计时 | 在另行获批新额度后，用 `.venv/bin/python -m tools.deepseek init --limit N` 初始化新计数库，将上述 `--smoke` 替换为 `--deepseek` | 固定模型与资料版本，单账号，预热 5 次 + 正式 20 次，**同账号两次请求间隔 ≥7 秒**；P4 问 ≤100 字、答 ≤500 字；P5 教练与地图分别报告样本量、P95、最大值、失败/超时/降级 | **未验证（受 21/21 额度授权限制）** |
-| P6 题图 OCR 计时 | `.venv/bin/python -m tools.performance.learning --scenario ocr --out .local/p6.json` | 5 次预热 + 20 张（JPEG/PNG 各 10 张，均 ≤2 MB）合成印刷题图，确认上传至可编辑回填 ≤5 秒（系统 Tesseract，手写与实拍另验） | 待 M5 主集成串行执行 |
+| P6 题图 OCR 计时 | `.venv/bin/python -m tools.performance.learning --scenario ocr --out .local/p6.json` | 5 次预热 + 20 张（JPEG/PNG 各 10 张，均 ≤2 MB）合成印刷题图，确认上传至可编辑回填 ≤5 秒（系统 Tesseract，手写与实拍另验） | **本机样本已实测通过**（20/20，P95 214.0 ms / 最大 214.1 ms，详见 [DEV-015 验证记录](../evidence/M5/DEV-015/verification.md)） |
 
 ## AI 质量治理与教师确认抽检口径
 
@@ -79,4 +79,4 @@
 
 ## M5 验收衔接与验证记录
 
-DEV-015 已在离线生产装配下完成上述全部质量治理机制、引用核验、BR-13 限制、表 5-1 全面断网降级、限流保护及临时额度锁的集成自动化验证，详见 [DEV-015 验证记录](../evidence/M5/DEV-015/verification.md)。P3 全量（1 万份 × 50 段）、P6（20 张合成题图）与 P4/P5 离线浏览器工具自检留待 M5 主集成在同一候选提交上串行执行并回填实测数据；P4/P5 真实模型计时与教师确认抽检保持诚实标注为未验证 / 待教师确认。
+DEV-015 已在离线生产装配下完成上述全部质量治理机制、引用核验、BR-13 限制、表 5-1 全面断网降级、限流保护及临时额度锁的集成自动化验证，并在 `d343906` 基线上串行完成 P3 全量（1 万份 × 50 段）、P6（20 张合成题图）实测与 P4/P5 离线 `--smoke` 工具链路核对，详见 [DEV-015 验证记录](../evidence/M5/DEV-015/verification.md)。P4/P5 真实模型 20 轮计时、手写/实拍题图与教师确认抽检保持诚实标注为未验证 / 待教师确认。

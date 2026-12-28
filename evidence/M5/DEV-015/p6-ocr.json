@@ -1,0 +1,508 @@
+{
+  "scenario": "ocr",
+  "service": "Tesseract",
+  "client": "159.0.8154.113",
+  "system": "macOS-26.5.1-arm64-arm-64bit",
+  "network": "loopback HTTP, no external RTT or bandwidth certification",
+  "clock": "performance.now, click through first painted result",
+  "images": [
+    {
+      "file": "question-01.png",
+      "bytes": 25297,
+      "sha256": "6af337714da3deba4c6861dcafea8c3035c8463d60b4bbc431828c960b435303",
+      "expected": "How many CPU slots are needed?",
+      "index": 1,
+      "warmup": true
+    },
+    {
+      "file": "question-02.jpg",
+      "bytes": 33769,
+      "sha256": "0ba9d7ed95591e8ce2cdf6595d7ff81b29f29e7d1af18a9a69fafe97b8fd5c81",
+      "expected": "How many pages fit into memory?",
+      "index": 2,
+      "warmup": true
+    },
+    {
+      "file": "question-03.png",
+      "bytes": 24982,
+      "sha256": "ea7891c722a6355aefb43465d2592a6f04fc1af7f9237d5b95d5bf945480be59",
+      "expected": "Find the shortest waiting time.",
+      "index": 3,
+      "warmup": true
+    },
+    {
+      "file": "question-04.jpg",
+      "bytes": 31726,
+      "sha256": "71ddc44ee6b46e3eaee8f655f249b314ca2748ad3f3d76ef5b6a776cf5b7aea2",
+      "expected": "Which task runs first in FCFS?",
+      "index": 4,
+      "warmup": true
+    },
+    {
+      "file": "question-05.png",
+      "bytes": 25594,
+      "sha256": "637c36455f06fef8b57671527bd211ce43d89a582a69636db8e63cbb4a7b6405",
+      "expected": "Count the number of disk reads.",
+      "index": 5,
+      "warmup": true
+    },
+    {
+      "file": "question-06.jpg",
+      "bytes": 33206,
+      "sha256": "b7b3af47b5f34a1fc30ff3bb4a59b94eff0f429d05661fcd46d4fe44df218f4c",
+      "expected": "How many CPU slots are needed?",
+      "index": 6,
+      "warmup": false
+    },
+    {
+      "file": "question-07.png",
+      "bytes": 26440,
+      "sha256": "739981d99b11833a6fb364533260bf018223110227a4c28153ab1949b01c05a2",
+      "expected": "How many pages fit into memory?",
+      "index": 7,
+      "warmup": false
+    },
+    {
+      "file": "question-08.jpg",
+      "bytes": 31903,
+      "sha256": "63ada0de35a94438298d30648a221baa731f7e65891b67a6e08358b9be3b7ece",
+      "expected": "Find the shortest waiting time.",
+      "index": 8,
+      "warmup": false
+    },
+    {
+      "file": "question-09.png",
+      "bytes": 25201,
+      "sha256": "7d5aae3140827863c373432ec7e322d00ea1688d56d1a601c16e133ac5324453",
+      "expected": "Which task runs first in FCFS?",
+      "index": 9,
+      "warmup": false
+    },
+    {
+      "file": "question-10.jpg",
+      "bytes": 33203,
+      "sha256": "b03fd44c454cc2b3d569434cbbd1cc8f9f5e8b3b8036e3caeed30ec7e66ee43e",
+      "expected": "Count the number of disk reads.",
+      "index": 10,
+      "warmup": false
+    },
+    {
+      "file": "question-11.png",
+      "bytes": 25326,
+      "sha256": "1b31e4815df1902868d35b2b7dea24d6b6ae65cf44cd0a2e2ca98ef3c5977771",
+      "expected": "How many CPU slots are needed?",
+      "index": 11,
+      "warmup": false
+    },
+    {
+      "file": "question-12.jpg",
+      "bytes": 34287,
+      "sha256": "e2a9ba110f73f0df06ee57d223bf99e534834b76e04026fed9500a7861bd4159",
+      "expected": "How many pages fit into memory?",
+      "index": 12,
+      "warmup": false
+    },
+    {
+      "file": "question-13.png",
+      "bytes": 25139,
+      "sha256": "1ca419c348f23460bf64bd1df58b592282adebdddb68f701508dc6938cb96476",
+      "expected": "Find the shortest waiting time.",
+      "index": 13,
+      "warmup": false
+    },
+    {
+      "file": "question-14.jpg",
+      "bytes": 32131,
+      "sha256": "da3164a11e813f02f94e034a2499575ba49dd869c5b6877d9dac4ef77abdf255",
+      "expected": "Which task runs first in FCFS?",
+      "index": 14,
+      "warmup": false
+    },
+    {
+      "file": "question-15.png",
+      "bytes": 25692,
+      "sha256": "edd32534b47a0398125bad5580b15d09fdb63b6d53f5fef9f7b53b003edd9810",
+      "expected": "Count the number of disk reads.",
+      "index": 15,
+      "warmup": false
+    },
+    {
+      "file": "question-16.jpg",
+      "bytes": 33617,
+      "sha256": "e693fa30b53e44051c887986869fac93f1c981628d5822dacd0f9b312b1e28ac",
+      "expected": "How many CPU slots are needed?",
+      "index": 16,
+      "warmup": false
+    },
+    {
+      "file": "question-17.png",
+      "bytes": 26840,
+      "sha256": "5950a397d7f4b08ee456aa12f1e6d0ef21d75af031f1f4babf6f77a77dd4b5d1",
+      "expected": "How many pages fit into memory?",
+      "index": 17,
+      "warmup": false
+    },
+    {
+      "file": "question-18.jpg",
+      "bytes": 32359,
+      "sha256": "96f78f011e9c78a5d416a2ad705fa92836f3faa527a82a1a1c5107710d91870c",
+      "expected": "Find the shortest waiting time.",
+      "index": 18,
+      "warmup": false
+    },
+    {
+      "file": "question-19.png",
+      "bytes": 25308,
+      "sha256": "fd32528a6171a5326b4675ef5ee08f40d8660a2f682b0f1867b641369fac0f4b",
+      "expected": "Which task runs first in FCFS?",
+      "index": 19,
+      "warmup": false
+    },
+    {
+      "file": "question-20.jpg",
+      "bytes": 33571,
+      "sha256": "e8f39feee8c6f6baf547f1e226f81ae8f03c7d3280dd12754831992063f91871",
+      "expected": "Count the number of disk reads.",
+      "index": 20,
+      "warmup": false
+    },
+    {
+      "file": "question-21.png",
+      "bytes": 25851,
+      "sha256": "ae644c3f306591ea32f7c614a6fd33cb85e0c1d6782923761aafc9c5721a36ca",
+      "expected": "How many CPU slots are needed?",
+      "index": 21,
+      "warmup": false
+    },
+    {
+      "file": "question-22.jpg",
+      "bytes": 34665,
+      "sha256": "994cf9ac8f379142043acc245d0200bbe4bf3fa78ae66e6c6b9c77348fc0cadb",
+      "expected": "How many pages fit into memory?",
+      "index": 22,
+      "warmup": false
+    },
+    {
+      "file": "question-23.png",
+      "bytes": 25583,
+      "sha256": "227ab43493023ae2195e322f580ec7ea94d30f5a9196f55d614260515de768b6",
+      "expected": "Find the shortest waiting time.",
+      "index": 23,
+      "warmup": false
+    },
+    {
+      "file": "question-24.jpg",
+      "bytes": 32643,
+      "sha256": "3a833c558204d102db85d1d72e8d4e1e74191934dbd2bffd4714a6c1211a82b8",
+      "expected": "Which task runs first in FCFS?",
+      "index": 24,
+      "warmup": false
+    },
+    {
+      "file": "question-25.png",
+      "bytes": 26079,
+      "sha256": "0ba0cc621d6a149287ca1bb8713e59e8726e505599c5d7c13b20230c8573f2ba",
+      "expected": "Count the number of disk reads.",
+      "index": 25,
+      "warmup": false
+    }
+  ],
+  "summary": {
+    "phase": "application",
+    "warmups": 5,
+    "warmupFailures": 0,
+    "samples": 20,
+    "ok": 20,
+    "failure": 0,
+    "timeout": 0,
+    "degraded": 0,
+    "metrics": {
+      "completeMs": {
+        "n": 20,
+        "missing": 0,
+        "limitMs": 5000,
+        "maxMs": 214.1,
+        "p95Ms": 214.0,
+        "aboveLimit": 0
+      }
+    },
+    "withinSampleLimits": true
+  },
+  "observations": [
+    {
+      "index": 1,
+      "warmup": true,
+      "status": "ok",
+      "completeMs": 214,
+      "observedMs": 214,
+      "characters": 75,
+      "matchedHeading": true,
+      "http": 200,
+      "ocrCode": "OK"
+    },
+    {
+      "index": 2,
+      "warmup": true,
+      "status": "ok",
+      "completeMs": 214.3,
+      "observedMs": 214.3,
+      "characters": 77,
+      "matchedHeading": true,
+      "http": 200,
+      "ocrCode": "OK"
+    },
+    {
+      "index": 3,
+      "warmup": true,
+      "status": "ok",
+      "completeMs": 180.8,
+      "observedMs": 180.8,
+      "characters": 75,
+      "matchedHeading": true,
+      "http": 200,
+      "ocrCode": "OK"
+    },
+    {
+      "index": 4,
+      "warmup": true,
+      "status": "ok",
+      "completeMs": 211.7,
+      "observedMs": 211.7,
+      "characters": 75,
+      "matchedHeading": true,
+      "http": 200,
+      "ocrCode": "OK"
+    },
+    {
+      "index": 5,
+      "warmup": true,
+      "status": "ok",
+      "completeMs": 197.2,
+      "observedMs": 197.2,
+      "characters": 76,
+      "matchedHeading": true,
+      "http": 200,
+      "ocrCode": "OK"
+    },
+    {
+      "index": 6,
+      "warmup": false,
+      "status": "ok",
+      "completeMs": 196.7,
+      "observedMs": 196.7,
+      "characters": 75,
+      "matchedHeading": true,
+      "http": 200,
+      "ocrCode": "OK"
+    },
+    {
+      "index": 7,
+      "warmup": false,
+      "status": "ok",
+      "completeMs": 213.3,
+      "observedMs": 213.3,
+      "characters": 78,
+      "matchedHeading": true,
+      "http": 200,
+      "ocrCode": "OK"
+    },
+    {
+      "index": 8,
+      "warmup": false,
+      "status": "ok",
+      "completeMs": 197.9,
+      "observedMs": 197.9,
+      "characters": 76,
+      "matchedHeading": true,
+      "http": 200,
+      "ocrCode": "OK"
+    },
+    {
+      "index": 9,
+      "warmup": false,
+      "status": "ok",
+      "completeMs": 212.5,
+      "observedMs": 212.5,
+      "characters": 76,
+      "matchedHeading": true,
+      "http": 200,
+      "ocrCode": "OK"
+    },
+    {
+      "index": 10,
+      "warmup": false,
+      "status": "ok",
+      "completeMs": 197.1,
+      "observedMs": 197.1,
+      "characters": 78,
+      "matchedHeading": true,
+      "http": 200,
+      "ocrCode": "OK"
+    },
+    {
+      "index": 11,
+      "warmup": false,
+      "status": "ok",
+      "completeMs": 211.6,
+      "observedMs": 211.6,
+      "characters": 77,
+      "matchedHeading": true,
+      "http": 200,
+      "ocrCode": "OK"
+    },
+    {
+      "index": 12,
+      "warmup": false,
+      "status": "ok",
+      "completeMs": 213.8,
+      "observedMs": 213.8,
+      "characters": 79,
+      "matchedHeading": true,
+      "http": 200,
+      "ocrCode": "OK"
+    },
+    {
+      "index": 13,
+      "warmup": false,
+      "status": "ok",
+      "completeMs": 179.7,
+      "observedMs": 179.7,
+      "characters": 77,
+      "matchedHeading": true,
+      "http": 200,
+      "ocrCode": "OK"
+    },
+    {
+      "index": 14,
+      "warmup": false,
+      "status": "ok",
+      "completeMs": 213.5,
+      "observedMs": 213.5,
+      "characters": 77,
+      "matchedHeading": true,
+      "http": 200,
+      "ocrCode": "OK"
+    },
+    {
+      "index": 15,
+      "warmup": false,
+      "status": "ok",
+      "completeMs": 213.5,
+      "observedMs": 213.5,
+      "characters": 78,
+      "matchedHeading": true,
+      "http": 200,
+      "ocrCode": "OK"
+    },
+    {
+      "index": 16,
+      "warmup": false,
+      "status": "ok",
+      "completeMs": 197.5,
+      "observedMs": 197.5,
+      "characters": 77,
+      "matchedHeading": true,
+      "http": 200,
+      "ocrCode": "OK"
+    },
+    {
+      "index": 17,
+      "warmup": false,
+      "status": "ok",
+      "completeMs": 212.9,
+      "observedMs": 212.9,
+      "characters": 79,
+      "matchedHeading": true,
+      "http": 200,
+      "ocrCode": "OK"
+    },
+    {
+      "index": 18,
+      "warmup": false,
+      "status": "ok",
+      "completeMs": 196.3,
+      "observedMs": 196.3,
+      "characters": 77,
+      "matchedHeading": true,
+      "http": 200,
+      "ocrCode": "OK"
+    },
+    {
+      "index": 19,
+      "warmup": false,
+      "status": "ok",
+      "completeMs": 196.7,
+      "observedMs": 196.7,
+      "characters": 77,
+      "matchedHeading": true,
+      "http": 200,
+      "ocrCode": "OK"
+    },
+    {
+      "index": 20,
+      "warmup": false,
+      "status": "ok",
+      "completeMs": 196.7,
+      "observedMs": 196.7,
+      "characters": 78,
+      "matchedHeading": true,
+      "http": 200,
+      "ocrCode": "OK"
+    },
+    {
+      "index": 21,
+      "warmup": false,
+      "status": "ok",
+      "completeMs": 198,
+      "observedMs": 198,
+      "characters": 77,
+      "matchedHeading": true,
+      "http": 200,
+      "ocrCode": "OK"
+    },
+    {
+      "index": 22,
+      "warmup": false,
+      "status": "ok",
+      "completeMs": 214.1,
+      "observedMs": 214.1,
+      "characters": 79,
+      "matchedHeading": true,
+      "http": 200,
+      "ocrCode": "OK"
+    },
+    {
+      "index": 23,
+      "warmup": false,
+      "status": "ok",
+      "completeMs": 180.9,
+      "observedMs": 180.9,
+      "characters": 77,
+      "matchedHeading": true,
+      "http": 200,
+      "ocrCode": "OK"
+    },
+    {
+      "index": 24,
+      "warmup": false,
+      "status": "ok",
+      "completeMs": 214,
+      "observedMs": 214,
+      "characters": 77,
+      "matchedHeading": true,
+      "http": 200,
+      "ocrCode": "OK"
+    },
+    {
+      "index": 25,
+      "warmup": false,
+      "status": "ok",
+      "completeMs": 213.6,
+      "observedMs": 213.6,
+      "characters": 78,
+      "matchedHeading": true,
+      "http": 200,
+      "ocrCode": "OK"
+    }
+  ]
+}
