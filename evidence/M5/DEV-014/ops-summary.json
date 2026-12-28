@@ -1,0 +1,722 @@
+{
+  "executedAt": "2026-12-28T11:10:36.209434+00:00",
+  "https": {
+    "tlsVersion": "TLSv1.3",
+    "tlsCipher": "TLS_AES_256_GCM_SHA384",
+    "healthStatus": 200,
+    "sessionCookieHasSecure": true,
+    "sessionCookieHasHttpOnly": true,
+    "sessionCookieHasSameSiteLax": false,
+    "crossOriginRejectedStatus": 403,
+    "endToEndFlowOk": true
+  },
+  "availability": {
+    "initIsolated": true,
+    "completedRounds": 3,
+    "liveRows": [
+      {
+        "minuteSlot": "2026-12-28T19:08+08:00",
+        "checkedAt": "2026-12-28T19:08:35+08:00",
+        "status": "OK",
+        "latencyMs": 100.44,
+        "httpStatus": 200,
+        "stage": "verify_result",
+        "timeoutSeconds": 5.0,
+        "errorCode": null
+      },
+      {
+        "minuteSlot": "2026-12-28T19:09+08:00",
+        "checkedAt": "2026-12-28T19:09:35+08:00",
+        "status": "OK",
+        "latencyMs": 26.84,
+        "httpStatus": 200,
+        "stage": "verify_result",
+        "timeoutSeconds": 5.0,
+        "errorCode": null
+      },
+      {
+        "minuteSlot": "2026-12-28T19:10+08:00",
+        "checkedAt": "2026-12-28T19:10:35+08:00",
+        "status": "OK",
+        "latencyMs": 28.08,
+        "httpStatus": 200,
+        "stage": "verify_result",
+        "timeoutSeconds": 5.0,
+        "errorCode": null
+      }
+    ],
+    "liveSummary": {
+      "windowStart": "2026-12-28T19:08+08:00",
+      "windowEnd": "2026-12-28T19:10+08:00",
+      "observedMinutes": 3,
+      "probeCount": 3,
+      "succeededMinutes": 3,
+      "failedMinutes": 0,
+      "missedMinutes": 0,
+      "timeoutMinutes": 0,
+      "errorMinutes": 0,
+      "observedAvailabilityPct": 100.0,
+      "maxLatencyMs": 100.44,
+      "p95LatencyMs": 100.44,
+      "annualTargetPct": 99.0,
+      "certifiesAnnualTarget": false,
+      "scopeNotice": "本统计仅反映指定短期观测窗口内的实测结果（漏测分钟与超时均计入失败），不能替代全年连续监测，严禁将短期窗口观测值宣称为达成年度 99.0% 可用率目标。"
+    },
+    "missedAndTimeoutControlSummary": {
+      "windowStart": "2026-12-28T19:00+08:00",
+      "windowEnd": "2026-12-28T19:03+08:00",
+      "observedMinutes": 4,
+      "probeCount": 3,
+      "succeededMinutes": 2,
+      "failedMinutes": 2,
+      "missedMinutes": 1,
+      "timeoutMinutes": 1,
+      "errorMinutes": 0,
+      "observedAvailabilityPct": 50.0,
+      "maxLatencyMs": 5001.2,
+      "p95LatencyMs": 5001.2,
+      "annualTargetPct": 99.0,
+      "certifiesAnnualTarget": false,
+      "scopeNotice": "本统计仅反映指定短期观测窗口内的实测结果（漏测分钟与超时均计入失败），不能替代全年连续监测，严禁将短期窗口观测值宣称为达成年度 99.0% 可用率目标。"
+    }
+  },
+  "recovery": {
+    "iteration1": {
+      "verified": true,
+      "migrations": [
+        "001_workspace.sql",
+        "002_materials.sql",
+        "003_assessment.sql",
+        "004_tutor.sql",
+        "005_coach.sql"
+      ],
+      "counts": {
+        "paths": 1,
+        "document_versions": 2,
+        "version_originals": 2,
+        "chunks": 2,
+        "answers": 1,
+        "tutor_citations": 1,
+        "progress": 1,
+        "learners": 1,
+        "attempts": 1,
+        "review_rounds": 1,
+        "review_reschedules": 0,
+        "card_versions": 1,
+        "tutor_questions": 1,
+        "tutor_answers": 1,
+        "coach_runs": 0,
+        "coach_steps": 0,
+        "scheduled": 1
+      },
+      "fingerprintsVerified": [
+        "answers",
+        "review_rounds",
+        "tutor_citations"
+      ],
+      "ftsArchivedHits": 0,
+      "ftsActiveHits": 1,
+      "activeOnly": true
+    },
+    "iteration2": {
+      "verified": true,
+      "migrations": [
+        "001_workspace.sql",
+        "002_materials.sql",
+        "003_assessment.sql",
+        "004_tutor.sql",
+        "005_coach.sql",
+        "006_identity.sql",
+        "007_settings.sql",
+        "008_catalog.sql",
+        "009_assignments.sql",
+        "010_wechat.sql",
+        "011_mistakes.sql"
+      ],
+      "counts": {
+        "paths": 1,
+        "document_versions": 5,
+        "version_originals": 5,
+        "chunks": 12,
+        "answers": 24,
+        "tutor_citations": 0,
+        "progress": 18,
+        "learners": 19,
+        "attempts": 24,
+        "review_rounds": 24,
+        "review_reschedules": 0,
+        "card_versions": 11,
+        "tutor_questions": 0,
+        "tutor_answers": 0,
+        "coach_runs": 0,
+        "coach_steps": 0,
+        "accounts": 9,
+        "teacher_applications": 2,
+        "notifications": 1,
+        "audit_events": 34,
+        "courses": 2,
+        "course_members": 13,
+        "membership_history": 13,
+        "course_libraries": 2,
+        "system_settings": 1,
+        "bank_versions": 9,
+        "assignments": 3,
+        "assignment_cards": 4,
+        "assignment_extensions": 1,
+        "wechat_bindings": 0,
+        "wechat_subscriptions": 0,
+        "wechat_deliveries": 0,
+        "mistakes": 6,
+        "mistake_images": 0,
+        "mistake_revisions": 7,
+        "mistake_rounds": 13,
+        "scheduled": 18
+      },
+      "fingerprintsVerified": [
+        "answers",
+        "review_rounds",
+        "tutor_citations"
+      ],
+      "ftsRetiredHits": 0,
+      "ftsCurrentHits": 1,
+      "activeOnly": true
+    }
+  },
+  "capacity": {
+    "table42": {
+      "reference": "MasteryPath SRS V3.3 §4.2 Table 4-2",
+      "unitSystem": "decimal (1 GB = 1,000 MB = 1,000,000 KB; 1 KB = 1,000 B)",
+      "reviewCadence": "每学期按实际库体积、单图均值与增长趋势复核",
+      "scenarios": {
+        "pilot": {
+          "key": "pilot",
+          "label": "试点（1 学期 18 周、500 人、10 门课）",
+          "assumptions": {
+            "terms": 1,
+            "weeks": 18,
+            "users": 500,
+            "courses": 10,
+            "documents": 1200,
+            "chunksPerDocument": 50
+          },
+          "categories": {
+            "accountsAndProgress": {
+              "label": "账号与进度",
+              "decimalKb": 100000,
+              "gb": 0.1,
+              "detail": "500 人 × 200 KB"
+            },
+            "originals": {
+              "label": "资料原件",
+              "decimalKb": 3000000,
+              "gb": 3.0,
+              "detail": "10 课 × 20 份 × 5 MB + 500 人 × 2 份 × 2 MB"
+            },
+            "chunksAndIndex": {
+              "label": "片段与索引（含向量索引）",
+              "decimalKb": 600000,
+              "gb": 0.6,
+              "detail": "1200 份 × 50 段 × 10 KB"
+            },
+            "dialogueAndPractice": {
+              "label": "对话与练习",
+              "decimalKb": 900000,
+              "gb": 0.9,
+              "detail": "500 人 × 120 次 × 15 KB"
+            },
+            "mistakesAndImages": {
+              "label": "错题及图片",
+              "decimalKb": 8200000,
+              "gb": 8.2,
+              "detail": "500 人 × 40 题 × (400 KB 图像 + 10 KB 文本)"
+            },
+            "reportsAndAudit": {
+              "label": "报告与审计",
+              "decimalKb": 700000,
+              "gb": 0.7,
+              "detail": "500 人 × 4 份 × 300 KB + 10 课 × 10 份 × 500 KB + 日志 50 MB"
+            }
+          },
+          "businessSubtotalDecimalKb": 13500000,
+          "businessSubtotalGb": 13.5,
+          "overheadRatio": 0.3,
+          "overheadGb": 4.05,
+          "onlineTotalGb": 17.55,
+          "sensitivity": {
+            "mistakeImageAvg800KbExtraGb": 8.0,
+            "onlineTotalAt800KbImageGb": 27.95
+          },
+          "dailyFullBackup7DayReference": {
+            "retentionDays": 7,
+            "excludedFromOnlineTotal": true,
+            "businessBaselineGb": 94.5,
+            "onlineUpperBoundGb": 122.85,
+            "note": "每日全备应存放在独立受控存储卷，不计入在线盘合计，每学期按实际增长复核。"
+          }
+        },
+        "threeYear": {
+          "key": "threeYear",
+          "label": "三年累计（6 学期、3,000 人、60 门课）",
+          "assumptions": {
+            "terms": 6,
+            "weeks": 108,
+            "users": 3000,
+            "courses": 60,
+            "documents": 20400,
+            "chunksPerDocument": 50
+          },
+          "categories": {
+            "accountsAndProgress": {
+              "label": "账号与进度",
+              "decimalKb": 1800000,
+              "gb": 1.8,
+              "detail": "3000 人 × 600 KB"
+            },
+            "originals": {
+              "label": "资料原件",
+              "decimalKb": 48000000,
+              "gb": 48.0,
+              "detail": "60 课 × 40 份 × 5 MB + 3000 人 × 6 份 × 2 MB"
+            },
+            "chunksAndIndex": {
+              "label": "片段与索引（含向量索引）",
+              "decimalKb": 10200000,
+              "gb": 10.2,
+              "detail": "20400 份 × 50 段 × 10 KB"
+            },
+            "dialogueAndPractice": {
+              "label": "对话与练习",
+              "decimalKb": 16200000,
+              "gb": 16.2,
+              "detail": "3000 人 × 360 次 × 15 KB"
+            },
+            "mistakesAndImages": {
+              "label": "错题及图片",
+              "decimalKb": 147600000,
+              "gb": 147.6,
+              "detail": "3000 人 × 120 题 × (400 KB 图像 + 10 KB 文本)"
+            },
+            "reportsAndAudit": {
+              "label": "报告与审计",
+              "decimalKb": 12600000,
+              "gb": 12.6,
+              "detail": "3000 人 × 12 份 × 300 KB + 60 课 × 30 份 × 500 KB + 日志 900 MB"
+            }
+          },
+          "businessSubtotalDecimalKb": 236400000,
+          "businessSubtotalGb": 236.4,
+          "overheadRatio": 0.3,
+          "overheadGb": 70.92,
+          "onlineTotalGb": 307.32,
+          "sensitivity": {
+            "mistakeImageAvg800KbExtraGb": 144.0,
+            "onlineTotalAt800KbImageGb": 494.52
+          },
+          "dailyFullBackup7DayReference": {
+            "retentionDays": 7,
+            "excludedFromOnlineTotal": true,
+            "businessBaselineGb": 1654.8,
+            "onlineUpperBoundGb": 2151.24,
+            "note": "每日全备应存放在独立受控存储卷，不计入在线盘合计，每学期按实际增长复核。"
+          }
+        }
+      }
+    },
+    "rehearsalMeasured": {
+      "databaseFile": "rehearsal.sqlite3",
+      "unitSystem": "decimal (1 GB = 1,000 MB = 1,000,000 KB; 1 KB = 1,000 B)",
+      "migrationsCount": 11,
+      "storageBytes": {
+        "mainBytes": 999424,
+        "walBytes": 32992,
+        "shmBytes": 32768,
+        "totalDiskBytes": 1065184,
+        "totalDiskDecimalMb": 1.0652,
+        "totalDiskDecimalGb": 0.001065,
+        "pageSize": 4096,
+        "pageCount": 244,
+        "freelistCount": 0,
+        "allocatedPageBytes": 999424,
+        "usedPageBytes": 999424
+      },
+      "blobAverages": {
+        "originalDocument": {
+          "rows": 3,
+          "totalBytes": 3134,
+          "avgBytes": 1044.67,
+          "avgDecimalKb": 1.0447
+        },
+        "mistakeImage": {
+          "rows": 0,
+          "totalBytes": 0,
+          "avgBytes": null,
+          "avgDecimalKb": null
+        },
+        "chunkText": {
+          "rows": 10,
+          "totalBytes": 764,
+          "avgBytes": 76.4,
+          "avgDecimalKb": 0.0764
+        }
+      },
+      "categories": {
+        "accountsAndProgress": {
+          "rows": 118,
+          "estimatedPayloadBytes": 17469,
+          "tables": [
+            "learners",
+            "accounts",
+            "courses",
+            "course_members",
+            "membership_history",
+            "paths",
+            "modules",
+            "points",
+            "progress",
+            "review_rounds",
+            "review_reschedules"
+          ],
+          "estimatedPayloadDecimalKb": 17.469
+        },
+        "originals": {
+          "rows": 11,
+          "estimatedPayloadBytes": 4217,
+          "tables": [
+            "libraries",
+            "documents",
+            "document_versions",
+            "version_originals"
+          ],
+          "estimatedPayloadDecimalKb": 4.217
+        },
+        "chunksAndIndex": {
+          "rows": 10,
+          "estimatedPayloadBytes": 24122,
+          "tables": [
+            "chunks",
+            "chunk_bands"
+          ],
+          "estimatedPayloadDecimalKb": 24.122
+        },
+        "dialogueAndPractice": {
+          "rows": 75,
+          "estimatedPayloadBytes": 13361,
+          "tables": [
+            "card_versions",
+            "bank_versions",
+            "assignments",
+            "assignment_cards",
+            "attempts",
+            "answers",
+            "tutor_questions",
+            "tutor_answers",
+            "tutor_citations",
+            "coach_runs",
+            "coach_steps"
+          ],
+          "estimatedPayloadDecimalKb": 13.361
+        },
+        "mistakesAndImages": {
+          "rows": 26,
+          "estimatedPayloadBytes": 4576,
+          "tables": [
+            "mistakes",
+            "mistake_images",
+            "mistake_revisions",
+            "mistake_rounds"
+          ],
+          "estimatedPayloadDecimalKb": 4.576
+        },
+        "reportsAndAudit": {
+          "rows": 36,
+          "estimatedPayloadBytes": 6790,
+          "tables": [
+            "audit_events",
+            "notifications",
+            "learning_reports",
+            "wechat_bindings",
+            "wechat_subscriptions",
+            "wechat_deliveries",
+            "system_settings"
+          ],
+          "estimatedPayloadDecimalKb": 6.79
+        }
+      },
+      "tables": {
+        "learners": {
+          "category": "accountsAndProgress",
+          "rows": 18,
+          "estimatedPayloadBytes": 882,
+          "estimatedAvgRowBytes": 49.0,
+          "estimatedAvgRowDecimalKb": 0.049
+        },
+        "accounts": {
+          "category": "accountsAndProgress",
+          "rows": 9,
+          "estimatedPayloadBytes": 2023,
+          "estimatedAvgRowBytes": 224.78,
+          "estimatedAvgRowDecimalKb": 0.2248
+        },
+        "courses": {
+          "category": "accountsAndProgress",
+          "rows": 2,
+          "estimatedPayloadBytes": 280,
+          "estimatedAvgRowBytes": 140.0,
+          "estimatedAvgRowDecimalKb": 0.14
+        },
+        "course_members": {
+          "category": "accountsAndProgress",
+          "rows": 13,
+          "estimatedPayloadBytes": 1198,
+          "estimatedAvgRowBytes": 92.15,
+          "estimatedAvgRowDecimalKb": 0.0922
+        },
+        "membership_history": {
+          "category": "accountsAndProgress",
+          "rows": 13,
+          "estimatedPayloadBytes": 1683,
+          "estimatedAvgRowBytes": 129.46,
+          "estimatedAvgRowDecimalKb": 0.1295
+        },
+        "paths": {
+          "category": "accountsAndProgress",
+          "rows": 1,
+          "estimatedPayloadBytes": 177,
+          "estimatedAvgRowBytes": 177.0,
+          "estimatedAvgRowDecimalKb": 0.177
+        },
+        "modules": {
+          "category": "accountsAndProgress",
+          "rows": 7,
+          "estimatedPayloadBytes": 610,
+          "estimatedAvgRowBytes": 87.14,
+          "estimatedAvgRowDecimalKb": 0.0871
+        },
+        "points": {
+          "category": "accountsAndProgress",
+          "rows": 13,
+          "estimatedPayloadBytes": 1694,
+          "estimatedAvgRowBytes": 130.31,
+          "estimatedAvgRowDecimalKb": 0.1303
+        },
+        "progress": {
+          "category": "accountsAndProgress",
+          "rows": 18,
+          "estimatedPayloadBytes": 3000,
+          "estimatedAvgRowBytes": 166.67,
+          "estimatedAvgRowDecimalKb": 0.1667
+        },
+        "review_rounds": {
+          "category": "accountsAndProgress",
+          "rows": 24,
+          "estimatedPayloadBytes": 5922,
+          "estimatedAvgRowBytes": 246.75,
+          "estimatedAvgRowDecimalKb": 0.2468
+        },
+        "review_reschedules": {
+          "category": "accountsAndProgress",
+          "rows": 0,
+          "estimatedPayloadBytes": 0,
+          "estimatedAvgRowBytes": null,
+          "estimatedAvgRowDecimalKb": null
+        },
+        "libraries": {
+          "category": "originals",
+          "rows": 2,
+          "estimatedPayloadBytes": 206,
+          "estimatedAvgRowBytes": 103.0,
+          "estimatedAvgRowDecimalKb": 0.103
+        },
+        "documents": {
+          "category": "originals",
+          "rows": 3,
+          "estimatedPayloadBytes": 406,
+          "estimatedAvgRowBytes": 135.33,
+          "estimatedAvgRowDecimalKb": 0.1353
+        },
+        "document_versions": {
+          "category": "originals",
+          "rows": 3,
+          "estimatedPayloadBytes": 363,
+          "estimatedAvgRowBytes": 121.0,
+          "estimatedAvgRowDecimalKb": 0.121
+        },
+        "version_originals": {
+          "category": "originals",
+          "rows": 3,
+          "estimatedPayloadBytes": 3242,
+          "estimatedAvgRowBytes": 1080.67,
+          "estimatedAvgRowDecimalKb": 1.0807
+        },
+        "chunks": {
+          "category": "chunksAndIndex",
+          "rows": 10,
+          "estimatedPayloadBytes": 24122,
+          "estimatedAvgRowBytes": 2412.2,
+          "estimatedAvgRowDecimalKb": 2.4122
+        },
+        "chunk_bands": {
+          "category": "chunksAndIndex",
+          "rows": 0,
+          "estimatedPayloadBytes": 0,
+          "estimatedAvgRowBytes": null,
+          "estimatedAvgRowDecimalKb": null
+        },
+        "card_versions": {
+          "category": "dialogueAndPractice",
+          "rows": 11,
+          "estimatedPayloadBytes": 4286,
+          "estimatedAvgRowBytes": 389.64,
+          "estimatedAvgRowDecimalKb": 0.3896
+        },
+        "bank_versions": {
+          "category": "dialogueAndPractice",
+          "rows": 9,
+          "estimatedPayloadBytes": 324,
+          "estimatedAvgRowBytes": 36.0,
+          "estimatedAvgRowDecimalKb": 0.036
+        },
+        "assignments": {
+          "category": "dialogueAndPractice",
+          "rows": 3,
+          "estimatedPayloadBytes": 518,
+          "estimatedAvgRowBytes": 172.67,
+          "estimatedAvgRowDecimalKb": 0.1727
+        },
+        "assignment_cards": {
+          "category": "dialogueAndPractice",
+          "rows": 4,
+          "estimatedPayloadBytes": 580,
+          "estimatedAvgRowBytes": 145.0,
+          "estimatedAvgRowDecimalKb": 0.145
+        },
+        "attempts": {
+          "category": "dialogueAndPractice",
+          "rows": 24,
+          "estimatedPayloadBytes": 5631,
+          "estimatedAvgRowBytes": 234.62,
+          "estimatedAvgRowDecimalKb": 0.2346
+        },
+        "answers": {
+          "category": "dialogueAndPractice",
+          "rows": 24,
+          "estimatedPayloadBytes": 2022,
+          "estimatedAvgRowBytes": 84.25,
+          "estimatedAvgRowDecimalKb": 0.0843
+        },
+        "tutor_questions": {
+          "category": "dialogueAndPractice",
+          "rows": 0,
+          "estimatedPayloadBytes": 0,
+          "estimatedAvgRowBytes": null,
+          "estimatedAvgRowDecimalKb": null
+        },
+        "tutor_answers": {
+          "category": "dialogueAndPractice",
+          "rows": 0,
+          "estimatedPayloadBytes": 0,
+          "estimatedAvgRowBytes": null,
+          "estimatedAvgRowDecimalKb": null
+        },
+        "tutor_citations": {
+          "category": "dialogueAndPractice",
+          "rows": 0,
+          "estimatedPayloadBytes": 0,
+          "estimatedAvgRowBytes": null,
+          "estimatedAvgRowDecimalKb": null
+        },
+        "coach_runs": {
+          "category": "dialogueAndPractice",
+          "rows": 0,
+          "estimatedPayloadBytes": 0,
+          "estimatedAvgRowBytes": null,
+          "estimatedAvgRowDecimalKb": null
+        },
+        "coach_steps": {
+          "category": "dialogueAndPractice",
+          "rows": 0,
+          "estimatedPayloadBytes": 0,
+          "estimatedAvgRowBytes": null,
+          "estimatedAvgRowDecimalKb": null
+        },
+        "mistakes": {
+          "category": "mistakesAndImages",
+          "rows": 6,
+          "estimatedPayloadBytes": 1890,
+          "estimatedAvgRowBytes": 315.0,
+          "estimatedAvgRowDecimalKb": 0.315
+        },
+        "mistake_images": {
+          "category": "mistakesAndImages",
+          "rows": 0,
+          "estimatedPayloadBytes": 0,
+          "estimatedAvgRowBytes": null,
+          "estimatedAvgRowDecimalKb": null
+        },
+        "mistake_revisions": {
+          "category": "mistakesAndImages",
+          "rows": 7,
+          "estimatedPayloadBytes": 1568,
+          "estimatedAvgRowBytes": 224.0,
+          "estimatedAvgRowDecimalKb": 0.224
+        },
+        "mistake_rounds": {
+          "category": "mistakesAndImages",
+          "rows": 13,
+          "estimatedPayloadBytes": 1118,
+          "estimatedAvgRowBytes": 86.0,
+          "estimatedAvgRowDecimalKb": 0.086
+        },
+        "audit_events": {
+          "category": "reportsAndAudit",
+          "rows": 34,
+          "estimatedPayloadBytes": 6642,
+          "estimatedAvgRowBytes": 195.35,
+          "estimatedAvgRowDecimalKb": 0.1954
+        },
+        "notifications": {
+          "category": "reportsAndAudit",
+          "rows": 1,
+          "estimatedPayloadBytes": 133,
+          "estimatedAvgRowBytes": 133.0,
+          "estimatedAvgRowDecimalKb": 0.133
+        },
+        "learning_reports": {
+          "category": "reportsAndAudit",
+          "rows": 0,
+          "estimatedPayloadBytes": 0,
+          "estimatedAvgRowBytes": null,
+          "estimatedAvgRowDecimalKb": null
+        },
+        "wechat_bindings": {
+          "category": "reportsAndAudit",
+          "rows": 0,
+          "estimatedPayloadBytes": 0,
+          "estimatedAvgRowBytes": null,
+          "estimatedAvgRowDecimalKb": null
+        },
+        "wechat_subscriptions": {
+          "category": "reportsAndAudit",
+          "rows": 0,
+          "estimatedPayloadBytes": 0,
+          "estimatedAvgRowBytes": null,
+          "estimatedAvgRowDecimalKb": null
+        },
+        "wechat_deliveries": {
+          "category": "reportsAndAudit",
+          "rows": 0,
+          "estimatedPayloadBytes": 0,
+          "estimatedAvgRowBytes": null,
+          "estimatedAvgRowDecimalKb": null
+        },
+        "system_settings": {
+          "category": "reportsAndAudit",
+          "rows": 1,
+          "estimatedPayloadBytes": 15,
+          "estimatedAvgRowBytes": 15.0,
+          "estimatedAvgRowDecimalKb": 0.015
+        }
+      }
+    }
+  }
+}

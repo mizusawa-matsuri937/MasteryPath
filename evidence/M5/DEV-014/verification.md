@@ -1,6 +1,6 @@
-# DEV-014 · 部署手册、HTTPS 基线、容量核对、可用性探针与故障恢复验证记录（草稿）
+# DEV-014 · 部署手册、HTTPS 基线、容量核对、P2 并发、可用性探针与故障恢复验证记录
 
-2026-12-28，关联 [#14](https://github.com/mizusawa-matsuri937/MasteryPath/issues/14)，覆盖 T-AUTH、T-CLASS、T-HW、T-REV、T-STAT、T-QA 与 P2（部署、权限安全、故障隔离、容量核对、备份恢复及每分钟可用性监测口径）。本记录为 `part2` 实施 Agent 在独立分支 `feature/dev-014-ops` 完成的工程交付与离线自测记录；重型并发压测与跨模块实服演练由主集成串行执行后回填。
+2026-12-28，关联 [#14](https://github.com/mizusawa-matsuri937/MasteryPath/issues/14)，覆盖 T-AUTH、T-CLASS、T-HW、T-REV、T-STAT、T-QA 与 P2（部署、权限安全、故障隔离、容量核对、备份恢复及每分钟可用性监测口径）。本记录包含 `part2` 在独立分支 `feature/dev-014-ops` 完成的工程交付、16 项离线运维/恢复自测，以及在基线候选 `d343906` 上串行完成的 P2 两档并发交卷实测、本机 TLSv1.3 HTTPS 实测、迭代一/二命令行恢复演练与 3 分钟实时可用性观测窗口。
 
 ## 1. 基线与交付物
 
@@ -49,17 +49,38 @@
 5. **迭代一 / 迭代二备份、校验、新路径恢复与 FTS5 重建**：
    - 分别构造迭代一（001～005）与完整迭代二（001～011）合成库，完成 `daily` → `verify` → 跨迭代拒绝检查 → `rehearse` 新路径恢复，验证作答数、当前排期、历史引用与原件完整一致，FTS5 重建通过 `integrity-check` 且已下架版本词条零命中、生效版本精准命中。
 
-## 3. 待主集成串行执行并回填实测数据
+## 3. 串行实测结果（P2 并发交卷、本机 TLS/HTTPS、两轮恢复 CLI 与 3 分钟实时可用性）
 
-以下重型负载与实机/实服联调项按 M5 并行分工约定保留给主集成串行执行，**本阶段严禁虚构结果**：
+以下实测均在无并行负载、显式离线（`MP_REMOTE_ENABLED=0`）条件下于本机（Apple M4 Pro 12 核 / 24 GB 内存，macOS 26.5.1 arm64，Python 3.11.15，SQLite 3.53.1，Chrome 159.0.8154.113，Node v24.22.0）串行完成，完整脱敏原始数据见 [p2-pilot.json](p2-pilot.json)、[p2-scale.json](p2-scale.json) 与 [ops-summary.json](ops-summary.json)。
 
-| 待补测项目 | 对应要求与执行入口 | 当前状态 |
-| --- | --- | --- |
-| **P2 试点并发交卷实测（100 在线 / 10 同交）** | `.venv/bin/python -m tools.performance.client --scenario pilot --out .local/p2-pilot.json`（预热 5 轮、正式 10 轮，点击至反馈可见 ≤ 1.5 秒；详参 [P1/P2 说明](../../../tools/performance/client/README.md)） | **待主集成串行执行并回填实测数据** |
-| **P2 推广并发交卷实测（300 在线 / 30 同交）** | `.venv/bin/python -m tools.performance.client --scenario scale --out .local/p2-scale.json`（预热 5 轮、正式 10 轮，点击至反馈可见 ≤ 1.5 秒） | **待主集成串行执行并回填实测数据** |
-| **本机 TLS/HTTPS 反向代理实测** | 启动本机 Nginx/TLS 终端（对照 `deploy/nginx-https.conf.example`）与 Uvicorn `--proxy-headers`，实测 TLS 1.2/1.3、HSTS、`Secure` Cookie、同源校验及 SSE 导师流不缓冲 | **待主集成串行执行并回填实测数据** |
-| **多分钟实测可用性观测窗口** | 对运行中的本地实例执行 `.venv/bin/python -m deploy.availability run --minutes <N> --interval-seconds 60` 并输出 `summarize` 摘要（仅记录短期实测窗口，不宣称年度 99% 达标） | **待主集成串行执行并回填实测数据** |
-| **独立洁净环境部署与恢复演练** | 在全新隔离目录执行 `make setup && make build`、两次 `make migrate`、重启复核，并运行 `deploy.backup` / `deploy.recovery --iteration 1|2` 独立命令行演练 | **待主集成串行执行并回填实测数据** |
+### 3.1 P2 并发交卷实测（试点 100/10 与推广 300/30）
+
+受测应用与前端构建基线提交 `d3439061f2ae92deb7cc850eb009ff3b6aeb2cc7`，单进程回环 HTTP，每个提交者占独立 Chrome 页面、闲置账号保持登录会话且整组前后验权核对；计时从可信点击起至预期正误反馈渲染至下一动画帧（单次上限 1,500 ms）。
+
+~~~sh
+MP_REMOTE_ENABLED=0 .venv/bin/python -m tools.performance.client --scenario pilot --out .local/p2-pilot.json
+MP_REMOTE_ENABLED=0 .venv/bin/python -m tools.performance.client --scenario scale --out .local/p2-scale.json
+~~~
+
+| 档位 | 在线 / 同交 | 预热（轮×人 / 最大） | 正式样本数 | P95（ms） | 最大值（ms） | 失败 / 超时 / 迟到 / 降级 | 并发重叠（`spreadMs` / `overlapMs`） | 会话与落库核对 |
+| --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
+| **试点（`pilot`）** | 100 / 10（90 闲置） | 5×10（50/50，最大 192.9 ms） | **100**（10 轮） | **159.4** | **161.4** | 0 / 0 / 0 / 0 | 2.4～4.2 ms / 25.1～39.8 ms（10/10 并发有效） | `before=100, after=100, latestSchedules=10, database.ok=true` |
+| **推广（`scale`）** | 300 / 30（270 闲置） | 5×30（150/150，最大 825.9 ms） | **300**（10 轮） | **625.5** | **925.9** | 0 / 0 / 0 / 0 | 17.7～26.6 ms / 30.6～62.9 ms（10/10 并发有效） | `before=300, after=300, latestSchedules=30, database.ok=true` |
+
+- 回环网络传输核对均通过：`pilot` RTT 1.63～2.69 ms（上行 4,751 Mbit/s、下行 6,981 Mbit/s）；`scale` RTT 1.75～2.64 ms（上行 4,827 Mbit/s、下行 5,996 Mbit/s）。
+- 同标识并发重发去重与写入失败回滚已作为独立故障测试在 §2.1 第 3 条验证，未混入正常负载样本。
+
+### 3.2 本机真实 TLS/HTTPS、两轮恢复 CLI、容量实测与 3 分钟实时可用性观测
+
+1. **本机 TLS/HTTPS 实测**：使用 OpenSSL 生成临时自签证书并通过 `uvicorn --ssl-keyfile --ssl-certfile` 真实启用 HTTPS 回环服务，`httpx` 校验证书握手为 **`TLSv1.3`**（`TLS_AES_256_GCM_SHA384`）；`GET /api/v1/health` 返回 200，`GET /api/v1/session` 下发带 **`Secure` + `HttpOnly`** 属性的会话 Cookie；伪造 `Origin: https://evil.example` 的状态变更请求返回 **`403`** 拦截；真实完成注册、建路径、自建题卡、提交判分与退出全流程。注：本机自签证书仅验证应用与 TLS 传输兼容，尚未在目标 Linux 主机使用 Nginx + 公网 CA 证书部署。
+2. **迭代一 / 迭代二备份与新路径恢复 CLI 演练**：
+   - **迭代一（5 迁移 `001`～`005`）**：经 `deploy.backup daily` → `verify` → `deploy.recovery --iteration 1` 恢复至新路径，核验 `answers=1`、`scheduled=1`、`tutor_citations=1`、`document_versions=2`、`version_originals=2` 与三组指纹全一致；FTS5 重建后旧版归档词命中 **0**、生效版命中 **1**（`activeOnly: true`）。
+   - **迭代二（11 迁移 `001`～`011`，基于 `tools.rehearsal.generate` 合成教学班 + 真实文档换版）**：经 `deploy.backup daily` → `verify` → `deploy.recovery --iteration 2` 恢复至新路径，核验 `answers=24`、`scheduled=18`、`accounts=9`、`audit_events=34`、`mistakes=6`、`mistake_rounds=13`、`document_versions=5` 与三组指纹全一致；FTS5 重建后下架旧版词命中 **0**、新生效版命中 **1**（`activeOnly: true`）。
+3. **合成教学班库容量实测**：对完整迭代二合成演练库执行 `deploy.capacity.inspect_database`，实测占用 **1,065,184 字节**（约 1.0652 MB，含 main 999,424 B + WAL 32,992 B + SHM 32,768 B，244 页、0 空闲页），3 份讲义原件均值 1,044.67 B、10 段正文均值 76.4 B，与表 4-2 十进制公式核算（试点 17.55 GB / 三年 307.32 GB）一并记入 [ops-summary.json](ops-summary.json)。
+4. **3 分钟真实北京时间可用性探针观测窗口**：对运行中的本地 HTTPS 实例执行 `deploy.availability init-probe-account` 后，以真实 60 秒间隔运行 `deploy.availability run --minutes 3 --interval-seconds 60`，覆盖北京时间 **`2026-12-28T19:08+08:00` 至 `2026-12-28T19:10+08:00`** 连续 3 个分钟槽：
+   - 逐分钟实测：19:08（100.44 ms，HTTP 200，OK）、19:09（26.84 ms，HTTP 200，OK）、19:10（28.08 ms，HTTP 200，OK）。
+   - 窗口汇总：`observedMinutes=3`、`succeededMinutes=3`、`failedMinutes=0`、`missedMinutes=0`、`timeoutMinutes=0`、`observedAvailabilityPct=100.0%`、`maxLatencyMs=100.44 ms`、`p95LatencyMs=100.44 ms`，且强制输出 **`annualTargetPct=99.0`、`certifiesAnnualTarget=false`**。
+   - 同步以 4 分钟含 1 次漏测 + 1 次超时的对照账本复核 `summarize`：`observedMinutes=4`、`succeededMinutes=2`、`missedMinutes=1`、`timeoutMinutes=1`、`failedMinutes=2`、`observedAvailabilityPct=50.0%`、`certifiesAnnualTarget=false`。
 
 ## 4. 架构与环境差异声明
 
