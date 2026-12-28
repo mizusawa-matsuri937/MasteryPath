@@ -2,7 +2,6 @@
 
 import argparse
 import json
-from pathlib import Path
 import signal
 import socket
 import subprocess
@@ -11,6 +10,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 MODELS = {"chat": (18088, "qwen3-4b-instruct-2507"), "embed": (18089, "bge-small-zh-v1.5")}
@@ -24,7 +24,7 @@ def require_free(ports):
             try:
                 listener.bind(("127.0.0.1", port))
             except OSError as ex:
-                raise SystemExit("Port %s is already in use. No service started." % port) from ex
+                raise SystemExit(f"Port {port} is already in use. No service started.") from ex
 
 
 def ready(port, alias):

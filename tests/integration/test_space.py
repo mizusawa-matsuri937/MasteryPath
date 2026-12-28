@@ -8,8 +8,8 @@ from threading import Barrier
 
 import pytest
 from fastapi.testclient import TestClient
-from server.main import create_app
 
+from server.main import create_app
 from tools.make_handouts import make_pdf
 
 PREFIX = "/api/v1"

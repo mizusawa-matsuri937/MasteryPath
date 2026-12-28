@@ -12,7 +12,10 @@ export default defineConfig({
   plugins: [react()],
   server: { proxy },
   preview: { proxy },
-  build: { target: ['chrome110', 'edge110', 'safari16'] },
+  build: {
+    target: ['chrome110', 'edge110', 'safari16'],
+    rollupOptions: { output: { manualChunks: { math: ['katex'] } } },
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['./tests/setup.ts'],

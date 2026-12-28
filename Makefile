@@ -22,7 +22,7 @@ dev:
 check:
 	python3 tools/check_public.py
 	python3 tools/check.py
-	$(PY) -m ruff check server learning contracts tests --select E9,F63,F7,F82
+	$(PY) -m ruff check server learning contracts tests deploy tools --extend-select E9,F63,F7,F82
 
 test: check
 	$(PY) -m pytest -q

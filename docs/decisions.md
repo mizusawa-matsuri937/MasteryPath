@@ -39,13 +39,25 @@ part3 开发 Agent 用合成讲义、真实本机 BGE、Qwen 和 Tesseract 检�
 
 [#4](https://github.com/mizusawa-matsuri937/MasteryPath/issues/4)　打通学习端的导师问答、教练练习与到期清单 · [交付条件](tasks.md#dev-004)
 
+Web 沿用同源会话，以范围、知识点和学习方式隔离界面。草稿确认才写入，停用后保留只读历史。导师按事件流增量展示，只将有对应来源的独立标记转为引用。模型输出按纯文本或受限 KaTeX 公式呈现，引用原文另行核验。题卡提交失败保留原答案和作答标识，重练由服务端签发，带父标识的教练重练不回写旧运行。
+
+part1 与题卡专项 Agent 实施。part2、体验和需求审查 Agent 独立验证，补齐停用历史、修订版重练、流中失权清空原文及快速输入焦点。详见[验证记录](../evidence/M2/DEV-004/verification.md)、[Web 操作与复现](../web/README.md)、[M3 显示样例](../fixtures/m3/web.json)。
+
 ### DEV-005
 
 [#5](https://github.com/mizusawa-matsuri937/MasteryPath/issues/5)　统一题卡判分、个人进度与复习历史 · [交付条件](tasks.md#dev-005)
 
+2026-12-28 · UC-04、UC-10 统一以服务端作答标识识别一轮。按原文区分重交和冲突，判分匹配时才规范简答空白。有效判分与进度、历史排期、关联错题更新在同一个写事务中，教练在提交后独立观察。整数保存掌握度与难度系数，同毫秒按落库序号排序。首次实际到期与后续改期分别记录，未打开清单也可反算完成率。见[接入说明](../server/assessment/README.md)和[交接样例](../fixtures/m3/assessment.json)。
+
+业务、原件、索引和引用由同一数据库快照恢复。每日首份完整快照保留七个北京时间自然日，恢复写入新路径并复查完整性。参见[备份演练](../deploy/backup.md)与[验证记录](../evidence/M2/DEV-005/verification.md)。
+
 ### DEV-006
 
 [#6](https://github.com/mizusawa-matsuri937/MasteryPath/issues/6)　接入地图生成、资料问答与可恢复的 AI 教练 · [交付条件](tasks.md#dev-006)
+
+提问先持久保存，成功后将回答、核验引用和可选题卡同事务写入。短期消息只选取仍然有权使用的内容，未标号的回答也保留来源依赖。教练只观察与当前运行匹配的已提交作答，最后一步出题仍可提交。报错题立即停推，私人路径中的本人纠正稿由独立模型复算，确认后新建题卡版本。
+
+part3 及教练专项开发 Agent 对照 V3.3 图 3-2、3-13 至 3-15，用控制时钟、并发、权限变化、真实 BGE 与 Qwen 验证工作流。独立复核发现的引用参数冲突、失权提示、跨轮权限与同题重复版本已修正。见[验证记录](../evidence/M2/DEV-006/verification.md)和[M3 题库及权限交接](../fixtures/m3/README.md)。
 
 ### DEV-007
 

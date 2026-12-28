@@ -11,10 +11,10 @@
 ~~~sh
 git clone https://github.com/mizusawa-matsuri937/MasteryPath.git
 cd MasteryPath
-make setup
-make build
-make start
+python3 tools/launch.py --open
 ~~~
+
+macOS 也可以双击 [Start-MasteryPath.command](Start-MasteryPath.command)。启动器会安装锁定依赖、构建界面并只启用已就绪的本地模型。按 Ctrl+C 同时结束本次启动的进程。需要分步构建时，依次运行 `make setup`、`make build`、`make start`。
 
 打开 [本机学习空间](http://127.0.0.1:8000)。开发调试可分别在两个终端执行 `make dev` 和 `make web`，浏览器跟随 Vite 显示的地址。默认数据库在 `.local/masterypath.sqlite3`，可用 `MP_DB` 指向独立路径。首次启动自动迁移，后续升级前先备份。开发服务仅监听回环地址，公网部署需配置 HTTPS。
 
@@ -22,11 +22,15 @@ make start
 2. 新建「我的讲义」资料库，确认关联，上传 [示例笔记](fixtures/example.md) 或 [文本](fixtures/example.txt)。
 3. 回到路径选择知识点并检索。执行 `python3 tools/make_handouts.py` 后，可上传 `.local/handouts/v1/lecture.pdf`，用 `scheduler` 查到第 8 页。选择「替换」并上传 v3 同名文件，新检索指向第 10 页，版本记录仍能查到原第 8 页。
 
+4. 在知识点下选择「向导师提问」，问「进程进入就绪队列后要等待什么？」。打开回答下方的引用核对出处。模型不可用时，仍可读取命中的原文片段，检索与生成的状态分别显示。
+5. 选择「题卡练习」→「自建自测卡」，填写题干「先来先服务的英文缩写是什么？」和标准答案 FCFS。提交 RR，查看反馈和十分钟后的复习时间。刷新后可在记录里继续查看。点击「再练一次」会签发新题卡。
+6. 模型就绪后，试用「重新生成地图」并检查差异。进入「学习教练」，从讲解走到出题，刷新后继续原题。答题前可核对题源，题意或答案有误时使用「题目报错」。
+
 首访由服务器签发个人会话。浏览器清除 Cookie 或换设备后不会自动取得之前的匿名数据。原件、登录信息和持久化数据只放在本地或受控环境。仅上传有使用权的资料。
 
 ## 模型、检索和 OCR
 
-无模型时可手动编辑地图、上传文本 PDF、Markdown 与 TXT，并使用本地词元向量检索。扫描页需先确认。要在本机执行 OCR，安装 Tesseract 及 `chi_sim`、`eng` 语言包。未启用外发时不会调用云端服务。
+无模型时可手动编辑地图、上传文本 PDF、Markdown 与 TXT，并使用本地词元向量检索。扫描页需先确认。要在本机执行 OCR，安装 Tesseract 及 `chi_sim`、`eng` 语言包。未启用外发时不会调用云端服务。模型停用时，既有练习、自建自测卡、历史和复习清单仍可用。
 
 Apple Silicon 开发机可按[本地模型说明](tools/local_models/README.md)获取并校验 Qwen 与 BGE。准备完毕后，在仓库根目录的两个终端分别运行以下命令。先停用占用 8000 端口的开发实例。
 
@@ -46,10 +50,19 @@ python3 tools/local_models/run_lab.py
 make test
 python3 tools/make_handouts.py
 .venv/bin/python tools/smoke_space.py
-npm --prefix web run test:e2e
+.venv/bin/python tools/check_browser.py
 ~~~
 
-`make test` 检查仓库、后端、资料处理、集成和 Web 组件。重启脚本使用独立数据库及临时端口，可在已启动 BGE 时增加 `--bge`。浏览器测试使用本机 Google Chrome，可通过 `MP_CHROME_PATH` 指定可执行文件。启动隔离的应用后，用 `MP_E2E_URL=http://127.0.0.1:8000 npm --prefix web run test:e2e:live` 验证真实服务。请勿在生产环境执行测试。
+`make test` 检查仓库、后端、资料处理、集成和 Web 组件。重启脚本使用独立数据库及临时端口，可在已启动 BGE 时增加 `--bge`。浏览器测试使用本机 Google Chrome，可通过 `MP_CHROME_PATH` 指定可执行文件。脚本会分别启动样例、真实应用与固定时间的测试实例，生成合成讲义并使用临时数据库。请勿在生产环境执行测试。
+
+已单独启用本机 Qwen 与 BGE 时，可追加以下验证。报告与截图使用合成内容。
+
+~~~sh
+.venv/bin/python tools/smoke_learning.py
+.venv/bin/python tools/check_browser.py --models --screenshots
+~~~
+
+[学习接口](contracts/m2.md)列出签发、提交、流式问答和教练事件。[备份与恢复](deploy/backup.md)说明每日快照、校验与恢复到新文件的操作。
 
 ## 分工与协作
 

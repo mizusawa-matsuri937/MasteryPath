@@ -37,6 +37,11 @@ class PointInput(Input):
     name: Name
     type: Literal["记忆", "流程", "概念", "设计"]
     active: bool = True
+    # 兼容旧客户端回传完整模块。只接受与已存快照完全相同的展示字段。
+    mastery: float | None = None
+    mastered: bool | None = None
+    dueAt: str | None = None
+    roundId: str | None = None
 
 
 class ModuleInput(Input):

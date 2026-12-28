@@ -45,11 +45,5 @@ jobs:
           make test
           python3 tools/make_handouts.py
           .venv/bin/python tools/smoke_space.py
-          npm --prefix web run test:e2e
-      - name: Exercise a live application with synthetic data
-        run: |
-          .venv/bin/python -m uvicorn server.main:app --port 8000 --no-access-log &
-          server_pid=$!
-          trap 'kill "$server_pid"' EXIT
-          curl --fail --silent --show-error --retry-connrefused --retry 12 --retry-delay 1 http://127.0.0.1:8000/api/v1/health
-          MP_E2E_URL=http://127.0.0.1:8000 npm --prefix web run test:e2e:live
+      - name: Exercise Chrome against fixture, live and clock-controlled services
+        run: .venv/bin/python tools/check_browser.py

@@ -71,7 +71,7 @@ CHECKS = {
     "疑似凭据赋值": re.compile(
         r"""(?im)^\s*(?:export\s+)?(?:MP_\w+(?:_KEY|_SECRET)|DEEPSEEK_API_KEY)\s*=\s*['"]?[A-Za-z0-9_.-]{16,}"""
     ),
-    "真实小程序标识": re.compile(r"""["']appid["']\s*:\s*["']wx[0-9a-f]{16}["']""", re.I),
+    "真实小程序标识": re.compile(r"""["']appid["']\s*:\s*["']wx[0-9a-f]{16}["']""", re.IGNORECASE),
 }
 EXCEL = Path("fixtures/m3/question-bank-template.xlsx")
 

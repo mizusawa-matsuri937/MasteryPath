@@ -43,7 +43,13 @@ def main():
         if root not in target.parents or target.suffix != ".pdf":
             raise ValueError("样例必须位于生成目录中")
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(make_pdf(doc["page"], doc["text"]))
+        data = make_pdf(doc["page"], doc["text"])
+        try:
+            with target.open("xb") as output:
+                output.write(data)
+        except FileExistsError:
+            if target.read_bytes() != data:
+                raise FileExistsError("示例目录存在同名的不同文件，请先单独保留再重试。") from None
         print(f"{target.relative_to(ROOT)} · p{doc['page']}")
 
 
