@@ -27,6 +27,8 @@ class Chunk:
     vector: bytes | None = None
     # 检索器记录计算向量使用的模型及编码版本，补建或更换模型时核对。
     encoder: str | None = None
+    # 只在整份正文（含跨页拼接）无需脱敏时为真，不能对孤立片段重新推断。
+    remote_safe: bool = False
 
 
 @dataclass(frozen=True)

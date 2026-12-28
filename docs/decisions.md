@@ -27,6 +27,10 @@
 
 [#3](https://github.com/mizusawa-matsuri937/MasteryPath/issues/3)　实现资料解析、版本索引与授权检索 · [交付条件](tasks.md#dev-003)
 
+资料服务采用 PDFium 逐页提取、FTS5 关键词与可替换向量编码器。在线检索同时限定已授权版本和当前生效指针，历史引用按固定片段回查。待建正文和原件可复用，补建不重复发起 OCR。正文在分段前按全文及跨页检查，减少身份字段与值被分开的风险。
+
+part3 开发 Agent 用合成讲义、真实本机 BGE、Qwen 和 Tesseract 检查适配。按独立复核补了分隔书写的身份标识和单段超预算边界。详见[验证记录](../evidence/M1/DEV-003/verification.md)、[服务接入](../learning/providers/README.md)和[M2 输入](../fixtures/m2/learning.json)。
+
 ### DEV-004
 
 [#4](https://github.com/mizusawa-matsuri937/MasteryPath/issues/4)　打通学习端的导师问答、教练练习与到期清单 · [交付条件](tasks.md#dev-004)
