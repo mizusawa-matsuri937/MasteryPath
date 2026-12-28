@@ -4,6 +4,7 @@ import json
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from secrets import token_urlsafe
+from threading import Barrier
 from types import SimpleNamespace
 
 import httpx
@@ -192,16 +193,26 @@ def test_no_partial_or_impersonated_update(lab):
 
 
 def test_one_winner_for_concurrent_edits(lab):
-    def save(value):
-        return lab.client.put(URL, json=change(lockMinutes=value))
+    with lab.store.transaction(write=True) as db:
+        db.execute("UPDATE accounts SET is_admin=1 WHERE id='b'")
+    ready = Barrier(2)
 
-    with ThreadPoolExecutor(max_workers=2) as threads:
-        results = list(threads.map(save, (1, 2)))
+    def save(client, value):
+        assert client.get(URL).json()["revision"] == 1
+        ready.wait(timeout=5)
+        return client.put(URL, json=change(lockMinutes=value))
+
+    with TestClient(lab.client.app) as colleague, ThreadPoolExecutor(max_workers=2) as threads:
+        lab.use("member")
+        colleague.cookies.update(lab.client.cookies)
+        lab.use("admin")
+        results = list(threads.map(save, (lab.client, colleague), (1, 2)))
     success, conflict = sorted(results, key=lambda response: response.status_code)
     assert success.status_code == 200 and conflict.status_code == 409
     assert conflict.json()["code"] == "REVISION_CONFLICT"
     assert lab.client.get(URL).json() == success.json()
-    assert len(events(lab)) == 1
+    [event] = events(lab)
+    assert event["actor_id"] == ("a" if success.json()["values"]["lockMinutes"] == 1 else "b")
 
 
 @pytest.mark.parametrize(
@@ -246,7 +257,7 @@ def catalog(monkeypatch):
             state.status, json={"data": [{"id": name} for name in state.ids]}, request=request
         )
 
-    monkeypatch.setattr(httpx.Client, "send", discover)
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", discover)
     return state
 
 
@@ -286,3 +297,37 @@ def test_no_probe_to_disabled_remote_or_invalid_endpoint(lab, catalog, monkeypat
         assert url not in result.text
         assert lab.client.put(URL, json=change(model="model-a")).status_code == 422
     assert catalog.calls == 0 and not events(lab)
+
+
+def test_removed_deployment_can_restore_without_offering_a_stale_model(lab, catalog, monkeypatch):
+    assert lab.client.put(URL, json=change(model="model-b")).status_code == 200
+    monkeypatch.delenv("MP_LLM_BASE_URL")
+    removed = lab.client.get(URL).json()
+    assert removed["models"] == [] and removed["defaults"]["model"] is None
+    assert removed["values"]["model"] == "model-b"
+    assert lab.client.put(URL, json=change(2, reason="恢复默认")).json()["values"] == DEFAULTS
+    with lab.store.transaction() as db:
+        assert chat(db).model == ""
+
+
+def test_unresponsive_service_preserves_configuration_and_rejects_new_model(lab, catalog, monkeypatch):
+    def timeout(_transport, request):
+        raise httpx.ReadTimeout("timeout")
+
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", timeout)
+    snapshot = lab.client.get(URL).json()
+    assert snapshot["models"] == []
+    assert lab.client.put(URL, json=change(model="model-b", coachSteps=2)).status_code == 422
+    assert lab.client.get(URL).json() == snapshot
+    assert not events(lab)
+
+
+def test_approved_remote_default_is_never_probed_by_the_settings_screen(lab, catalog, monkeypatch):
+    monkeypatch.setenv("MP_LLM_BASE_URL", "https://example.invalid/v1")
+    monkeypatch.setenv("MP_REMOTE_ENABLED", "1")
+    monkeypatch.setenv("MP_LLM_API_KEY", token_urlsafe(15))
+    snapshot = lab.client.get(URL).json()
+    assert snapshot["models"] == [] and snapshot["values"]["model"] == "model-a"
+    assert lab.client.put(URL, json=change(model="model-b")).status_code == 422
+    assert lab.client.put(URL, json=change(model="model-a", lockMinutes=2)).status_code == 200
+    assert catalog.calls == 0 and len(events(lab)) == 1
