@@ -239,6 +239,11 @@ def _editable(db, learner, report_id, now):
         binding = _binding(db, learner, row)
         if not binding["mistake_id"] or binding["source"] not in ("SIMILAR", "REVIEW"):
             raise denied()
+        if not db.execute(
+            "SELECT 1 FROM card_versions WHERE id=? AND created_by=? AND origin='AI'",
+            (row["version"], learner),
+        ).fetchone():
+            raise denied()
         from learning.mistakes import records
 
         mistake = records.require_mistake(db, learner, binding["mistake_id"])
