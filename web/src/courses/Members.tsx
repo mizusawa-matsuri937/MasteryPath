@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Check, Copy, RefreshCw, ShieldCheck, UserPlus, UsersRound } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { send } from '../api'
@@ -12,6 +12,17 @@ import { coursePath, inviteUrl, localTime, roles, type Course, type Member } fro
 export function Members({ course, update }: { course: Course; update: (course: Course) => void }) {
   const { notify } = useWorkspace()
   const list = useResource<List<Member>>(coursePath(course.id) + '/members')
+  const rendered = useRef<List<Member> | undefined>(undefined)
+  useEffect(() => {
+    if (!list.value) return
+    const studentCount = list.value.items.filter(item => item.role === 'STUDENT').length
+    // A manual refresh or role change returns a newer roster than the page
+    // header. A newer membership poll, conversely, invalidates an old roster.
+    if (rendered.current !== list.value) {
+      rendered.current = list.value
+      if (course.studentCount !== studentCount) update({ ...course, studentCount })
+    } else if (course.studentCount !== studentCount) list.reload()
+  }, [list.value, list.reload, course, update])
   const [reset, setReset] = useState(false)
   const [change, setChange] = useState<{ grant: boolean; username: string }>()
   const [query, setQuery] = useState('')
