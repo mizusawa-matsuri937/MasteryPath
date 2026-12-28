@@ -15,6 +15,10 @@
 
 [#1](https://github.com/mizusawa-matsuri937/MasteryPath/issues/1)　搭建 Web 学习空间，支持路径、地图与资料关联 · [交付条件](tasks.md#dev-001)
 
+React 与 TypeScript 客户端使用同源会话。首次进入先建立服务端会话，再并行取路径和库，生产包不内置样例。路径草稿只在确认时写入，保存白名单保留修订号和稳定标识。目录与全图共用选点，历史原文按版本和片段重新验权。
+
+AI 辅助实现后，part2 与独立体验 Agent 复核了真实 Chrome 操作。已修复新建库未预选、冲突版本不易找到、跨标签新资源未刷新、失败提示与移动抽屉焦点。详见[验证记录](../evidence/M1/DEV-001/verification.md)和 [M2 展示样例](../fixtures/m2/web.json)。
+
 ### DEV-002
 
 [#2](https://github.com/mizusawa-matsuri937/MasteryPath/issues/2)　建立个人空间服务，持久化路径、地图和资料归属 · [交付条件](tasks.md#dev-002)
