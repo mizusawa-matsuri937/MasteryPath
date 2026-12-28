@@ -18,3 +18,11 @@ test('公式、示例代码、数组和链接中的中括号保留原文', () =>
     expect(parts.every(part => part.kind !== 'reference'), value).toBe(true)
   }
 })
+
+test('中文标点结束网址，下一句的引用仍可识别', () => {
+  for (const mark of '。，；！？、：）】》”’') {
+    const parts = answerParts('https://example.invalid/[1]' + mark + '依据[1]')
+    expect(parts[0]).toEqual({ kind: 'literal', value: 'https://example.invalid/[1]' })
+    expect(parts.filter(part => part.kind === 'reference')).toEqual([{ kind: 'reference', value: '[1]', number: 1 }])
+  }
+})

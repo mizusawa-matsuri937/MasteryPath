@@ -6,7 +6,7 @@ export type AnswerPart =
   | { kind: 'literal'; value: string }
   | { kind: 'reference'; value: string; number: number }
 
-const token = /```[\s\S]*?(?:```|$)|~~~[\s\S]*?(?:~~~|$)|``[^\n]*?``|`[^`\n]*`|\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^\n$]+?\$|https?:\/\/[^\s<>]+|!?\[[^\[\]\n]*\]\([^()\n]*\)|\[[1-9][0-9]*\]/g
+const token = /```[\s\S]*?(?:```|$)|~~~[\s\S]*?(?:~~~|$)|``[^\n]*?``|`[^`\n]*`|\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^\n$]+?\$|https?:\/\/[^\s<>。，；！？、：）】》”’]+|!?\[[^\[\]\n]*\]\([^()\n]*\)|\[[1-9][0-9]*\]/g
 
 export function answerParts(text: string): AnswerPart[] {
   const parts: AnswerPart[] = []
