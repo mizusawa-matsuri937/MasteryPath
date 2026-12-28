@@ -5,7 +5,7 @@ import time
 
 import pytest
 
-from tools.launch import available, models, process, wait_until
+from tools.launch import available, process, select_llm, wait_until
 
 
 def test_developer_launcher_refuses_busy_port():
@@ -16,12 +16,19 @@ def test_developer_launcher_refuses_busy_port():
 
 
 def test_skips_model_when_uninstalled_without_downloading(monkeypatch, tmp_path):
-    monkeypatch.setattr("tools.launch.LAB", tmp_path)
-    with models("auto", threading.Event()) as handle:
-        assert handle is None
+    path = tmp_path / "api.key"
+    monkeypatch.setattr("tools.launch.KEY", path)
+    assert select_llm("auto") == "off"
     assert not list(tmp_path.iterdir())
-    with pytest.raises(RuntimeError, match="下载"), models("local", threading.Event()):
-        pass
+    with pytest.raises(RuntimeError, match="下载"):
+        select_llm("local")
+    with pytest.raises(RuntimeError, match="configure-deepseek"):
+        select_llm("deepseek")
+    path.write_text("synthetic-input")
+    assert select_llm("auto") == select_llm("deepseek") == "deepseek"
+    assert select_llm("off") == "off"
+    with pytest.raises(RuntimeError, match="下载"):
+        select_llm("cpu")
 
 
 def test_launcher_closes_only_its_own_process_when_startup_fails():

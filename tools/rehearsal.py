@@ -26,7 +26,6 @@ from tools.classroom import (
 )
 from tools.classroom import catalog as make_catalog
 from tools.make_handouts import ROOT, make_pdf
-from tools.serve import configure
 
 BEIJING = timezone(timedelta(hours=8))
 FILE = "rehearsal.sqlite3"
@@ -240,13 +239,12 @@ def prepare(folder: Path, present: datetime) -> Path:
     return db
 
 
-def create_sample(*, bge: bool = False) -> Path:
+def create_sample() -> Path:
     # This entry point runs in a separate process. Never inherit a developer's provider or key.
     for name in tuple(os.environ):
         if name.startswith("MP_"):
             os.environ.pop(name)
     os.environ["MP_REMOTE_ENABLED"] = "0"
-    configure(os.environ, "off", bge)
     parent = ROOT / ".local/demos"
     parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     now = datetime.now(BEIJING).replace(microsecond=0)
@@ -260,9 +258,8 @@ def create_sample(*, bge: bool = False) -> Path:
 
 def main():
     parser = argparse.ArgumentParser(description="新建独立演练班，原个人空间和旧演练数据保留。")
-    parser.add_argument("--bge", action="store_true", help="用本机已运行的 BGE 建索引")
-    args = parser.parse_args()
-    db = create_sample(bge=args.bge)
+    parser.parse_args()
+    db = create_sample()
     print(db)
 
 
