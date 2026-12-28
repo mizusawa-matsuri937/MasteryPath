@@ -20,6 +20,7 @@ dev:
 	$(PY) -m uvicorn server.main:app --host 127.0.0.1 --port 8000 --reload --reload-dir server --reload-dir learning
 
 check:
+	python3 tools/check_public.py
 	python3 tools/check.py
 	$(PY) -m ruff check server learning contracts tests --select E9,F63,F7,F82
 
