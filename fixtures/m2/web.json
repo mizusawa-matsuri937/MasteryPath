@@ -1,0 +1,248 @@
+{
+  "version": "0.3",
+  "purpose": "仅供 M2 Web 组件及交互测试，三个查询分别触发独立场景。时间均为北京时间，服务端另行控制时钟。",
+  "withCitation": [
+    {
+      "event": "start",
+      "data": {
+        "questionId": "q-1",
+        "pointId": "point-a",
+        "topic": "进程调度",
+        "method": "VECTOR",
+        "retrieval": "HIT"
+      }
+    },
+    {
+      "event": "delta",
+      "data": {
+        "text": "从就绪队列中选出一项可以运行的任务。[1]"
+      }
+    },
+    {
+      "event": "citation",
+      "data": {
+        "citationId": "ref-1",
+        "number": 1,
+        "libraryId": "lib-a",
+        "libraryName": "我的讲义",
+        "name": "lecture.pdf",
+        "documentId": "doc-a",
+        "versionId": "v1",
+        "versionNumber": 1,
+        "chunkId": "c1",
+        "page": 8
+      }
+    },
+    {
+      "event": "card",
+      "data": {
+        "card": {
+          "attemptId": "attempt-tutor",
+          "scopeId": "path-a",
+          "pointId": "point-a",
+          "source": "TUTOR",
+          "cardVersion": "card-1-v1",
+          "kind": "SINGLE",
+          "stem": "调度器从哪种状态的任务中选出下一个运行者？",
+          "options": [
+            {
+              "label": "A",
+              "text": "就绪"
+            },
+            {
+              "label": "B",
+              "text": "阻塞"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "event": "done",
+      "data": {
+        "answerId": "answer-1",
+        "status": "COMPLETE"
+      }
+    }
+  ],
+  "historical": {
+    "citationId": "ref-1",
+    "number": 1,
+    "libraryId": "lib-a",
+    "libraryName": "我的讲义",
+    "name": "lecture.pdf",
+    "documentId": "doc-a",
+    "versionId": "v1",
+    "versionNumber": 1,
+    "chunkId": "c1",
+    "page": 8,
+    "text": "The scheduler selects a ready task.",
+    "historical": true
+  },
+  "noMatch": [
+    {
+      "event": "start",
+      "data": {
+        "questionId": "q-2",
+        "pointId": "point-a",
+        "topic": "进程调度",
+        "method": "KEYWORD",
+        "retrieval": "EMPTY"
+      }
+    },
+    {
+      "event": "delta",
+      "data": {
+        "text": "调度策略决定哪个任务先获得处理器。"
+      }
+    },
+    {
+      "event": "done",
+      "data": {
+        "answerId": "answer-2",
+        "status": "COMPLETE",
+        "notice": "资料库中未找到相关内容。未引用资料。"
+      }
+    }
+  ],
+  "unavailable": [
+    {
+      "event": "start",
+      "data": {
+        "questionId": "q-3",
+        "pointId": "point-a",
+        "topic": "进程调度",
+        "method": "NONE",
+        "retrieval": "UNAVAILABLE"
+      }
+    },
+    {
+      "event": "done",
+      "data": {
+        "answerId": "answer-3",
+        "status": "DEGRADED",
+        "notice": "检索暂不可用。未引用资料，模型服务暂不可用。"
+      }
+    }
+  ],
+  "interrupted": [
+    {
+      "event": "start",
+      "data": {
+        "questionId": "q-1",
+        "pointId": "point-a",
+        "topic": "进程调度",
+        "method": "VECTOR",
+        "retrieval": "HIT"
+      }
+    },
+    {
+      "event": "delta",
+      "data": {
+        "text": "从就绪队列"
+      }
+    },
+    {
+      "event": "error",
+      "data": {
+        "code": "STREAM_INTERRUPTED",
+        "message": "回答中断，请重发问题。",
+        "questionId": "q-1",
+        "status": "INCOMPLETE"
+      }
+    }
+  ],
+  "resend": {
+    "scopeId": "path-a",
+    "pointId": "point-a",
+    "question": "调度器如何选择下一项任务？",
+    "retryOf": "q-1"
+  },
+  "coach": {
+    "status": "WAITING_ANSWER",
+    "pendingCard": {
+      "attemptId": "attempt-1",
+      "scopeId": "path-a",
+      "pointId": "point-a",
+      "source": "COACH",
+      "runId": "run-12",
+      "cardVersion": "card-1-v1",
+      "kind": "SINGLE",
+      "stem": "调度器从哪种状态的任务中选出下一个运行者？",
+      "options": [
+        {
+          "label": "A",
+          "text": "就绪"
+        },
+        {
+          "label": "B",
+          "text": "阻塞"
+        }
+      ]
+    },
+    "stepCount": 12,
+    "maxSteps": 12,
+    "target": 0.8,
+    "consecutiveWrong": 2,
+    "runId": "run-12",
+    "scopeId": "path-a",
+    "pointId": "point-a"
+  },
+  "afterSubmission": {
+    "submit": {
+      "attemptId": "attempt-1",
+      "answer": "B"
+    },
+    "feedback": {
+      "attemptId": "attempt-1",
+      "result": "incorrect",
+      "answer": "B",
+      "correctAnswer": "A",
+      "explanation": "就绪任务已具备运行条件，等待获得处理器。",
+      "direction": "结合各状态是否具备运行条件判断。",
+      "mastery": 0.6,
+      "dueAt": "2026-12-30T19:10:00+08:00"
+    },
+    "coach": {
+      "status": "STOPPED",
+      "reason": "THREE_WRONG",
+      "stepCount": 12,
+      "consecutiveWrong": 3
+    }
+  },
+  "offlineCard": {
+    "method": "POST",
+    "url": "/paths/path-a/cards",
+    "request": {
+      "pointId": "point-a",
+      "kind": "SHORT",
+      "stem": "请写出先到先服务的英文缩写。",
+      "correctAnswer": "FCFS",
+      "explanation": "First Come, First Served。"
+    },
+    "source": "SELF",
+    "status": 201
+  },
+  "reviewsAt1909": {
+    "items": []
+  },
+  "reviewsAt1910": {
+    "items": [
+      {
+        "roundId": "round-1",
+        "scopeKind": "PATH",
+        "scopeId": "path-a",
+        "scopeName": "操作系统",
+        "pointId": "point-a",
+        "pointName": "进程调度",
+        "dueAt": "2026-12-30T19:10:00+08:00",
+        "overdue": false,
+        "mastery": 0.6
+      }
+    ]
+  },
+  "noPermission": {
+    "code": "ACCESS_DENIED",
+    "message": "来源不可用。"
+  }
+}

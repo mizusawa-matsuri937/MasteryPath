@@ -15,13 +15,25 @@
 
 [#1](https://github.com/mizusawa-matsuri937/MasteryPath/issues/1)　搭建 Web 学习空间，支持路径、地图与资料关联 · [交付条件](tasks.md#dev-001)
 
+React 与 TypeScript 客户端使用同源会话。首次进入先建立服务端会话，再并行取路径和库，生产包不内置样例。路径草稿只在确认时写入，保存白名单保留修订号和稳定标识。目录与全图共用选点，历史原文按版本和片段重新验权。
+
+AI 辅助实现后，part2 与独立体验 Agent 复核了真实 Chrome 操作。已修复新建库未预选、冲突版本不易找到、跨标签新资源未刷新、失败提示与移动抽屉焦点。详见[验证记录](../evidence/M1/DEV-001/verification.md)和 [M2 展示样例](../fixtures/m2/web.json)。
+
 ### DEV-002
 
 [#2](https://github.com/mizusawa-matsuri937/MasteryPath/issues/2)　建立个人空间服务，持久化路径、地图和资料归属 · [交付条件](tasks.md#dev-002)
 
+个人空间用独立的学习者标识保存，浏览器只持有随机 HttpOnly 会话。路径修订、关联变更、知识点停用通知与地图历史共用写事务。原件在同库按版本保存，解析和外部调用在写事务外执行，切换前复核所有者、最新候选和同版重试代次。
+
+开发 Agent 依据 V3.3 图 3-10、3-14 对照契约，通过临时 SQLite、授权负例、8 个并发修订及真实进程重启复核。独立审查发现的零宽主题与 UTF-16 文件问题已修复。见[验证记录](../evidence/M1/DEV-002/verification.md)与[M2 题卡及复习样例](../fixtures/m2/assessment.json)。
+
 ### DEV-003
 
 [#3](https://github.com/mizusawa-matsuri937/MasteryPath/issues/3)　实现资料解析、版本索引与授权检索 · [交付条件](tasks.md#dev-003)
+
+资料服务采用 PDFium 逐页提取、FTS5 关键词与可替换向量编码器。在线检索同时限定已授权版本和当前生效指针，历史引用按固定片段回查。待建正文和原件可复用，补建不重复发起 OCR。正文在分段前按全文及跨页检查，减少身份字段与值被分开的风险。
+
+part3 开发 Agent 用合成讲义、真实本机 BGE、Qwen 和 Tesseract 检查适配。按独立复核补了分隔书写的身份标识和单段超预算边界。详见[验证记录](../evidence/M1/DEV-003/verification.md)、[服务接入](../learning/providers/README.md)和[M2 输入](../fixtures/m2/learning.json)。
 
 ### DEV-004
 

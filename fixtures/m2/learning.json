@@ -1,0 +1,417 @@
+{
+  "version": "0.3",
+  "purpose": "M2 契约合成数据，供离线接口和状态测试，不代表模型运行结果。",
+  "map": {
+    "request": {
+      "scopeId": "path-a"
+    },
+    "response": {
+      "scopeId": "path-a",
+      "revision": 2,
+      "modules": [
+        {
+          "title": "进程管理",
+          "points": [
+            {
+              "name": "进程调度",
+              "type": "概念"
+            },
+            {
+              "name": "上下文切换",
+              "type": "流程"
+            }
+          ]
+        },
+        {
+          "title": "并发控制",
+          "points": [
+            {
+              "name": "互斥条件",
+              "type": "记忆"
+            },
+            {
+              "name": "同步方案",
+              "type": "设计"
+            }
+          ]
+        },
+        {
+          "title": "内存管理",
+          "points": [
+            {
+              "name": "分页",
+              "type": "概念"
+            },
+            {
+              "name": "地址转换",
+              "type": "流程"
+            }
+          ]
+        }
+      ]
+    },
+    "error": {
+      "code": "MODEL_UNAVAILABLE",
+      "message": "暂时无法生成地图，可手动编辑或稍后重试。"
+    }
+  },
+  "retrieval": {
+    "query": "scheduler",
+    "allowedVersionIds": [
+      "v3"
+    ],
+    "fallback": {
+      "method": "KEYWORD",
+      "hits": [
+        {
+          "libraryId": "lib-a",
+          "documentId": "doc-a",
+          "versionId": "v3",
+          "chunkId": "c3",
+          "page": 10,
+          "text": "The scheduler selects a ready task."
+        }
+      ]
+    },
+    "empty": {
+      "method": "VECTOR",
+      "hits": []
+    },
+    "error": {
+      "code": "RETRIEVAL_UNAVAILABLE"
+    }
+  },
+  "tutor": {
+    "request": {
+      "scopeId": "path-a",
+      "pointId": "point-a",
+      "question": "调度器如何选择下一项任务？"
+    },
+    "events": [
+      {
+        "event": "start",
+        "data": {
+          "questionId": "q-1",
+          "pointId": "point-a",
+          "topic": "进程调度",
+          "method": "VECTOR",
+          "retrieval": "HIT"
+        }
+      },
+      {
+        "event": "delta",
+        "data": {
+          "text": "从就绪队列中选出一项可以运行的任务。[1]"
+        }
+      },
+      {
+        "event": "citation",
+        "data": {
+          "citationId": "ref-1",
+          "number": 1,
+          "libraryId": "lib-a",
+          "libraryName": "我的讲义",
+          "name": "lecture.pdf",
+          "documentId": "doc-a",
+          "versionId": "v1",
+          "versionNumber": 1,
+          "chunkId": "c1",
+          "page": 8
+        }
+      },
+      {
+        "event": "card",
+        "data": {
+          "card": {
+            "attemptId": "attempt-tutor",
+            "scopeId": "path-a",
+            "pointId": "point-a",
+            "source": "TUTOR",
+            "cardVersion": "card-1-v1",
+            "kind": "SINGLE",
+            "stem": "调度器从哪种状态的任务中选出下一个运行者？",
+            "options": [
+              {
+                "label": "A",
+                "text": "就绪"
+              },
+              {
+                "label": "B",
+                "text": "阻塞"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "event": "done",
+        "data": {
+          "answerId": "answer-1",
+          "status": "COMPLETE"
+        }
+      }
+    ],
+    "historical": {
+      "citationId": "ref-1",
+      "number": 1,
+      "libraryId": "lib-a",
+      "libraryName": "我的讲义",
+      "name": "lecture.pdf",
+      "documentId": "doc-a",
+      "versionId": "v1",
+      "versionNumber": 1,
+      "chunkId": "c1",
+      "page": 8,
+      "text": "The scheduler selects a ready task.",
+      "historical": true
+    },
+    "interrupted": {
+      "event": "error",
+      "data": {
+        "code": "STREAM_INTERRUPTED",
+        "message": "回答中断，请重发问题。",
+        "questionId": "q-1",
+        "status": "INCOMPLETE"
+      }
+    },
+    "retry": {
+      "scopeId": "path-a",
+      "pointId": "point-a",
+      "question": "调度器如何选择下一项任务？",
+      "retryOf": "q-1"
+    }
+  },
+  "coach": {
+    "request": {
+      "scopeId": "path-a",
+      "pointId": "point-a"
+    },
+    "waiting": {
+      "runId": "run-12",
+      "scopeId": "path-a",
+      "pointId": "point-a",
+      "status": "WAITING_ANSWER",
+      "stepCount": 12,
+      "maxSteps": 12,
+      "consecutiveWrong": 2,
+      "target": 0.8,
+      "steps": [
+        {
+          "number": 1,
+          "action": "EXPLAIN",
+          "text": "先区分就绪和阻塞两种状态。",
+          "createdAt": "2026-12-30T18:46:00+08:00"
+        },
+        {
+          "number": 2,
+          "action": "SEARCH",
+          "text": "调度器需要选择能继续执行的任务。",
+          "createdAt": "2026-12-30T18:47:00+08:00"
+        },
+        {
+          "number": 3,
+          "action": "QUIZ",
+          "text": "根据就绪条件选择下一运行者。",
+          "createdAt": "2026-12-30T18:48:00+08:00",
+          "card": {
+            "attemptId": "prior-3",
+            "scopeId": "path-a",
+            "pointId": "point-a",
+            "source": "COACH",
+            "runId": "run-12",
+            "cardVersion": "card-1-v1",
+            "kind": "SINGLE",
+            "stem": "调度器从哪种状态的任务中选出下一个运行者？",
+            "options": [
+              {
+                "label": "A",
+                "text": "就绪"
+              },
+              {
+                "label": "B",
+                "text": "阻塞"
+              }
+            ]
+          }
+        },
+        {
+          "number": 4,
+          "action": "EXPLAIN",
+          "text": "先区分就绪和阻塞两种状态。",
+          "createdAt": "2026-12-30T18:49:00+08:00"
+        },
+        {
+          "number": 5,
+          "action": "QUIZ",
+          "text": "根据就绪条件选择下一运行者。",
+          "createdAt": "2026-12-30T18:50:00+08:00",
+          "card": {
+            "attemptId": "prior-5",
+            "scopeId": "path-a",
+            "pointId": "point-a",
+            "source": "COACH",
+            "runId": "run-12",
+            "cardVersion": "card-1-v1",
+            "kind": "SINGLE",
+            "stem": "调度器从哪种状态的任务中选出下一个运行者？",
+            "options": [
+              {
+                "label": "A",
+                "text": "就绪"
+              },
+              {
+                "label": "B",
+                "text": "阻塞"
+              }
+            ]
+          }
+        },
+        {
+          "number": 6,
+          "action": "REVIEW",
+          "text": "回想等待输入和等待 CPU 的区别。",
+          "createdAt": "2026-12-30T18:51:00+08:00"
+        },
+        {
+          "number": 7,
+          "action": "QUIZ",
+          "text": "根据就绪条件选择下一运行者。",
+          "createdAt": "2026-12-30T18:52:00+08:00",
+          "card": {
+            "attemptId": "prior-7",
+            "scopeId": "path-a",
+            "pointId": "point-a",
+            "source": "COACH",
+            "runId": "run-12",
+            "cardVersion": "card-1-v1",
+            "kind": "SINGLE",
+            "stem": "调度器从哪种状态的任务中选出下一个运行者？",
+            "options": [
+              {
+                "label": "A",
+                "text": "就绪"
+              },
+              {
+                "label": "B",
+                "text": "阻塞"
+              }
+            ]
+          }
+        },
+        {
+          "number": 8,
+          "action": "EXPLAIN",
+          "text": "先区分就绪和阻塞两种状态。",
+          "createdAt": "2026-12-30T18:53:00+08:00"
+        },
+        {
+          "number": 9,
+          "action": "QUIZ",
+          "text": "根据就绪条件选择下一运行者。",
+          "createdAt": "2026-12-30T18:54:00+08:00",
+          "card": {
+            "attemptId": "prior-9",
+            "scopeId": "path-a",
+            "pointId": "point-a",
+            "source": "COACH",
+            "runId": "run-12",
+            "cardVersion": "card-1-v1",
+            "kind": "SINGLE",
+            "stem": "调度器从哪种状态的任务中选出下一个运行者？",
+            "options": [
+              {
+                "label": "A",
+                "text": "就绪"
+              },
+              {
+                "label": "B",
+                "text": "阻塞"
+              }
+            ]
+          }
+        },
+        {
+          "number": 10,
+          "action": "HINT",
+          "text": "先判断任务是否仍在等待外设。",
+          "createdAt": "2026-12-30T18:55:00+08:00"
+        },
+        {
+          "number": 11,
+          "action": "REVIEW",
+          "text": "回想等待输入和等待 CPU 的区别。",
+          "createdAt": "2026-12-30T18:56:00+08:00"
+        },
+        {
+          "number": 12,
+          "action": "QUIZ",
+          "text": "根据就绪条件选择下一运行者。",
+          "createdAt": "2026-12-30T18:57:00+08:00",
+          "card": {
+            "attemptId": "attempt-1",
+            "scopeId": "path-a",
+            "pointId": "point-a",
+            "source": "COACH",
+            "runId": "run-12",
+            "cardVersion": "card-1-v1",
+            "kind": "SINGLE",
+            "stem": "调度器从哪种状态的任务中选出下一个运行者？",
+            "options": [
+              {
+                "label": "A",
+                "text": "就绪"
+              },
+              {
+                "label": "B",
+                "text": "阻塞"
+              }
+            ]
+          }
+        }
+      ],
+      "pendingCard": {
+        "attemptId": "attempt-1",
+        "scopeId": "path-a",
+        "pointId": "point-a",
+        "source": "COACH",
+        "runId": "run-12",
+        "cardVersion": "card-1-v1",
+        "kind": "SINGLE",
+        "stem": "调度器从哪种状态的任务中选出下一个运行者？",
+        "options": [
+          {
+            "label": "A",
+            "text": "就绪"
+          },
+          {
+            "label": "B",
+            "text": "阻塞"
+          }
+        ]
+      }
+    },
+    "savedEvent": {
+      "learnerId": "a",
+      "scopeId": "path-a",
+      "pointId": "point-a",
+      "attemptId": "attempt-1",
+      "cardVersion": "card-1-v1",
+      "runId": "run-12",
+      "result": "incorrect",
+      "mastery": 0.6,
+      "dueAt": "2026-12-30T19:10:00+08:00",
+      "savedAt": "2026-12-30T19:00:00+08:00"
+    },
+    "afterObservation": {
+      "status": "STOPPED",
+      "reason": "THREE_WRONG",
+      "stepCount": 12,
+      "consecutiveWrong": 3
+    },
+    "replay": {
+      "extraSteps": 0,
+      "extraGrades": 0,
+      "extraSchedules": 0
+    }
+  }
+}
