@@ -8,11 +8,11 @@ import { MathText } from './MathText'
 import { formatTime, type Attempt, type Card, type CardKind, type PracticeProps } from './types'
 
 export function Practice(props: PracticeProps) {
-  const identity = JSON.stringify([props.scopeId, props.pointId, props.canCreateSelf])
+  const identity = JSON.stringify([props.scopeId, props.pointId, props.canCreateSelf, props.readOnly])
   return <PointPractice key={identity} {...props} />
 }
 
-function PointPractice({ scopeId, pointId, pointName, canCreateSelf, onAnswered, onReport }: PracticeProps) {
+function PointPractice({ scopeId, pointId, pointName, canCreateSelf, readOnly, onAnswered, onReport }: PracticeProps) {
   const [kind, setKind] = useState<CardKind>('SINGLE')
   const [selfForm, setSelfForm] = useState(false)
   const [selected, setCurrent] = useState<Attempt>()
@@ -83,6 +83,7 @@ function PointPractice({ scopeId, pointId, pointName, canCreateSelf, onAnswered,
 
   return (
     <section className="mp-practice">
+      {!readOnly && <>
       <header>
         <h2>题卡练习</h2>
         {canCreateSelf && <button type="button" className="link" disabled={busy}
@@ -100,22 +101,23 @@ function PointPractice({ scopeId, pointId, pointName, canCreateSelf, onAnswered,
           <Sparkles />{busy ? '正在出题…' : '生成题卡'}
         </button>
       </div>
+      </>}
       <Problem message={error} />
       {selected && (
         <div ref={focus} tabIndex={-1} className="mp-practice-current">
-          <StudyCard card={selected.card} feedback={selected.feedback} allowRetry={!coach}
-            readOnly={coach && !selected.feedback} onIssued={issued} onDenied={clearRestricted}
+          <StudyCard card={selected.card} feedback={selected.feedback} allowRetry={!readOnly && !coach}
+            readOnly={readOnly || (coach && !selected.feedback)} onIssued={issued} onDenied={clearRestricted}
             onAnswered={feedback => {
               setCurrent({ card: selected.card, feedback })
               reload()
               onAnswered(feedback)
             }}
             onReport={onReport}
-            footer={coach && !selected.feedback && (
+            footer={!readOnly && coach && !selected.feedback && (
               <p className="mp-card-status">请回到学习教练，查看这次练习并继续作答。</p>
             )}
           />
-          {!coach && selected.card.status === 'RETIRED' &&
+          {!readOnly && !coach && selected.card.status === 'RETIRED' &&
             <div className="mp-practice-revised">
               <span>旧版记录已保留，可以使用复核通过的版本重新练习。</span>
               <button type="button" className="btn compact" disabled={busy}
@@ -143,7 +145,7 @@ function PointPractice({ scopeId, pointId, pointName, canCreateSelf, onAnswered,
               const { card, feedback } = item
               const paused = card.status === 'REPORTED' || card.status === 'RETIRED'
               const status = paused ? (card.status === 'REPORTED' ? '已报错' : '已停用')
-                : feedback ? resultLabels[feedback.result] : card.source === 'COACH' ? '回到教练' : '待作答'
+                : feedback ? resultLabels[feedback.result] : readOnly ? '未作答' : card.source === 'COACH' ? '回到教练' : '待作答'
               return (
                 <li key={card.attemptId}>
                   <button type="button" disabled={busy} aria-pressed={item.card.attemptId === selected?.card.attemptId}
@@ -167,10 +169,10 @@ function PointPractice({ scopeId, pointId, pointName, canCreateSelf, onAnswered,
       ) : (
         <div className="mp-history-empty">
           <BookOpenCheck aria-hidden />
-          <p>还没有练习记录。{canCreateSelf ? '可以选择题型让导师出题，或自建一张简答卡。' : '选择题型，让导师出一道练习题。'}</p>
+          <p>还没有练习记录。{readOnly ? '' : canCreateSelf ? '可以选择题型让导师出题，或自建一张简答卡。' : '选择题型，让导师出一道练习题。'}</p>
         </div>
       ))}
-      {canCreateSelf && selfForm && <SelfForm scopeId={scopeId} pointId={pointId}
+      {!readOnly && canCreateSelf && selfForm && <SelfForm scopeId={scopeId} pointId={pointId}
         onClose={() => setSelfForm(false)} onIssued={issued} />}
     </section>
   )

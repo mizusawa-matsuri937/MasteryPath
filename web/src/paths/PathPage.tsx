@@ -108,13 +108,21 @@ export function PathPage({ path }: { path: Path }) {
                   {!hidden.includes(module.id) && <div className="points">
                     {module.points.map(point => {
                       const Icon = icons[point.type]
+                      if (!point.active) return (
+                        <a className="point archived-point" key={point.id} href={studyHref(path.id, point.id)}
+                          aria-label={point.name + ' · 查看历史'}>
+                          <span className="type-icon"><Icon /></span>
+                          <span className="point-name">{point.name}</span>
+                          <span>已停用</span><span className="link">查看历史</span><ChevronRight />
+                        </a>
+                      )
                       return (
-                        <button className="point" key={point.id} disabled={!point.active}
+                        <button className="point" key={point.id}
                           aria-pressed={active?.id === point.id} onClick={() => select(point)}>
                           <span className="type-icon" data-kind={point.type}><Icon /></span>
                           <span className="point-name">{point.name}</span>
-                          {point.active && point.mastery != null && <span className="point-score">{percentage(point.mastery)}</span>}
-                          <span>{point.active ? point.type : '已停用'}</span>
+                          {point.mastery != null && <span className="point-score">{percentage(point.mastery)}</span>}
+                          <span>{point.type}</span>
                           <ChevronRight />
                         </button>
                       )

@@ -47,7 +47,7 @@ export function Tutor({ scopeId, point, onAnswerReport, onAnswered, onReport, so
     input.current?.focus()
   }
   async function ask(question: string, retryOf?: string) {
-    if (running.current || !question.trim()) return
+    if (!point.active || running.current || !question.trim()) return
     const controller = new AbortController()
     const same = () => running.current === controller
     running.current = controller
@@ -102,7 +102,8 @@ export function Tutor({ scopeId, point, onAnswerReport, onAnswered, onReport, so
       }}>
         {history.loading && <Loading>正在读取对话…</Loading>}
         <Problem message={history.error} retry={history.reload} />
-        {!history.loading && !history.error && !turns.length &&
+        {!history.loading && !history.error && !turns.length && !point.active && <p className="muted">还没有问答记录。</p>}
+        {point.active && !history.loading && !history.error && !turns.length &&
           <div className="tutor-empty">
             <span className="symbol"><MessageSquareText /></span>
             <h2>关于“{point.name}”，想从哪里开始？</h2>
@@ -141,13 +142,13 @@ export function Tutor({ scopeId, point, onAnswerReport, onAnswered, onReport, so
                         ))}
                       </div>}
                     {turn.card && !incomplete && !streaming &&
-                      <StudyCard key={turn.card.attemptId} card={turn.card} feedback={turn.feedback} onAnswered={onAnswered} onReport={onReport} />}
-                    <div className="answer-tools">
+                      <StudyCard key={turn.card.attemptId} card={turn.card} readOnly={!point.active} feedback={turn.feedback} onAnswered={onAnswered} onReport={onReport} />}
+                    {point.active && <div className="answer-tools">
                       {incomplete && <button className="link" disabled={busy}
                         onClick={() => void ask(turn.question, turn.questionId)}><RefreshCw />重发问题</button>}
                       {!incomplete && !streaming && turn.answerId && <button className="link"
                         onClick={() => onAnswerReport(turn.answerId!)}><Flag />回答报错</button>}
-                    </div>
+                    </div>}
                   </>}
               </div>
             </article>
@@ -155,7 +156,7 @@ export function Tutor({ scopeId, point, onAnswerReport, onAnswered, onReport, so
         })}
       </div>
       <Problem message={error} />
-      <form className="composer" onSubmit={submit}>
+      {point.active && <form className="composer" onSubmit={submit}>
         <textarea ref={input} aria-label="向导师提问" placeholder={'针对“' + point.name + '”提问…'}
           rows={2} maxLength={2000} value={draft} disabled={busy}
           onChange={e => setDraft(e.target.value)} onKeyDown={e => {
@@ -170,7 +171,7 @@ export function Tutor({ scopeId, point, onAnswerReport, onAnswered, onReport, so
             ? <button key="stop" type="button" className="btn compact" onClick={() => running.current?.abort()}><Square />停止生成</button>
             : <button key="send" type="submit" className="btn primary compact" disabled={!draft.trim()}><ArrowUp />发送</button>}
         </div>
-      </form>
+      </form>}
       {citation && <CitationDialog value={citation.value} onClose={() => setCitation(undefined)}
         onUnavailable={() => setHidden(ids => ids.includes(citation.entry.questionId)
           ? ids : [...ids, citation.entry.questionId])} />}

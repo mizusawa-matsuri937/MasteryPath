@@ -87,7 +87,9 @@
 .point > svg { width: 15px; }
 .point-name { overflow-wrap: anywhere; flex: 1; color: var(--ink); font-size: 15px; font-weight: 480; }
 .point[aria-pressed="true"] .point-name { color: var(--green-dark); font-weight: 600; }
-.point:disabled .point-name { text-decoration: line-through; }
+.archived-point .point-name { color: var(--muted); text-decoration: line-through; }
+.archived-point .type-icon { color: var(--muted); }
+.archived-point .link { font-size: 12px; white-space: nowrap; }
 .type-icon { flex: none; display: grid; place-items: center; color: #9c610b; width: 26px; height: 26px; }
 .type-icon[data-kind='记忆'] { color: #3c668e; }
 .type-icon[data-kind='流程'] { color: #207461; }

@@ -84,7 +84,7 @@ export function Coach({ scopeId, point, onReport, onAnswered, source }: CoachPro
       if (!alive()) return
       const safe = list.items.filter(run => run.scopeId === scopeId && run.pointId === point.id)
       const open = safe.find(active)
-      if (open) {
+      if (open && point.active) {
         // A saved answer may still need observation after a dropped response.
         const restored = await request<Run>(runPath(open))
         if (!alive()) return
@@ -105,7 +105,7 @@ export function Coach({ scopeId, point, onReport, onAnswered, source }: CoachPro
   }, [current?.runId, current?.stepCount, current?.status])
 
   function advance(run?: Run) {
-    if (pending) return
+    if (pending || !point.active) return
     void perform('教练正在准备下一步…', async alive => {
       let item = run
       if (!item) {
@@ -145,7 +145,7 @@ export function Coach({ scopeId, point, onReport, onAnswered, source }: CoachPro
           </p>}
         </div>
         <div className="tools">
-          {isActive && <button className="link" disabled={pending === '正在停止…'} onClick={stop}>
+          {point.active && isActive && <button className="link" disabled={pending === '正在停止…'} onClick={stop}>
             <CircleStop />停止练习
           </button>}
           <button className="link" disabled={!!pending} onClick={read}><RefreshCw />同步记录</button>
@@ -158,7 +158,7 @@ export function Coach({ scopeId, point, onReport, onAnswered, source }: CoachPro
       {!current && !pending && !error && <div className="coach-empty">
         <span className="symbol"><Route /></span>
         <h3>{point.name}</h3>
-        <p>教练会结合当前掌握度讲解、查资料或出题。回答后再决定下一步，返回这里可以接着练。</p>
+        <p>{point.active ? '教练会结合当前掌握度讲解、查资料或出题。回答后再决定下一步，返回这里可以接着练。' : '还没有教练练习记录。'}</p>
       </div>}
       {current && <div className="coach-steps">
         {current.steps.slice(0,-1).map(step => (
@@ -170,10 +170,10 @@ export function Coach({ scopeId, point, onReport, onAnswered, source }: CoachPro
         <article ref={latest} className="coach-latest">
           {current.steps.at(-1) && <div className="step-heading">
             第 {current.stepCount} 步 · {actions[current.steps.at(-1)!.action]}
-            {waiting && <span className="tag orange">等待作答</span>}
+            {point.active && waiting && <span className="tag orange">等待作答</span>}
           </div>}
           <StepBody step={current.steps.at(-1)} callbacks={callbacks}
-            pending={waiting ? current.pendingCard : undefined} submitted={syncedAnswer} />
+            pending={point.active && waiting ? current.pendingCard : undefined} submitted={syncedAnswer} />
         </article>
         {!isActive && <div className="coach-ending" role="status" data-status={current.status}>
           <BookOpenCheck />
@@ -183,7 +183,7 @@ export function Coach({ scopeId, point, onReport, onAnswered, source }: CoachPro
       </div>}
       {!!pending && <Loading>{pending}</Loading>}
       <Problem message={error} />
-      {!pending && <div className="coach-actions">
+      {point.active && !pending && <div className="coach-actions">
         {starting && <button className="btn primary" onClick={() => advance()}>{current ? '重新开始' : '开始练习'}<ArrowRight /></button>}
         {!isActive && point.mastered && !denied && <p className="muted">已掌握这个知识点，可以在题卡练习中继续巩固。</p>}
         {current?.status === 'RUNNING' && <button className="btn primary" onClick={() => advance(current)}>下一步<ArrowRight /></button>}

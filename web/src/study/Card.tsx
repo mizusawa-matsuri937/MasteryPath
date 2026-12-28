@@ -164,7 +164,7 @@ function CardRound({ card, feedback, readOnly, allowRetry, footer, onAnswered, o
         {ai && <span>AI 生成，仅供参考</span>}
         {origin === 'TEACHER' && <span>教师题库</span>}
         {origin === 'SELF' && source !== 'SELF' && <span>自建题</span>}
-        {!inactive && ai && <button type="button" className="link mp-card-report"
+        {!locked && ai && <button type="button" className="link mp-card-report"
           disabled={busy} onClick={() => onReport(attemptId)}><Flag />题目报错</button>}
       </header>
       <div className="mp-card-stem"><MathText text={card.stem} /></div>

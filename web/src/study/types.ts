@@ -49,6 +49,7 @@ export interface PracticeProps extends CardCallbacks {
   pointId: string
   pointName: string
   canCreateSelf: boolean
+  readOnly?: boolean
 }
 
 export interface Review {
