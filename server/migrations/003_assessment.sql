@@ -31,8 +31,11 @@ CREATE TABLE attempts (
     assignment_id TEXT,
     mistake_id TEXT,
     run_id TEXT,
-    parent_attempt_id TEXT REFERENCES attempts(id),
+    parent_attempt_id TEXT,
     issued_at INTEGER NOT NULL,
+    UNIQUE(id,learner_id,scope_id,point_id),
+    FOREIGN KEY(parent_attempt_id,learner_id,scope_id,point_id)
+        REFERENCES attempts(id,learner_id,scope_id,point_id),
     FOREIGN KEY(scope_id,point_id,card_version) REFERENCES card_versions(scope_id,point_id,id),
     CHECK(source!='COACH' OR run_id IS NOT NULL),
     CHECK(source!='ASSIGNMENT' OR assignment_id IS NOT NULL),

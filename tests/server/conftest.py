@@ -28,6 +28,7 @@ def factory(storage, clock):
     def start(**options):
         options.setdefault("engine", object())
         options.setdefault("clock", clock)
+        options.setdefault("include_learning", False)
         return create_app(
             storage,
             migration_dirs=(MIGRATION_DIRS[0], Path(__file__).parent / "migrations"),

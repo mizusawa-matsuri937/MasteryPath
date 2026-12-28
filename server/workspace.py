@@ -8,6 +8,7 @@ from fastapi import APIRouter
 from .context import ApiError, Current, DeactivateHook, denied, identifier, timestamp
 from .inputs import ModuleInput, PathInput, PathUpdate
 from .libraries import set_libraries
+from .review import display, for_scope
 
 router = APIRouter()
 
@@ -31,6 +32,7 @@ def _path_view(db: Connection, row: Row) -> dict:
         mod["id"]: {"id": mod["id"], "title": mod["title"], "points": []}
         for mod in db.execute("SELECT id,title FROM modules WHERE scope_id=? ORDER BY ordinal", (path,))
     }
+    states = for_scope(db, row["owner_id"], path)
     active = False
     for point in db.execute("SELECT * FROM points WHERE scope_id=? ORDER BY ordinal", (path,)):
         modules[point["module_id"]]["points"].append(
@@ -39,6 +41,7 @@ def _path_view(db: Connection, row: Row) -> dict:
                 "name": point["name"],
                 "type": point["type"],
                 "active": bool(point["active"]),
+                **states.get(point["id"], display(None)),
             }
         )
         active = active or bool(point["active"])
@@ -66,6 +69,7 @@ def _record(db: Connection, learner: str, path: str, now: int) -> dict:
 def _save_map(
     db: Connection,
     scope: str,
+    learner_id: str,
     modules: list[ModuleInput],
     now: int,
     on_deactivate: DeactivateHook | None,
@@ -84,6 +88,13 @@ def _save_map(
         raise ApiError(422, "POINT_OMITTED", "已保存的知识点需确认停用并保留原标识。")
     if sum(len(m.points) for m in modules) > 5000:
         raise ApiError(422, "MAP_TOO_LARGE", "单条路径最多可保存 5000 个知识点。")
+
+    states = for_scope(db, learner_id, scope)
+    for node in (p for mod in modules for p in mod.points):
+        expected = states.get(node.id, display(None))
+        supplied = node.model_fields_set.intersection(expected)
+        if supplied and (not node.id or any(getattr(node, k) != expected[k] for k in supplied)):
+            raise ApiError(422, "READ_ONLY_PROGRESS", "地图不能修改掌握度或复习排期。")
 
     # 在同一事务内腾出合法序号，允许交换位置及跨模块移动，同时保留原外键。
     db.execute(
@@ -172,7 +183,7 @@ def save_path(path: str, data: PathUpdate, session: Current):
             raise ApiError(409, "REVISION_CONFLICT", "已有更新，请重新读取后再保存。")
         now = session.services.clock()
         set_libraries(db, learner, path, data.libraryIds)
-        _save_map(db, path, data.modules, now, session.services.on_deactivate)
+        _save_map(db, path, learner, data.modules, now, session.services.on_deactivate)
         db.execute(
             "UPDATE paths SET topic=?, goal=?, revision=revision+1 WHERE id=?",
             (data.topic, data.goal, path),

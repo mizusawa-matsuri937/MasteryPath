@@ -217,6 +217,19 @@ def issue(
     if not isinstance(card, dict):
         raise invalid_card()
     version_id = card.get("cardVersion")
+    if parent_attempt_id is not None:
+        parent = db.execute(
+            """SELECT * FROM attempts WHERE id=? AND learner_id=? AND scope_id=? AND point_id=?""",
+            (parent_attempt_id, learner_id, scope_id, point_id),
+        ).fetchone()
+        if (
+            not parent
+            or source not in (parent["source"], "REVIEW")
+            or (assignment_id, mistake_id, run_id)
+            != (parent["assignment_id"], parent["mistake_id"], parent["run_id"])
+            or version_id != load_version(db, parent["card_version"], latest=True)["id"]
+        ):
+            raise denied()
     if version_id is not None:
         if not isinstance(version_id, str):
             raise invalid_card()

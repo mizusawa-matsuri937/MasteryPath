@@ -19,6 +19,7 @@ from .db import Database
 COOKIE_NAME = "mp_session"
 COOKIE_SECONDS = 365 * 24 * 60 * 60
 Clock = Callable[[], int]
+ObserveHook = Callable[[Connection, dict], object]
 DeactivateHook = Callable[[Connection, str, str, int], None]
 
 
@@ -62,6 +63,7 @@ class Services:
     clock: Clock
     # M2 在原事务中撤销停用点的排期。回调不得另行提交。
     on_deactivate: DeactivateHook | None = None
+    observe: ObserveHook | None = None
 
 
 @dataclass(frozen=True)
