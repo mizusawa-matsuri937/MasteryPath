@@ -413,6 +413,95 @@ def test_availability_timeout_missed_minutes_and_annual_guard(tmp_path):
     assert run_res["summary"]["certifiesAnnualTarget"] is False
 
 
+def test_availability_run_window_deducts_probe_elapsed_from_sleep(tmp_path):
+    db_path = tmp_path / "availability-drift.sqlite3"
+    app = create_app(db_path, clock=MutableClock())
+    probe_password = "Probe-Drift-Pass-2026!"
+    ledger = tmp_path / "drift.jsonl"
+
+    mono = {"now": 1000.0}
+    round_durations = iter([1.5, 2.25, 0.5])
+    sleeps: list[float] = []
+    wall_base = datetime(2026, 12, 28, 12, 0, 5, tzinfo=BEIJING)
+    slot_idx = {"i": 0}
+
+    def fake_monotonic() -> float:
+        return mono["now"]
+
+    def fake_now() -> datetime:
+        current = wall_base + timedelta(minutes=slot_idx["i"])
+        slot_idx["i"] += 1
+        return current
+
+    def fake_sleep(seconds: float) -> None:
+        sleeps.append(seconds)
+        mono["now"] += seconds
+
+    class TimedClientProxy:
+        def __init__(self, inner: TestClient):
+            self._inner = inner
+
+        def request(self, method: str, path: str, **kwargs):
+            kwargs.pop("timeout", None)
+            resp = self._inner.request(method, path, **kwargs)
+            if path == f"{API}/attempts/submit":
+                mono["now"] += next(round_durations)
+            return resp
+
+    with TestClient(app) as raw_client:
+        init_probe_account(
+            raw_client,
+            username="mp_probe_drift",
+            password=probe_password,
+            timeout_seconds=5.0,
+        )
+        result = run_window(
+            TimedClientProxy(raw_client),  # type: ignore[arg-type]
+            username="mp_probe_drift",
+            password=probe_password,
+            ledger=ledger,
+            minutes=3,
+            interval_seconds=60.0,
+            timeout_seconds=5.0,
+            now_fn=fake_now,
+            monotonic_fn=fake_monotonic,
+            sleeper=fake_sleep,
+        )
+
+    assert result["completedRounds"] == 3
+    assert sleeps == pytest.approx([58.5, 57.75])
+
+    # 若单轮耗时已达到或超过设定间隔，则不再额外休眠。
+    overrun_sleeps: list[float] = []
+    overrun_durations = iter([2.0, 0.2])
+
+    class OverrunProxy:
+        def __init__(self, inner: TestClient):
+            self._inner = inner
+
+        def request(self, method: str, path: str, **kwargs):
+            kwargs.pop("timeout", None)
+            resp = self._inner.request(method, path, **kwargs)
+            if path == f"{API}/attempts/submit":
+                mono["now"] += next(overrun_durations)
+            return resp
+
+    with TestClient(app) as raw_client:
+        run_window(
+            OverrunProxy(raw_client),  # type: ignore[arg-type]
+            username="mp_probe_drift",
+            password=probe_password,
+            ledger=tmp_path / "overrun.jsonl",
+            minutes=2,
+            interval_seconds=1.5,
+            timeout_seconds=5.0,
+            now_fn=fake_now,
+            monotonic_fn=fake_monotonic,
+            sleeper=overrun_sleeps.append,
+        )
+    assert overrun_sleeps == []
+
+
 # ---------------------------------------------------------------------------
 # 3. 独立故障核验：并发同标识重发去重 + review_rounds 写入失败全事务回滚
 # ---------------------------------------------------------------------------

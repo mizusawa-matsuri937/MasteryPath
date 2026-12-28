@@ -587,6 +587,7 @@ def run_window(
     target: ProbeTarget | None = None
     records: list[dict] = []
     for index in range(minutes):
+        round_started = monotonic_fn()
         record, target = run_probe(
             client,
             username=username,
@@ -602,7 +603,10 @@ def run_window(
         )
         records.append(record)
         if index + 1 < minutes and interval_seconds > 0:
-            sleeper(interval_seconds)
+            elapsed = max(0.0, monotonic_fn() - round_started)
+            sleep_for = max(0.0, interval_seconds - elapsed)
+            if sleep_for > 0:
+                sleeper(sleep_for)
     start_slot = records[0]["minuteSlot"]
     end_slot = records[-1]["minuteSlot"]
     return {

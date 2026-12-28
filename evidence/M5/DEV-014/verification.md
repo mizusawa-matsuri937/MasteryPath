@@ -1,11 +1,11 @@
 # DEV-014 · 部署手册、HTTPS 基线、容量核对、P2 并发、可用性探针与故障恢复验证记录
 
-2026-12-28，关联 [#14](https://github.com/mizusawa-matsuri937/MasteryPath/issues/14)，覆盖 T-AUTH、T-CLASS、T-HW、T-REV、T-STAT、T-QA 与 P2（部署、权限安全、故障隔离、容量核对、备份恢复及每分钟可用性监测口径）。本记录包含 `part2` 在独立分支 `feature/dev-014-ops` 完成的工程交付、16 项离线运维/恢复自测，以及在基线候选 `d343906` 上串行完成的 P2 两档并发交卷实测、本机 TLSv1.3 HTTPS 实测、迭代一/二命令行恢复演练与 3 分钟实时可用性观测窗口。
+2026-12-28，关联 [#14](https://github.com/mizusawa-matsuri937/MasteryPath/issues/14)，覆盖 T-AUTH、T-CLASS、T-HW、T-REV、T-STAT、T-QA 与 P2（部署、权限安全、故障隔离、容量核对、备份恢复及每分钟可用性监测口径）。本记录包含 `part2` 在独立分支 `feature/dev-014-ops` 完成的工程交付、17 项离线运维/恢复自测，以及在基线候选 `d343906` 上串行完成的 P2 两档并发交卷实测、本机 TLSv1.3 HTTPS 实测、迭代一/二命令行恢复演练与 3 分钟实时可用性观测窗口。
 
 ## 1. 基线与交付物
 
 - **代码基线**：以 M4 主线合并提交 `d343906` 为起点，在 `feature/dev-014-ops` 分支实施。
-- **测试环境**：macOS 26.5.1 arm64、Python 3.11.15、SQLite 3.53.1、FastAPI 0.169.1、httpx 0.29.0、pytest 9.2.0。复用仓库既有 Python 环境，未新增或修改依赖锁文件；未调用真实 DeepSeek API，未读取 `.local/evaluation.sqlite3` 或任何凭据文件，未启动 Chrome、本地模型或真实微信平台。
+- **测试环境**：macOS 26.5.1 arm64、Python 3.11.15、SQLite 3.53.1、FastAPI 0.169.1、httpx 0.29.0、pytest 9.2.0。复用仓库既有 Python 环境，未新增或修改依赖锁文件；未调用真实 DeepSeek API，未读取 `.local/evaluation.sqlite3` 或任何凭据文件，未启动本地模型或真实微信平台；§2 离线单测不启动 Chrome（§3.1 P2 并发交卷实测在隔离测试进程中启动 Chrome）。
 - **交付清单**：
   - Linux 生产部署、HTTPS、安全、升级回退、容量与监测手册：[deploy/README.md](../../../deploy/README.md)（衔接[备份恢复手册](../../../deploy/backup.md)）
   - 生产服务与反向代理模板：[deploy/masterypath.service](../../../deploy/masterypath.service)、[deploy/nginx-https.conf.example](../../../deploy/nginx-https.conf.example)
@@ -19,7 +19,7 @@
 
 | 检查项 | 执行命令 | 实测结果 |
 | --- | --- | --- |
-| M5 运维/安全/故障/容量/可用性 + 备份与两轮恢复回归 | `PYTHONPATH=. .venv/bin/python -m pytest -q tests/deploy/test_m5_ops.py tests/server/test_backup.py tests/server/reports/test_recovery.py` | **16 项全部通过**（`test_m5_ops.py` 11 项、`test_backup.py` 3 项、`test_recovery.py` 2 项），退出 0，无跳过、无警告 |
+| M5 运维/安全/故障/容量/可用性 + 备份与两轮恢复回归 | `PYTHONPATH=. .venv/bin/python -m pytest -q tests/deploy/test_m5_ops.py tests/server/test_backup.py tests/server/reports/test_recovery.py` | **17 项全部通过**（`test_m5_ops.py` 12 项、`test_backup.py` 3 项、`test_recovery.py` 2 项），退出 0，无跳过、无警告 |
 | 公开交付脱敏与边界扫描 | `python3 tools/check_public.py` | **0 项问题**，退出 0（确认无绝对路径、密钥、凭据或受限文件） |
 | 协作文档链接与规格一致性检查 | `python3 tools/check.py` | 本地链接、21 个用例、10 组验收、15 项任务及 M1 样例检查通过，退出 0 |
 | 静态代码质量检查 | `.venv/bin/python -m ruff check server learning contracts tests deploy tools --extend-select E9,F63,F7,F82` | `All checks passed!`，退出 0 |
@@ -35,7 +35,7 @@
 2. **每分钟隔离可用性探针（`deploy.availability`）**：
    - 通过真实 FastAPI 路由完成隔离账号初始化与闭环探测（查看/签发题卡 → 提交作答 → 读取结果并校验一致），验证对真实学习者的路径、进度、作答与排期零干扰；JSONL 账本权限为 `0600`，不含密码、Cookie、令牌、题干或答案正文。
    - 验证超 5 秒预算及 `httpx.ReadTimeout` 均严格记为 `TIMEOUT`；10 分钟窗口含 2 分钟漏测、1 分钟超时、1 分钟同槽混入 `ERROR` 时，实算 `observedMinutes=10`、`succeededMinutes=6`、`failedMinutes=4`（`missedMinutes=2`、`timeoutMinutes=1`、`errorMinutes=1`）、`observedAvailabilityPct=60.0`。
-   - 验证连续 3 轮 100% 全部成功窗口下，仍强制输出 `"annualTargetPct": 99.0`、`"certifiesAnnualTarget": false` 及短期窗口不可宣称年度达标的口径提示。
+   - 验证连续 3 轮 100% 全部成功窗口下，仍强制输出 `"annualTargetPct": 99.0`、`"certifiesAnnualTarget": false` 及短期窗口不可宣称年度达标的口径提示；验证 `run_window` 相邻轮次休眠扣减本轮实际探测耗时（`max(0.0, interval_seconds - elapsed)`）以避免长窗漂移跳槽。
 3. **独立故障核验（与 P2 正常负载分离）**：
    - **同标识并发重发去重**：6 路线程并发提交相同 `attemptId` + 相同答案，全部返回一致 200 获准结果，数据库 `answers` 仅 1 行、`review_rounds` 仅 1 条 `SCHEDULED`、`progress.mastery` 仅更新一次；同 `attemptId` 提交异答返回 `409 ATTEMPT_CONFLICT`，原记录未被覆盖。
    - **写入失败全事务回滚**：通过 SQLite `BEFORE INSERT ON review_rounds` 触发器注入故障，提交返回 `503 STORAGE_UNAVAILABLE`，核查 `answers`、`progress`、`review_rounds` 三表完全回滚保持前置原值；移除故障后重交同一 `attemptId` 正常落库。
@@ -72,7 +72,7 @@ MP_REMOTE_ENABLED=0 .venv/bin/python -m tools.performance.client --scenario scal
 
 ### 3.2 本机真实 TLS/HTTPS、两轮恢复 CLI、容量实测与 3 分钟实时可用性观测
 
-1. **本机 TLS/HTTPS 实测**：使用 OpenSSL 生成临时自签证书并通过 `uvicorn --ssl-keyfile --ssl-certfile` 真实启用 HTTPS 回环服务，`httpx` 校验证书握手为 **`TLSv1.3`**（`TLS_AES_256_GCM_SHA384`）；`GET /api/v1/health` 返回 200，`GET /api/v1/session` 下发带 **`Secure` + `HttpOnly`** 属性的会话 Cookie；伪造 `Origin: https://evil.example` 的状态变更请求返回 **`403`** 拦截；真实完成注册、建路径、自建题卡、提交判分与退出全流程。注：本机自签证书仅验证应用与 TLS 传输兼容，尚未在目标 Linux 主机使用 Nginx + 公网 CA 证书部署。
+1. **本机 TLS/HTTPS 实测**：使用 OpenSSL 生成临时自签证书并通过 `uvicorn --ssl-keyfile --ssl-certfile` 真实启用 HTTPS 回环服务，`httpx` 校验证书握手为 **`TLSv1.3`**（`TLS_AES_256_GCM_SHA384`）；`GET /api/v1/health` 返回 200，`GET /api/v1/session` 下发带 **`Secure` + `HttpOnly` + `SameSite=strict`** 属性的会话 Cookie（应用实际下发更严格的 `SameSite=Strict`，因此 [ops-summary.json](ops-summary.json) 中 `sessionCookieHasSameSiteLax` 为 `false` 属预期，真实属性为 `Secure; HttpOnly; SameSite=strict`）；伪造 `Origin: https://evil.example` 的状态变更请求返回 **`403`** 拦截；真实完成注册、建路径、自建题卡、提交判分与退出全流程。注：本机自签证书仅验证应用与 TLS 传输兼容，尚未在目标 Linux 主机使用 Nginx + 公网 CA 证书部署。
 2. **迭代一 / 迭代二备份与新路径恢复 CLI 演练**：
    - **迭代一（5 迁移 `001`～`005`）**：经 `deploy.backup daily` → `verify` → `deploy.recovery --iteration 1` 恢复至新路径，核验 `answers=1`、`scheduled=1`、`tutor_citations=1`、`document_versions=2`、`version_originals=2` 与三组指纹全一致；FTS5 重建后旧版归档词命中 **0**、生效版命中 **1**（`activeOnly: true`）。
    - **迭代二（11 迁移 `001`～`011`，基于 `tools.rehearsal.generate` 合成教学班 + 真实文档换版）**：经 `deploy.backup daily` → `verify` → `deploy.recovery --iteration 2` 恢复至新路径，核验 `answers=24`、`scheduled=18`、`accounts=9`、`audit_events=34`、`mistakes=6`、`mistake_rounds=13`、`document_versions=5` 与三组指纹全一致；FTS5 重建后下架旧版词命中 **0**、新生效版命中 **1**（`activeOnly: true`）。
@@ -84,6 +84,6 @@ MP_REMOTE_ENABLED=0 .venv/bin/python -m tools.performance.client --scenario scal
 
 ## 4. 架构与环境差异声明
 
-1. **拓扑差异**：V3.3 §5.1 迭代二目标参考拓扑为“应用组（≥ 8 核 16 GB）+ 数据检索组（≥ 8 核 16 GB）”，试点在线存储 ≥ 50 GB、推广 ≥ 400 GB；当前仓库实际交付为**单写实例 SQLite WAL 模块化单体**（本地持久化卷，禁止跨主机挂载数据库文件）。该差异已在 [deploy/README.md](../../../deploy/README.md) 显式单列，实际承载上限待主集成完成 P2/P3 实测后共同评估。
+1. **拓扑差异**：V3.3 §5.1 迭代二目标参考拓扑为“应用组（≥ 8 核 16 GB）+ 数据检索组（≥ 8 核 16 GB）”，试点在线存储 ≥ 50 GB、推广 ≥ 400 GB；当前仓库实际交付为**单写实例 SQLite WAL 模块化单体**（本地持久化卷，禁止跨主机挂载数据库文件）。该差异已在 [deploy/README.md](../../../deploy/README.md) 显式单列，当前已完成 P2 两档本机实测，并结合 DEV-015 的 P3 全量本机实测在 M5 阶段验收汇总评估承载上限。
 2. **宿主机差异**：本次自动化测试执行于 macOS 开发机，Linux `systemd` 单元（`masterypath.service`、`masterypath-backup.timer`、`masterypath-probe.timer`）与 Nginx HTTPS 配置已按 Linux 基线交付模板，尚未在目标 Linux 宿主机激活系统定时任务或部署正式 CA 证书。
 3. **可用率口径差异**：任何多分钟或数日短期观测窗口均不能替代全年 525,600 / 527,040 分钟的年度 SLA 统计；年度 99% 可用率仅能在持续上线运行并长期留存 `deploy.availability` 账本后核算。

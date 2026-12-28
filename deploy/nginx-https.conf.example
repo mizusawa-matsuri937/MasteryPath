@@ -37,7 +37,13 @@ server {
     # 与应用层 20 MiB 资料原件及 multipart 元数据上限保持一致
     client_max_body_size 21m;
 
-    # 安全响应头（应用层亦在 HTTPS 下返回 HSTS 与 no-store 等头）
+    # 隐藏上游重复下发的安全响应头，由 Nginx 反向代理侧统一输出（保留应用层 /api/ 的 Cache-Control）
+    proxy_hide_header Strict-Transport-Security;
+    proxy_hide_header X-Content-Type-Options;
+    proxy_hide_header X-Frame-Options;
+    proxy_hide_header Referrer-Policy;
+
+    # 安全响应头（由 Nginx 侧统一输出）
     add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
     add_header X-Content-Type-Options "nosniff" always;
     add_header X-Frame-Options "SAMEORIGIN" always;
