@@ -91,7 +91,7 @@ function exchange(path, options, kind, internal) {
     !/^(https:\/\/[a-zA-Z0-9.-]+(:\d+)?|http:\/\/(127\.0\.0\.1|localhost)(:\d+)?)\/api\/v1$/.test(apiBase)) {
     return Promise.reject(failure(0, 'INVALID_ADDRESS', '服务地址无效，请检查小程序配置。'))
   }
-  const header = {}
+  const header = { 'X-MP-Client': 'miniprogram' }
   if (bound.cookie) header.Cookie = bound.cookie
   if (bound.id && path !== '/session') header['X-MP-Learner'] = bound.id
   if (kind === 'request') {

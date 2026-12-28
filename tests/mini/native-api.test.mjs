@@ -26,12 +26,14 @@ async function login() {
   const [first, second] = [api.start(), api.start()]
   assert.equal(output.queue.length, 1)
   const initial = output.queue.shift()
+  assert.equal(initial.header['X-MP-Client'], 'miniprogram')
   assert.equal(initial.header.Cookie, undefined)
   initial.success({ statusCode: 200, data: { learnerId: 'visitor' }, cookies: ['mp_session=visitor; Path=/'] })
   await Promise.all([first, second])
   const auth = api.authorize('/wechat/login', { code: 'synthetic' })
   await Promise.resolve()
   const submitted = output.queue.shift()
+  assert.equal(submitted.header['X-MP-Client'], 'miniprogram')
   assert.equal(submitted.header.Cookie, 'mp_session=visitor')
   assert.equal(submitted.header['X-MP-Learner'], 'visitor')
   submitted.success({ statusCode: 200, data: signedIn, header: { 'Set-Cookie': 'mp_session=example; HttpOnly; Secure' } })
@@ -57,6 +59,7 @@ test('rotates a guest cookie, guards all transfer types and preserves complete S
   const upload = api.upload('/mistakes/ocr', 'synthetic.jpg', { scopeId: 'a' })
   const answer = api.send('/tutor/ask', { question: '合成提问' })
   for (const item of queue) {
+    assert.equal(item.header['X-MP-Client'], 'miniprogram')
     assert.equal(item.header.Cookie, 'mp_session=example')
     assert.equal(item.header['X-MP-Learner'], 'student-1')
   }
