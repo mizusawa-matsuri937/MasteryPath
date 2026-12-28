@@ -123,10 +123,28 @@ def build():
     subprocess.run(["npm", "--prefix", "web", "run", "build"], cwd=ROOT, check=True)
 
 
+def create_demo(env: dict, *, bge: bool) -> Path:
+    print("正在创建本次演示专用的两间课堂、账号、作业和个人记录…", flush=True)
+    args = [str(PYTHON), "-m", "tools.rehearsal"]
+    if bge:
+        args.append("--bge")
+    result = subprocess.run(
+        args, check=True, env=env, cwd=ROOT, stdout=subprocess.PIPE, text=True, timeout=180
+    )
+    demo = Path(result.stdout.strip().splitlines()[-1]).resolve(strict=True)
+    parent = (ROOT / ".local/demos").resolve(strict=True)
+    if demo.parent.parent != parent or demo.name != "rehearsal.sqlite3":
+        raise RuntimeError("演练实例初始化失败，请检查新目录是否就绪。")
+    print("演练使用独立数据库。请私下查看本次登录信息，投屏前关闭该文件。", flush=True)
+    print(demo.parent / "本次演示账号.txt", flush=True)
+    return demo
+
+
 def main():
     parser = argparse.ArgumentParser(description="在本机启动学习空间，默认只用已安装的本地模型。")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--models", choices=("auto", "local", "cpu", "off"), default="auto")
+    parser.add_argument("--demo", action="store_true", help="生成新的隔离教学班，不写入日常空间")
     parser.add_argument("--open", action="store_true", help="就绪后打开默认浏览器")
     parser.add_argument("--no-build", action="store_true", help="复用已构建的 Web 和 Python 环境")
     opt = parser.parse_args()
@@ -149,6 +167,9 @@ def main():
             for name in ("PATH", "LANG", "LC_ALL", "TMPDIR", "SYSTEMROOT", "MP_DB", "MP_OCR_LANG")
             if name in os.environ
         }
+        if opt.demo:
+            env.pop("MP_DB", None)
+            env["MP_DB"] = str(create_demo(env, bge=bool(lab)))
         with process(cmd, env=env) as server:
             url = loopback(opt.port)
             wait_until(server, lambda: check(url + "/api/v1/health"), stop, time.monotonic() + 60)
@@ -168,5 +189,5 @@ if __name__ == "__main__":
         main()
     except KeyboardInterrupt:
         raise SystemExit(130) from None
-    except (RuntimeError, subprocess.CalledProcessError) as exc:
+    except (RuntimeError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
         raise SystemExit(str(exc)) from None

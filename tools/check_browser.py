@@ -28,13 +28,16 @@ def exercise(folder: Path, mode: str, screenshots: dict[str, str]) -> None:
         return
     args = dict(screenshots, MP_E2E_URL=address)
     clock = None
-    if mode == "clock":
+    if mode in ("clock", "teaching"):
         clock = folder / "time.txt"
         clock.write_text("2026-12-30T18:59:00+08:00\n", encoding="utf-8")
         args["MP_E2E_CLOCK_FILE"] = str(clock)
     use_models = mode == "models"
     embedding = "http://127.0.0.1:18089/v1" if use_models else None
     database = folder / f"{mode}.sqlite3"
+    if mode == "teaching":
+        args["MP_E2E_DATABASE"] = str(database)
+        args["MP_E2E_SERVER"] = str(ROOT)
     with (
         httpx.Client(base_url=address + "/api/v1/", trust_env=False, timeout=10) as client,
         service(client, database, embedding, local_chat=use_models, clock=clock),
@@ -59,7 +62,7 @@ def main():
             output.mkdir(mode=0o700)
             print(f"截图目录 {output}", flush=True)
             screenshots["MP_E2E_SCREENSHOTS"] = str(output)
-        modes = ["fixtures", "live", "clock"]
+        modes = ["fixtures", "live", "clock", "teaching"]
         if opt.models:
             modes.append("models")
         for mode in modes:

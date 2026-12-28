@@ -237,7 +237,7 @@ class ClassGroup:
 
 
 @contextmanager
-def classroom(db: Path, *, clock=None, size=2):
+def classroom(db: Path, *, clock=None, size=2, bootstrap=create_admin):
     accounts = {
         "admin": Account("demo-admin", "教学管理员"),
         "teacher": Account("demo-teacher", "任课教师"),
@@ -245,7 +245,7 @@ def classroom(db: Path, *, clock=None, size=2):
     }
     for i in range(size):
         accounts[f"student{i + 1}"] = Account(f"demo-student-{i + 1}", f"学习者 {i + 1:02d}")
-    create_admin(db, accounts["admin"])
+    bootstrap(db, accounts["admin"])
     with ExitStack() as resources:
         browsers = {}
         for role, account in accounts.items():
