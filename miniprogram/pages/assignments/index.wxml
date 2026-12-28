@@ -9,6 +9,7 @@
     <block wx:if="{{!course}}">
       <view class="title">选择教学班</view>
       <template is="class-list" data="{{list:classes}}"/>
+      <template is="pager" data="{{page:pages.classes}}"/>
       <button class="link" bindtap="courses">加入课程</button>
     </block>
     <block wx:elif="{{!task}}">
@@ -23,6 +24,7 @@
         <text class="tag {{item.status === 'CLOSED' ? 'warn' : ''}}">{{item.phase}}</text>
         <text class="chevron">›</text>
       </button>
+        <template is="pager" data="{{page:pages.tasks}}"/>
     </block>
     <block wx:else>
       <view class="title">{{task.title}}</view>
@@ -36,7 +38,7 @@
       <view wx:if="{{task.status === 'UPCOMING'}}" class="empty">请在开始后打开题卡。</view>
       <view wx:for="{{questions}}" wx:key="version" class="section">
         <view class="between">
-          <view class="subject">{{index + 1}}. {{item.point}}</view>
+          <view class="subject">{{item.number}}. {{item.point}}</view>
           <text class="tag">{{item.result || item.label}}</text>
         </view>
         <view class="prompt">{{item.stem}}</view>
@@ -49,6 +51,7 @@
           <button class="btn" disabled="{{!!busy}}" data-index="{{index}}" bindtap="ask">向导师提问</button>
         </view>
       </view>
+          <template is="pager" data="{{page:pages.questions}}"/>
     </block>
   </block>
 </view>

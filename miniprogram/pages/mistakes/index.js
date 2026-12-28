@@ -4,8 +4,9 @@ const editor = require('./editor')
 const photo = require('./photo')
 
 studyPage({
+  batch: { classes: 30, rows: 20, history: 10 },
   data: {
-    mode: '', classes: [], course: null, rows: [], details: null, points: [], history: [], expanded: false,
+    mode: '', classes: [], course: null, rows: [], details: null, groups: [], group: 0, history: [], expanded: false,
     attempts: [], filters: ['全部错因'].concat(editor.causes), choices: [], filterPoint: 0, filterCause: 0,
     form: null, restricted: false, index: -1, pointName: '', causes: editor.causes, causeIndex: 0,
     suggestion: null, original: '', source: '', conflict: false,
@@ -44,30 +45,43 @@ studyPage({
       const points = list.filter(p => p.active || (!!detail && p.id === input.pointId))
       const form = this.draft.form || editor.newDraft(input, pointId)
       this.draft.form = form
+      this.collections.catalog = { data: points }
       return {
-        mode: detail ? 'edit' : 'new', course, points, restricted: !!input.restricted,
+        mode: detail ? 'edit' : 'new', course, restricted: !!input.restricted,
+        ...editor.choiceWindow(points, form.pointId, null, '选择知识点'),
         conflict: !!detail && input.revision !== form.revision,
         source: questionId ? '导师问题' : attemptId ? '题卡作答' : '',
         ...editor.present(form, points),
       }
     }
-    const choices = [{ id: '', label: '全部知识点' }].concat(list)
-    const filterPoint = Math.max(0, choices.findIndex(p => p.id === pointId))
+    this.collections.catalog = { data: list }
+    const choices = editor.choiceWindow(list, pointId, this.filterGroup, '全部知识点')
     const filterCause = this.args.filterCause || 0
     const data = { scopeId: courseId }
-    if (filterPoint) data.pointId = choices[filterPoint].id
+    if (choices.filterPoint) data.pointId = pointId
     if (filterCause) data.cause = filterCause === 1 ? 'NONE' : editor.causes[filterCause - 1]
     const response = await api.request('/mistakes', { data })
     return {
-      course, choices, filterCause, filterPoint, mode: 'list',
+      course, ...choices, filterCause, mode: 'list',
       rows: response.items.filter(i => i.scopeId === courseId).map(editor.row),
     }
   },
   chooseClass(e) { go('mistakes', { courseId: e.currentTarget.dataset.id }) },
+  chooseGroup(e) {
+    const group = Number(e.detail.value)
+    if (this.data.mode === 'list') {
+      this.filterGroup = group
+      this.args.pointId = ''
+      this.cursors.rows = 1
+      return this.refresh()
+    }
+    this.setData(editor.choiceWindow(this.collections.catalog.data, this.data.form.pointId, group, '选择知识点'))
+  },
   filter(e) {
     const index = Number(e.detail.value)
     if (e.currentTarget.dataset.type === 'point') this.args.pointId = this.data.choices[index].id
     else this.args.filterCause = index
+    this.cursors.rows = 1
     this.refresh()
   },
   detail(e) { go('mistakes', { courseId: this.args.courseId, mistakeId: e.currentTarget.dataset.id }) },
@@ -91,10 +105,13 @@ studyPage({
   update(patch) {
     const form = Object.assign({}, this.draft.form, patch)
     this.draft.form = form
-    this.setData({ ...editor.present(form, this.data.points), error: '', suggestion: null })
+    const points = this.collections.catalog.data
+    const choices = Object.prototype.hasOwnProperty.call(patch, 'pointId')
+      ? editor.choiceWindow(points, form.pointId, null, '选择知识点') : {}
+    this.setData({ ...editor.present(form, points), ...choices, error: '', suggestion: null })
   },
   field(e) { this.update({ [e.currentTarget.dataset.field]: e.detail.value, ready: false }) },
-  point(e) { this.update({ pointId: this.data.points[Number(e.detail.value)].id }) },
+  point(e) { this.update({ pointId: this.data.choices[Number(e.detail.value)].id }) },
   cause(e) {
     const i = Number(e.detail.value)
     this.update({ cause: i ? editor.causes[i] : null })
@@ -102,7 +119,7 @@ studyPage({
   pick(e) {
     photo.pick(e.currentTarget.dataset.source, path => this.afterPicker(() => {
       this.act('处理图片', async live => {
-        this.update({ photo: path, ready: false, imageId: '', recognized: '', notice: '' })
+        this.update({ photo: path, ready: false, canUpload: false, imageId: '', recognized: '', notice: '' })
         try {
           const output = await photo.prepare(this, path)
           if (live()) this.update({ photo: output, canUpload: true })
@@ -148,10 +165,11 @@ studyPage({
   },
   suggest() {
     if (!this.data.form.ready) return
-    return this.act('正在分析', async () => {
+    return this.act('正在分析', async live => {
       const body = editor.suggestBody(this.args, this.data.form)
       const result = await api.send('/mistakes/suggest', body)
-      const point = this.data.points.find(p => p.id === result.pointId)
+      if (!live()) return
+      const point = this.collections.catalog.data.find(p => p.id === result.pointId)
       const cause = editor.causes.includes(result.cause) ? result.cause : ''
       if (!point && !cause) return { error: result.notice || '暂时没有建议，请手动选择。' }
       return { suggestion: { id: point ? point.id : '', name: point ? point.name : '', cause } }
@@ -168,8 +186,8 @@ studyPage({
   save() {
     if (this.data.conflict) return
     return this.act('正在保存', async live => {
-      const { form, points } = this.data
-      const body = editor.saveBody(this.args, form, points)
+      const { form } = this.data
+      const body = editor.saveBody(this.args, form, this.collections.catalog.data)
       const { courseId, mistakeId } = this.args
       if (form.photo && !form.imageId && !await modal('只保存文字？', '这张照片尚未上传。可返回确认上传，或只保存校对后的文字。', '保存文字')) return
       if (!live()) return

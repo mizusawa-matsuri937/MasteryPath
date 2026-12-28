@@ -8,6 +8,7 @@
     <view wx:if="{{joined}}" class="note">已加入 {{joined}}</view>
     <view class="section">
       <template is="class-list" data="{{list}}"/>
+      <template is="pager" data="{{page:pages.list}}"/>
     </view>
     <view class="section">
       <view class="section-title">加入课程</view>

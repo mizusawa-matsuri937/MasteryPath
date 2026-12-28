@@ -28,3 +28,10 @@
     <text class="mini-status">{{item.status}}  ›</text>
   </button>
 </template>
+<template name="pager">
+  <view class="between space" wx:if="{{page && page.total > 1}}">
+    <button class="btn compact" bindtap="turnPage" data-field="{{page.field}}" data-step="-1" disabled="{{page.current === 1}}">上一页</button>
+    <text class="muted">{{page.current}} / {{page.total}}</text>
+    <button class="btn compact" bindtap="turnPage" data-field="{{page.field}}" data-step="1" disabled="{{page.current === page.total}}">下一页</button>
+  </view>
+</template>

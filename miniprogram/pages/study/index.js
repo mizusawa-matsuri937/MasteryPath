@@ -2,6 +2,7 @@ const { api, problem, go, key, studyPage } = require('../../components/study-kit
 const { catalog, courses, scopeEntry, preview, recommend, points } = require('../../components/study-kit/learning')
 
 studyPage({
+  batch: { paths: 30, classes: 30, points: 40, attempts: 20 },
   data: {
     paths: [], classes: [], course: false, name: '', scope: '', selected: null,
     points: [], history: false, attempts: [], suggestion: '', kind: 0,
@@ -30,7 +31,7 @@ studyPage({
     const selected = pointId ? scopeEntry(rows, pointId) : null
     const recommended = recommend(rows)
     const view = {
-      scope: scopeId, course, history: history === '1', points: rows,
+      scope: scopeId, course, history: history === '1', points: selected ? [] : rows,
       selected, name: course ? meta.name : meta.topic, suggestion: recommended ? recommended.id : '',
     }
     if (selected && live()) {

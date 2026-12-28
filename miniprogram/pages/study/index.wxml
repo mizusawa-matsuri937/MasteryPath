@@ -16,6 +16,7 @@
           <view class="grow subject">{{item.title}}</view>
           <text class="mini-label">{{item.count}} 个知识点</text><text class="chevron">›</text>
         </button>
+          <template is="pager" data="{{page:pages.paths}}"/>
       </view>
       <view class="section">
         <view class="between">
@@ -23,6 +24,7 @@
           <button class="link" bindtap="courses">加入课程</button>
         </view>
         <template is="class-list" data="{{list:classes}}"/>
+        <template is="pager" data="{{page:pages.classes}}"/>
       </view>
     </block>
     <block wx:elif="{{!selected}}">
@@ -44,6 +46,7 @@
           </view>
           <text class="mini-label">{{item.active ? item.score : '仅历史'}}</text><text class="chevron">›</text>
         </button>
+          <template is="pager" data="{{page:pages.points}}"/>
       </view>
     </block>
     <block wx:else>
@@ -80,6 +83,7 @@
         </view>
         <view wx:if="{{!attempts.length}}" class="empty">这个知识点还没有可见的题卡。</view>
         <template is="attempts" data="{{items:attempts}}"/>
+        <template is="pager" data="{{page:pages.attempts}}"/>
       </view>
     </block>
   </block>

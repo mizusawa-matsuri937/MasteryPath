@@ -46,9 +46,21 @@ function row(item) {
   }
 }
 
+// The service allows 5,000 points. Only send one picker group to the view at a time.
+function choiceWindow(points, value, requested, emptyLabel) {
+  const size = 50
+  const groups = []
+  for (let n = 0; n < points.length; n += size) groups.push((n + 1) + '–' + Math.min(points.length, n + size))
+  const selected = points.findIndex(p => p.id === value)
+  const group = requested == null ? Math.floor(Math.max(0, selected) / size) : requested
+  const rows = points.slice(group * size, group * size + size).map(p => ({ id: p.id, label: p.label }))
+  const choices = [{ id: '', label: emptyLabel }].concat(rows)
+  return { groups, group, choices, filterPoint: Math.max(0, choices.findIndex(p => p.id === value)) }
+}
+
 function present(form, points) {
   const index = points.findIndex(p => p.id === form.pointId)
   return { form, index, pointName: index < 0 ? '选择知识点' : points[index].label, causeIndex: Math.max(0, causes.indexOf(form.cause)) }
 }
 
-module.exports = { causes, sources, newDraft, provenance, checked, suggestBody, saveBody, row, present }
+module.exports = { choiceWindow, causes, sources, newDraft, provenance, checked, suggestBody, saveBody, row, present }
