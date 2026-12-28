@@ -22,6 +22,8 @@ CREATE TABLE wechat_challenges (
     purpose TEXT NOT NULL CHECK(purpose IN ('NEW','LOGIN','BIND','GRANT')),
     owner_digest TEXT NOT NULL,
     scanner_digest TEXT,
+    pairing_hash TEXT,
+    pairing_errors INTEGER NOT NULL DEFAULT 0 CHECK(pairing_errors BETWEEN 0 AND 5),
     subject TEXT,
     account_id TEXT REFERENCES accounts(id),
     template_id TEXT,

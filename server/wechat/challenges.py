@@ -105,7 +105,7 @@ def create(
     # browsers have a different session digest and are unaffected.
     db.execute("DELETE FROM wechat_challenges WHERE expires_at<=?", (now,))
     db.execute(
-        """UPDATE wechat_challenges SET status='CANCELLED',subject=NULL
+        """UPDATE wechat_challenges SET status='CANCELLED',subject=NULL,pairing_hash=NULL
            WHERE owner_digest=? AND purpose=? AND status IN ('WAITING','APPROVED') AND purpose!='NEW'""",
         (session.digest, purpose),
     )

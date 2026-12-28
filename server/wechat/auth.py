@@ -1,11 +1,12 @@
 """Mini Program exchange, explicit first-use confirmation and two-device approval."""
 
+from secrets import compare_digest, randbelow
 from typing import Literal
 
 from fastapi import APIRouter, Request, Response
 from pydantic import Field
 
-from server.context import ApiError, Current, Session, denied, timestamp
+from server.context import ApiError, Current, Session, denied, session_hash, timestamp
 from server.identity import platform, require_account, sessions
 from server.inputs import Input
 
@@ -31,6 +32,10 @@ class Challenge(Input):
 
 class Approve(Challenge, ConfirmBinding):
     pass
+
+
+class Poll(Challenge):
+    pairingCode: str | None = Field(default=None, pattern=r"^[0-9]{6}$")
 
 
 class Purpose(Input):
@@ -151,6 +156,7 @@ def approve(data: Approve, session: Current, gateway: Gateway):
         now = session.services.clock()
         challenge, _ = _scan(db, session, gateway, data.challengeId, now)
         app = gateway.config.app_id
+        pairing = None
         if challenge["purpose"] == "LOGIN":
             account = auth.target(db, session, now)
             if auth.binding(db, app, account) != subject:
@@ -161,17 +167,46 @@ def approve(data: Approve, session: Current, gateway: Gateway):
             if scanner and scanner != account:
                 raise auth.conflict()
             auth.verify_link(db, app, account, subject)
+            pairing = f"{randbelow(1_000_000):06d}"
         db.execute(
-            """UPDATE wechat_challenges SET status='APPROVED',account_id=?,subject=?,scanner_digest=?
+            """UPDATE wechat_challenges SET status='APPROVED',account_id=?,subject=?,scanner_digest=?,pairing_hash=?
                WHERE digest=?""",
-            (account, subject, session.digest, challenge["digest"]),
+            (
+                account,
+                subject,
+                session.digest,
+                session_hash(data.challengeId + ":" + pairing) if pairing else None,
+                challenge["digest"],
+            ),
         )
-    return {"status": "APPROVED"}
+    result = {"status": "APPROVED"}
+    if pairing:
+        result["pairingCode"] = pairing
+    return result
+
+
+def _pairing(db, row, data):
+    # Seeing a QR is not enough to bind an account. Only the phone receives the
+    # six digits. The browser that requested the code must confirm them.
+    expected = session_hash(data.challengeId + ":" + data.pairingCode)
+    if row["pairing_hash"] and compare_digest(expected, row["pairing_hash"]):
+        return None
+    errors = row["pairing_errors"] + 1
+    if errors >= 5:
+        db.execute(
+            """UPDATE wechat_challenges SET pairing_errors=5,status='CANCELLED',subject=NULL,
+               pairing_hash=NULL WHERE digest=?""",
+            (row["digest"],),
+        )
+        return ApiError(409, "QR_CANCELLED", "配对码错误次数已达上限，请重新扫码。")
+    db.execute("UPDATE wechat_challenges SET pairing_errors=? WHERE digest=?", (errors, row["digest"]))
+    return ApiError(422, "PAIRING_MISMATCH", "配对码不正确，请在小程序查看后重试。")
 
 
 @router.post("/qr/poll")
-def poll(data: Challenge, session: Current, gateway: Gateway, request: Request, response: Response):
+def poll(data: Poll, session: Current, gateway: Gateway, request: Request, response: Response):
     token = None
+    mismatch = None
     with session.transaction(write=True) as (db, learner):
         now = session.services.clock()
         row = auth.read(db, gateway, data.challengeId, now, owner_session=session)
@@ -188,12 +223,21 @@ def poll(data: Challenge, session: Current, gateway: Gateway, request: Request, 
         else:
             if auth.target(db, session, now) != account:
                 raise denied()
-            auth.link(db, app, account, subject, now)
-            identity = sessions.identity(db, learner, session.digest, now)
-        db.execute(
-            "UPDATE wechat_challenges SET status='CONSUMED',subject=NULL WHERE digest=?",
-            (row["digest"],),
-        )
+            if not data.pairingCode:
+                return {"status": "CONFIRM_BINDING"}
+            mismatch = _pairing(db, row, data)
+            if mismatch is None:
+                auth.link(db, app, account, subject, now)
+                identity = sessions.identity(db, learner, session.digest, now)
+        if mismatch is None:
+            db.execute(
+                """UPDATE wechat_challenges SET status='CONSUMED',subject=NULL,pairing_hash=NULL
+                   WHERE digest=?""",
+                (row["digest"],),
+            )
+    # Commit the error count before returning the validation failure.
+    if mismatch is not None:
+        raise mismatch
     if token:
         sessions.cookie(request, response, token, sessions.LOGIN_SECONDS)
     return {"status": "APPROVED", "identity": identity}
@@ -204,6 +248,6 @@ def cancel(data: Challenge, session: Current, gateway: Gateway):
     with session.transaction(write=True) as (db, _):
         row = auth.read(db, gateway, data.challengeId, session.services.clock(), owner_session=session)
         db.execute(
-            "UPDATE wechat_challenges SET status='CANCELLED',subject=NULL WHERE digest=?",
+            "UPDATE wechat_challenges SET status='CANCELLED',subject=NULL,pairing_hash=NULL WHERE digest=?",
             (row["digest"],),
         )
