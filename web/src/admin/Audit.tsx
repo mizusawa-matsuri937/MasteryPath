@@ -55,7 +55,9 @@ function Entry({ item }: { item: AuditItem }) {
       <small><time dateTime={item.createdAt}>{timestamp.format(new Date(item.createdAt))}</time></small>
     </div>
     <div className="admin-subjects">
-      <span>操作人　<b>{item.actorName || item.actorId}</b></span>
+      <span>操作人　<b>{item.actorName || item.actorId}</b>
+        {item.actorName && <small className="admin-id">{item.actorId}</small>}
+      </span>
       <span>对象　<b>{item.target}</b></span>
     </div>
     {item.reason && <p>依据　{item.reason}</p>}
