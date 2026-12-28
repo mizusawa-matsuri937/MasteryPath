@@ -532,3 +532,47 @@ def test_open_source_cannot_unlock_different_pending_card_on_same_point(lab):
         assert not policy.authorize(*key, active=False)["restricted"]
     assert lab.call("one", f"/attempts/{original}")["feedback"]["correctAnswer"] == "FCFS"
     assert lab.call("one", f"/assignments/{open_task}")["cards"][0]["canExplain"]
+
+
+def test_m4_handoff_matches_saved_response_and_course_source(lab):
+    sample = json.loads(
+        (Path(__file__).resolve().parents[3] / "fixtures/m4/learning-origin.json").read_text()
+    )
+    lab.now = parse_instant(EXAMPLES["issuedAt"])
+    task = publish(lab)["id"]
+    card = enter(lab, task)["card"]
+    origin = {k: card[k] for k in sample["origin"]}
+    aliases = {"assignmentId": task, "cardVersion": lab.version, "attemptId": card["attemptId"]}
+    assert origin == sample["origin"] | aliases
+    for field in ("scopeId", "pointId", "assignmentId", "cardVersion"):
+        assert sample["origin"][field] == T[field]
+    assert sample["origin"]["attemptId"] == EXAMPLES["attempts"][0]["attemptId"]
+    assert (
+        sample["question"]["attemptId"] == sample["origin"]["attemptId"] == sample["submit"]["attemptId"]
+    )
+    assert sample["confirmation"]["questionId"] == sample["question"]["questionId"]
+    assert (
+        sample["confirmation"]["mistakeId"]
+        == sample["revision"]["mistakeId"]
+        == sample["similar"]["mistakeId"]
+    )
+    assert sample["similar"]["cardVersion"] != sample["origin"]["cardVersion"]
+    assert sample["similar"]["assignmentId"] == sample["origin"]["assignmentId"]
+    saved = answer(lab, card["attemptId"], sample["submit"]["answer"])
+    assert saved == sample["saved"] | {"attemptId": card["attemptId"]}
+    lab.now = EXTENDED_AT
+    lab.call("teacher", f"/assignments/{task}/extend", {"deadline": timestamp(END)})
+    for replay in sample["retries"]:
+        lab.now = parse_instant(replay["at"])
+        result = answer(lab, card["attemptId"], sample["submit"]["answer"])
+        assert ("correctAnswer" in result) == replay["canExplain"]
+        assert ("explanation" in result) == replay["canExplain"]
+        assert {k: result[k] for k in saved} == saved
+    first, last = sample["reportInputs"]
+    assert (
+        parse_instant(first["endExclusive"])
+        <= parse_instant(sample["revision"]["changedAt"])
+        < parse_instant(last["endExclusive"])
+    )
+    assert first["cause"] == sample["revision"]["before"]["cause"] == sample["confirmation"]["cause"]
+    assert last["cause"] == sample["revision"]["after"]["cause"]
