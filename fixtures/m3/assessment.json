@@ -13,6 +13,7 @@
     "pointId": "point-a",
     "pointName": "进程调度",
     "assignmentId": "assignment-restricted",
+    "cardVersion": "teacher-card-v1",
     "hintMode": true,
     "startsAt": "2026-12-30T18:00:00+08:00",
     "originalDeadline": "2026-12-30T20:00:00+08:00",
@@ -37,8 +38,8 @@
   },
   "issuedAt": "2026-12-30T19:00:00+08:00",
   "attempts": [
-    {"actor": "s1", "source": "ASSIGNMENT", "answer": "RR", "result": "incorrect", "mastery": 0, "dueAt": "2026-12-30T19:10:00+08:00"},
-    {"actor": "s2", "source": "ASSIGNMENT", "answer": "FCFS", "result": "correct", "mastery": 0.2, "dueAt": "2026-12-31T19:00:00+08:00"}
+    {"attemptId": "student-attempt-1", "actor": "s1", "source": "ASSIGNMENT", "answer": "RR", "result": "incorrect", "mastery": 0, "dueAt": "2026-12-30T19:10:00+08:00"},
+    {"attemptId": "student-attempt-2", "actor": "s2", "source": "ASSIGNMENT", "answer": "FCFS", "result": "correct", "mastery": 0.2, "dueAt": "2026-12-31T19:00:00+08:00"}
   ],
   "bindings": [
     {"source": "ASSIGNMENT", "assignmentId": "assignment-restricted"},
