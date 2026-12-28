@@ -321,3 +321,23 @@ it.each(['ACTIVE', 'RETIRED'] as const)('allows %s coach history to issue a sepa
     '/api/v1/attempts?scopeId=path-a&pointId=point-a',
   ])
 })
+
+it('keeps assignment drafts separate until submission and clears the map on access loss', async () => {
+  const user = userEvent.setup()
+  const drafts = new Map<string,string>()
+  const other = { ...single, attemptId: 'other' }
+  const view = render(<StudyCard card={short} drafts={drafts} {...callbacks} />)
+  await user.type(field('我的答案'), 'FCFS')
+  view.rerender(<StudyCard card={other} drafts={drafts} {...callbacks} />)
+  await user.click(screen.getByRole('radio', { name: /阻塞/ }))
+  view.rerender(<StudyCard card={short} drafts={drafts} {...callbacks} />)
+  expect(field('我的答案')).toHaveValue('FCFS')
+  fetchMock.mockResolvedValueOnce(response(saved))
+  await user.click(button('提交答案'))
+  expect(drafts.has(short.attemptId)).toBe(false)
+  view.rerender(<StudyCard card={other} drafts={drafts} {...callbacks} />)
+  expect(screen.getByRole('radio', { name: /阻塞/ })).toBeChecked()
+  fetchMock.mockResolvedValueOnce(response({ code:'ACCESS_DENIED' },403))
+  await user.click(button('提交答案'))
+  expect(drafts.size).toBe(0)
+})

@@ -1,4 +1,4 @@
-import { ApiError, apiUrl } from '../api'
+import { accessError, ApiError, transport } from '../api'
 import type { Chunk } from '../model'
 import type { Card, Feedback } from './types'
 
@@ -22,7 +22,7 @@ type Failed = { code: string; message: string; questionId?: string; status: 'INC
 export type Turn = Start & {
   scopeId: string; question: string; createdAt?: string; text: string; answerId?: string
   status: 'COMPLETE' | 'DEGRADED' | 'INCOMPLETE' | 'STREAMING'
-  citations: Citation[]; card?: Card; feedback?: Feedback | null; notice?: string; assignmentId?: string
+  citations: Citation[]; card?: Card; feedback?: Feedback | null; notice?: string; assignmentId?: string; attemptId?: string
 }
 type Message =
   | { event: 'start'; data: Start }
@@ -79,20 +79,19 @@ export function pendingTurn(ask: Ask): Turn {
 }
 
 export async function askTutor(ask: Ask, signal: AbortSignal, publish: (turn: Turn) => void) {
-  const response = await fetch(apiUrl('/tutor/ask'), {
+  return transport('/tutor/ask', {
     method: 'POST', cache: 'no-store', credentials: 'same-origin', signal,
     headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
     body: JSON.stringify(ask),
-  })
-  if (!response.ok) {
-    const error = await response.json().catch(() => null)
-    throw new ApiError(response.status, error?.code || 'REQUEST_FAILED', error?.message || '导师暂时不可用，请稍后重试。')
-  }
+  }, response => readStream(response, ask, signal, publish))
+}
+
+async function readStream(response: Response, ask: Ask, signal: AbortSignal, publish: (turn: Turn) => void) {
   if (!response.body) throw interrupted()
   let turn = pendingTurn(ask)
   for await (const { event, data } of events(response.body)) {
     if (signal.aborted) throw interrupted()
-    if (event === 'error') throw new ApiError(502, data.code, data.message)
+    if (event === 'error') throw accessError(502, data.code, data.message, '/tutor/ask')
     if (event === 'start') {
       if (data.pointId !== ask.pointId || turn.questionId || !data.questionId) throw interrupted()
       turn = { ...turn, ...data }

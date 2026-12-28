@@ -12,6 +12,7 @@ async function useFixture(page: Page, paths: object[] = []) {
     switch (endpoint) {
       case '/reviews': return reply(route, f.empty)
       case '/session': return route.fulfill({ json: { learnerId: 'a' } })
+      case '/auth/me': return route.fulfill({ json: { learnerId: 'a', account: null, qualification: 'NONE', application: null, canClaim: false } })
       case '/paths': return route.fulfill({ json: { items: paths } })
       case '/libraries': return reply(route, f.libraries)
       case '/libraries/lib-a/documents': return reply(route, f.documents)

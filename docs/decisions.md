@@ -63,6 +63,10 @@ part3 及教练专项开发 Agent 对照 V3.3 图 3-2、3-13 至 3-15，用控�
 
 [#7](https://github.com/mizusawa-matsuri937/MasteryPath/issues/7)　搭建教师、学生与管理员的 Web 工作区 · [交付条件](tasks.md#dev-007)
 
+在同一 Web 外壳中保留访客入口和显式认领操作。跨标签只广播切换事件，不存凭据。业务请求附当前学习者标识作一致性校验。按班级与身份切换内容，撤权时关闭原文和旧题。作业草稿在本页按作答标识暂存，受限答案仍由服务端逐次过滤，扫码图片在本机处理。
+
+part1 与管理员、课堂专项 Agent 并行实现，part2、独立需求与体验审查 Agent 核查。按复核结果修正学生人数、手机首屏发送键、切题丢失草稿和窄屏进度。详见[验证记录](../evidence/M3/DEV-007/verification.md)、[使用与复现](../web/README.md)及[M4 跨端样例](../fixtures/m4/web.json)。
+
 ### DEV-008
 
 [#8](https://github.com/mizusawa-matsuri937/MasteryPath/issues/8)　实现账号、课程成员、配置与审计服务 · [交付条件](tasks.md#dev-008)

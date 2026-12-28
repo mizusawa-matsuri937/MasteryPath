@@ -3,6 +3,7 @@ import { ArrowRight, CalendarClock, CheckCircle2, Clock3, RefreshCw } from 'luci
 import { key, send } from '../api'
 import { useAction } from '../components/hooks'
 import { Loading, Modal, Problem } from '../components/ui'
+import { courseHref } from '../courses/model'
 import { pathHref } from '../model'
 import { useWorkspace } from '../workspace'
 import { StudyCard } from './Card'
@@ -45,7 +46,7 @@ export function ReviewPage() {
               <span className="symbol"><CalendarClock /></span>
               <div className="review-name">
                 <h3>{item.pointName}{item.overdue && <span className="tag orange">已逾期</span>}</h3>
-                {item.scopeKind === 'PATH' ? <a href={pathHref(item.scopeId)} className="link">{item.scopeName}</a> : <small>{item.scopeName}</small>}
+                {item.scopeKind === 'PATH' ? <a href={pathHref(item.scopeId)} className="link">{item.scopeName}</a> : <a href={courseHref(item.scopeId)} className="link">{item.scopeName}</a>}
               </div>
               <div className="review-date"><Clock3 />{formatTime(item.dueAt)}
                 <small>掌握度 {percentage(item.mastery)}</small>
@@ -64,6 +65,8 @@ export function ReviewPage() {
       {target && <Reschedule item={target} onClose={() => setTarget(undefined)} />}
       {card && <Modal title={'到期复习 · ' + card.item.pointName} onClose={() => setCard(undefined)} size="medium">
         <div className="modal-body">
+          {card.card.source === 'REVIEW' && card.card.assignmentId &&
+            <p className="course-source">本次计入个人复习，已交作业保持不变。</p>}
           <StudyCard card={card.card} onAnswered={() => refreshStudy(card.item.scopeId)}
             onReport={flag.onReport} />
         </div>
