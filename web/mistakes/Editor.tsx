@@ -31,6 +31,10 @@ export function Editor(props: Props) {
     return <Problem message="来源与当前课程或题目不一致，请从原记录重新进入。" />
   }
   const topics = activeTopics(catalog.value)
+  // A historical record can retain its inactive point. Never offer that point for a new entry.
+  if (existing && !existing.canPractice && !topics.some(t => t.id === existing.pointId)) {
+    topics.push({ id: existing.pointId, title: existing.pointName + '（已停用，保留原分类）' })
+  }
   if (!topics.length) return <div className="mk-empty">
     <h2>当前课程暂无可选知识点</h2>
     <p>请联系任课教师完善课程目录后再录入。</p>
@@ -81,11 +85,12 @@ function Form({ course, topics, initial, source = {}, existing, close, saved }: 
     setWorking('suggest')
     const origin = existing?.questionId ? { questionId: existing.questionId } :
       existing?.attemptId ? { attemptId: existing.attemptId } : source
+    const pointId = existing && !existing.canPractice && point === existing.pointId ? undefined : point || undefined
     const timer = window.setTimeout(() => controller.abort(), 20_000)
     try {
       const suggestion = await request<Suggestion>('/mistakes/suggest', {
         method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ scopeId: course.id, stem, answer, ...origin, pointId: point || undefined }),
+        body: JSON.stringify({ scopeId: course.id, stem, answer, ...origin, pointId }),
       })
       if (controller.signal.aborted) return
       const match = topics.find(item => item.id === suggestion.pointId)
