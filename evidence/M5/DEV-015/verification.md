@@ -89,5 +89,5 @@ python3 tools/check.py
 
 - 新增质量治理与故障降级总览文档：[docs/ai-quality.md](../../../docs/ai-quality.md)
 - 新增 M5 综合质量治理与外部依赖降级集成测试：[tests/integration/test_m5_quality_degradation.py](../../../tests/integration/test_m5_quality_degradation.py)
-- 新增本验证记录草稿：[evidence/M5/DEV-015/verification.md](verification.md)
+- 新增本验证记录：[evidence/M5/DEV-015/verification.md](verification.md)
 - 更新决策摘要 `### DEV-015` 小节：[docs/decisions.md](../../../docs/decisions.md)
