@@ -1,7 +1,7 @@
 """每个受保护操作在自己的读写快照中校验。账号角色与学习者身份不互相推导。"""
 
 import json
-from sqlite3 import Connection, Row
+from sqlite3 import Connection, IntegrityError, Row
 
 from server.context import ApiError, denied, identifier
 
@@ -45,15 +45,21 @@ def audit(
     def details(value):
         return json.dumps(value, ensure_ascii=False, allow_nan=False) if value is not None else None
 
-    db.execute(
+    inserted = db.execute(
         """INSERT INTO audit_events(id,actor_id,action,target,created_at,reason,before_json,after_json)
            VALUES(?,?,?,?,?,?,?,?)""",
         (identifier(), actor["id"], action, target, now, reason, details(before), details(after)),
     )
 
+    if inserted.rowcount != 1:
+        raise IntegrityError("未能记录审计事件。")
+
 
 def notify(db: Connection, account_id: str, title: str, message: str, now: int) -> None:
-    db.execute(
+    inserted = db.execute(
         "INSERT INTO notifications(id,account_id,title,message,created_at) VALUES(?,?,?,?,?)",
         (identifier(), account_id, title, message, now),
     )
+
+    if inserted.rowcount != 1:
+        raise IntegrityError("未能写入通知。")

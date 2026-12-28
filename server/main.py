@@ -27,7 +27,7 @@ from .context import (
 from .courses.routes import router as course_router
 from .db import ROOT, Database
 from .http import ApiBoundary, install_error_handlers
-from .identity import auth, sessions
+from .identity import auth, governance, sessions
 from .migrate import MIGRATION_DIRS, migrate
 from .review.routes import router as review_router
 from .review.schedule import deactivate
@@ -46,6 +46,7 @@ def create_app(
 ) -> FastAPI:
     routers = [
         auth.router,
+        governance.router,
         settings.router,
         course_router,
         workspace.router,
