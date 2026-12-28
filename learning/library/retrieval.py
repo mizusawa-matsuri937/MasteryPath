@@ -48,7 +48,7 @@ _DENSE_SMALL = f"""
 """
 _DENSE_LARGE = f"""
     SELECT {_FIELDS},c.vector,c.encoder FROM chunk_bands b
-    JOIN chunks c ON b.chunk_id=c.id {_JOINS}
+    CROSS JOIN chunks c ON b.chunk_id=c.id {_JOINS}
     WHERE b.bucket IN (SELECT value FROM json_each(:bands)) AND {_SCOPE}
       AND c.encoder=:encoder GROUP BY c.id ORDER BY count(*) DESC LIMIT 256
 """
@@ -185,7 +185,7 @@ def search(
             if monotonic() > deadline:
                 raise TimeoutError
             method = "VECTOR"
-        except (TimeoutError, OSError, ProviderError, sqlite3.Error, ValueError, TypeError, IndexError):
+        except (OSError, ProviderError, RuntimeError, sqlite3.Error, ValueError, TypeError, IndexError):
             rows = _keyword(db, params)
             method = "KEYWORD"
         hits = []

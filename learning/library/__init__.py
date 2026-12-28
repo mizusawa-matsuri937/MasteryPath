@@ -2,7 +2,7 @@
 
 from sqlite3 import Connection
 
-from contracts.materials import Original, Parsed
+from contracts.materials import Chunk, Original, Parsed
 from learning.providers.embedding import Encoder, create_encoder
 from learning.providers.ocr import Ocr
 
@@ -19,6 +19,31 @@ class Engine:
 
     def prepare(self, original: Original) -> Parsed:
         return extraction.prepare(original, self.encoder, self.ocr)
+
+    def pending_chunks(self, db: Connection, version_id: str) -> list[Chunk]:
+        """调用者先核验写权限，在将待建版本转回处理状态之前读取。"""
+        rows = db.execute(
+            """SELECT c.id,c.text,c.page,c.paragraph,c.end_paragraph,c.remote_safe
+               FROM chunks c JOIN document_versions v ON c.version_id=v.id
+               JOIN documents d ON d.id=v.document_id AND d.latest_candidate_id=v.id
+               WHERE v.id=? AND v.status='PENDING_INDEX' AND c.live=0 ORDER BY c.ordinal""",
+            (version_id,),
+        )
+        return [
+            Chunk(
+                row["id"],
+                row["text"],
+                row["page"],
+                row["paragraph"],
+                row["end_paragraph"],
+                remote_safe=bool(row["remote_safe"]),
+            )
+            for row in rows
+        ]
+
+    def rebuild(self, chunks: list[Chunk]) -> Parsed:
+        """仅在候选索引待建时使用保存的正文和全篇隐私检查结果，不重发 OCR。"""
+        return extraction.rebuild(chunks, self.encoder)
 
     def store(self, db: Connection, original: Original, parsed: Parsed) -> None:
         index.store(db, original, parsed)

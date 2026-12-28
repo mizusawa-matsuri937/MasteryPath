@@ -177,6 +177,12 @@ def prepare(original: Original, encoder: Encoder, ocr: Ocr | None) -> Parsed:
         status = "NEEDS_OCR" if exc.code == "OCR_REQUIRED" else "FAILED"
         return Parsed(status, code=exc.code, message=exc.message)
 
+    return rebuild(chunks, encoder)
+
+
+def rebuild(chunks: list[Chunk], encoder: Encoder) -> Parsed:
+    if not chunks:
+        return Parsed("FAILED", code="EMPTY_DOCUMENT", message="未找到可用正文，请重新上传。")
     try:
         if (
             isinstance(encoder, ModelEncoder)
@@ -189,7 +195,7 @@ def prepare(original: Original, encoder: Encoder, ocr: Ocr | None) -> Parsed:
             replace(chunk, vector=vector.astype("<f4", copy=False).tobytes(), encoder=encoder.name)
             for chunk, vector in zip(chunks, vectors, strict=True)
         ]
-    except (ProviderError, TimeoutError, OSError, ValueError) as exc:
+    except (ProviderError, OSError, RuntimeError, ValueError) as exc:
         code = getattr(exc, "code", "INDEX_UNAVAILABLE")
         message = "向量服务暂不可用，正文已保留，请稍后重试。"
         if code == "UNSAFE_INPUT":
