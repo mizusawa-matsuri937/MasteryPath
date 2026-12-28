@@ -214,7 +214,7 @@ def instructions(folder: Path, accounts: dict[str, Account]):
         handle.write("\n".join(text) + "\n")
 
 
-def prepare(folder: Path, present: datetime) -> Path:
+def generate(folder: Path, present: datetime) -> tuple[Path, dict[str, Account]]:
     folder.mkdir(parents=False, exist_ok=False, mode=0o700)
     db = folder / FILE
     clock = Timeline(present - timedelta(days=2))
@@ -231,7 +231,12 @@ def prepare(folder: Path, present: datetime) -> Path:
             "PRAGMA integrity_check"
         ).fetchone() != ("ok",):
             raise RuntimeError("演练数据校验失败。")
-    instructions(folder, group.accounts)
+    return db, group.accounts
+
+
+def prepare(folder: Path, present: datetime) -> Path:
+    db, accounts = generate(folder, present)
+    instructions(folder, accounts)
     return db
 
 

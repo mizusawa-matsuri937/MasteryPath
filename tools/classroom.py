@@ -240,8 +240,8 @@ class ClassGroup:
 def classroom(db: Path, *, clock=None, size=2, bootstrap=create_admin):
     accounts = {
         "admin": Account("demo-admin", "教学管理员"),
-        "teacher": Account("demo-teacher", "任课教师"),
-        "assistant": Account("demo-assistant", "课程助教"),
+        "teacher": Account("demo-teacher", "林老师"),
+        "assistant": Account("demo-assistant", "陈助教"),
     }
     for i in range(size):
         accounts[f"student{i + 1}"] = Account(f"demo-student-{i + 1}", f"学习者 {i + 1:02d}")
