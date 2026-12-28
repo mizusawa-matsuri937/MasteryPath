@@ -3,10 +3,12 @@
 import json
 import sqlite3
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from learning.coach import state
+from learning.tutor import shared
 
 ROOT = Path(__file__).resolve().parents[2]
 SAMPLE = json.loads((ROOT / "fixtures/m2/learning.json").read_text())["coach"]
@@ -37,7 +39,16 @@ def db(monkeypatch):
         event = db.execute("SELECT event FROM test_events WHERE attempt=?", (attempt_id,)).fetchone()
         return json.loads(event[0]) if event else None
 
-    monkeypatch.setattr(state, "_saved", read_event)
+    def confirm_event(db, attempt_id, now):
+        # 独测读写合成事件。test_coach_flow 在装配树上验证正式签发、提交和回执。
+        assert read_event(db, attempt_id) is not None
+        db.execute(
+            "UPDATE coach_outbox SET delivered_at=? WHERE attempt_id=? AND delivered_at IS NULL",
+            (now, attempt_id),
+        )
+
+    port = SimpleNamespace(saved_event=read_event, acknowledge=confirm_event)
+    monkeypatch.setattr(shared, "assessment", lambda: port)
     yield connection
     connection.close()
 
@@ -202,6 +213,11 @@ def test_report_after_grading_preserves_authoritative_observation(db):
     event(db, run, "ok", "correct", 0.8)
     state.invalidate_card(db, "card-1-v1", 1798628400001)
     assert state.read(db, "a", run["id"])["reason"] == "MASTERED"
+    assert (
+        db.execute("SELECT delivered_at FROM coach_outbox WHERE attempt_id='ok'").fetchone()[0]
+        == 1798628400001
+    )
+    assert state.steps(db, run)[0]["observed_at"] == 1798628400000
 
 
 def test_wrong_owner_or_reissued_card_cannot_be_a_quiz(db):
