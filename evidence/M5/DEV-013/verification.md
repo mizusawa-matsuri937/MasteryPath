@@ -53,7 +53,7 @@
 | **T-AUTH** | 禁用超 15 分钟仍拦截登录/旧会话、非管理员改参数被拒、微信同受限 | [DEV-008](../../M3/DEV-008/verification.md)、[DEV-010](../../M4/DEV-010/verification.md)、`tests/server/wechat/` | 已实测（Web 实服与微信离线/开发者工具换证） |
 | **T-CLASS** | 旧邀请码失效、甲班助教禁导乙班题库、错行整批撤销 | [DEV-008](../../M3/DEV-008/verification.md)、[DEV-009](../../M3/DEV-009/verification.md)、`tests/integration/test_courses.py` | 已实测，并在答辩剧本 W2/W3 预置现场对照 |
 | **T-HW** | 周三 19:50 延至周四 20:00、原截止后受限、新截止只读、全入口复测 | [DEV-009](../../M3/DEV-009/verification.md)、[M3 验收](../../M3/acceptance.md)、[M4 验收](../../M4/acceptance.md) | 已实测（含小程序延期作业受限反馈） |
-| **T-ERR** | OCR 失败手输、重访不覆盖更正稿、两轮冲突不展示、写失败整体回滚 | [DEV-012](../../M4/DEV-012/verification.md)、`tests/learning/mistakes/`、`tests/integration/test_m4_resilience.py` | 已实测（含 8 张表回滚断言）；实拍摄像头未验证 |
+| **T-ERR** | OCR 失败手输、重访不覆盖更正稿、两轮冲突不展示、写失败整体回滚 | [DEV-012](../../M4/DEV-012/verification.md)、`tests/learning/mistakes/`、`tests/integration/test_m4_resilience.py` | 已实测（含作答/进度/排期/错题轮次等关联写表回滚快照断言）；实拍摄像头未验证 |
 | **T-QA** | 计时（P1～P6）、授权、降级、备份恢复与干净解压复现分开核验 | `tools/package_delivery.py`、`evidence/M5/DEV-013` + DEV-014 + DEV-015 | P1 正式计时（30×3）与打包安全校验均已通过；统一候选全量解压启动由 M5 集成复验 |
 
 ## 4. 既有阶段回归证据索引

@@ -17,9 +17,11 @@ def read(path):
 
 
 def check_links():
-    files = [ROOT / "README.md", ROOT / "AGENTS.md", ROOT / "evidence/README.md"]
-    files.extend((ROOT / "docs").glob("*.md"))
-    files.extend((ROOT / "contracts").glob("*.md"))
+    files = [ROOT / "README.md", ROOT / "AGENTS.md"]
+    files.extend(sorted((ROOT / "docs").glob("*.md")))
+    files.extend(sorted((ROOT / "contracts").glob("*.md")))
+    files.extend(sorted((ROOT / "deploy").glob("*.md")))
+    files.extend(sorted((ROOT / "evidence").rglob("*.md")))
     checked = 0
     for path in files:
         for href in re.findall(r"\]\(([^)]+)\)", read(path)):

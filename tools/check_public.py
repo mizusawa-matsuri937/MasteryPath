@@ -58,6 +58,12 @@ TEXT = {
     ".xml",
     ".command",
     ".example",
+    ".service",
+    ".timer",
+    ".conf",
+    ".ini",
+    ".cfg",
+    ".jsonl",
 }
 CHECKS = {
     "开发机绝对路径": re.compile(r"(?i)(?:/(?:Users|home)/[\w.-]+/|[a-z]:\\Users\\[\w .-]+\\)"),
@@ -69,7 +75,7 @@ CHECKS = {
         r"https?://[^\s/:@]+:[^\s/@]+@|(?i:authorization\W{1,8}bearer +[a-z0-9_.-]{24,})"
     ),
     "疑似凭据赋值": re.compile(
-        r"""(?im)^\s*(?:export\s+)?(?:MP_\w+(?:_KEY|_SECRET)|DEEPSEEK_API_KEY)\s*=\s*['"]?[A-Za-z0-9_.-]{16,}"""
+        r"""(?im)^\s*(?:export\s+|Environment\s*=\s*['"]?)?(?:MP_\w+_(?:KEY|SECRET|PASSWORD|TOKEN)|DEEPSEEK_API_KEY)\s*=\s*['"]?[A-Za-z0-9_.-]{16,}"""
     ),
     "真实小程序标识": re.compile(r"""["']appid["']\s*:\s*["']wx[0-9a-f]{16}["']""", re.IGNORECASE),
 }

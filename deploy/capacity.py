@@ -103,6 +103,9 @@ THREE_YEAR_SPEC = ScenarioSpec(
 CORE_TABLES: tuple[tuple[str, str], ...] = (
     ("learners", "accountsAndProgress"),
     ("accounts", "accountsAndProgress"),
+    ("sessions", "accountsAndProgress"),
+    ("account_sessions", "accountsAndProgress"),
+    ("teacher_applications", "reportsAndAudit"),
     ("courses", "accountsAndProgress"),
     ("course_members", "accountsAndProgress"),
     ("membership_history", "accountsAndProgress"),
@@ -278,7 +281,7 @@ def _row_payload_expr(db: sqlite3.Connection, table: str) -> str:
     cols = [row[1] for row in db.execute(f'PRAGMA table_info("{table}")').fetchall()]
     if not cols:
         return "0"
-    parts = [f'coalesce(length(CAST("{col}" AS BLOB)), 0)' for col in cols]
+    parts = [f'coalesce(length(CAST("{col.replace(chr(34), chr(34) * 2)}" AS BLOB)), 0)' for col in cols]
     return " + ".join(parts)
 
 

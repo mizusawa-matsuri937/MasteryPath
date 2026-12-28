@@ -69,6 +69,8 @@ def _git_toplevel(repo: Path) -> Path:
 
 
 def _ensure_outside_repo(target: Path, repo_root: Path, label: str) -> Path:
+    if target.is_symlink():
+        raise DeliveryError(f"{label}不能为符号链接。")
     resolved = target.resolve()
     if resolved == repo_root or repo_root in resolved.parents:
         raise DeliveryError(f"{label}不能位于代码仓库内部，请指定仓库外的受控目录。")
@@ -120,6 +122,7 @@ def create_archive(repo: Path, ref: str, output: Path, *, force: bool = False) -
         )
         if result.returncode != 0:
             raise DeliveryError(f"git archive 执行失败：{result.stderr.strip() or result.returncode}")
+        os.chmod(tmp_path, 0o644)
         os.replace(tmp_path, out_path)
     except BaseException:
         tmp_path.unlink(missing_ok=True)
@@ -165,13 +168,33 @@ def _target_inside(dest_resolved: Path, rel: PurePosixPath) -> Path:
     return target
 
 
+MAX_ARCHIVE_FILES = 10_000
+MAX_MEMBER_BYTES = 50 * 1024 * 1024
+MAX_TOTAL_BYTES = 500 * 1024 * 1024
+
+
+def _copy_bounded(source, out, *, max_member: int, remaining_total: int, name: str) -> int:
+    written = 0
+    while True:
+        chunk = source.read(65536)
+        if not chunk:
+            return written
+        written += len(chunk)
+        if written > max_member:
+            raise DeliveryError(f"归档单文件体积超出上限：{name}")
+        if written > remaining_total:
+            raise DeliveryError("归档解压总字节超出安全上限。")
+        out.write(chunk)
+
+
 def safe_extract(archive_path: Path, dest: Path) -> list[str]:
     """Extract a .tar.gz/.tgz or .zip archive into dest, rejecting traversal and special entries."""
     fmt = archive_format(archive_path)
     dest.mkdir(parents=True, exist_ok=True)
     dest_resolved = dest.resolve(strict=True)
     extracted: list[str] = []
-    seen_files: set[PurePosixPath] = set()
+    seen_files: set[str] = set()
+    total_bytes = 0
 
     if fmt == "tar.gz":
         with tarfile.open(archive_path, "r:gz") as tf:
@@ -187,15 +210,24 @@ def safe_extract(archive_path: Path, dest: Path) -> list[str]:
                 if member.isdir():
                     target.mkdir(parents=True, exist_ok=True)
                     continue
-                if rel in seen_files:
-                    raise DeliveryError(f"归档包含重复文件路径：{rel.as_posix()}")
-                seen_files.add(rel)
+                if len(seen_files) >= MAX_ARCHIVE_FILES:
+                    raise DeliveryError("归档文件数超出安全上限。")
+                key = rel.as_posix().lower()
+                if key in seen_files:
+                    raise DeliveryError(f"归档包含重复文件路径（含大小写冲突）：{rel.as_posix()}")
+                seen_files.add(key)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 source = tf.extractfile(member)
                 if source is None:
                     raise DeliveryError(f"无法读取归档文件内容：{member.name}")
                 with source, target.open("wb") as out:
-                    shutil.copyfileobj(source, out)
+                    total_bytes += _copy_bounded(
+                        source,
+                        out,
+                        max_member=MAX_MEMBER_BYTES,
+                        remaining_total=MAX_TOTAL_BYTES - total_bytes,
+                        name=rel.as_posix(),
+                    )
                 os.chmod(target, 0o755 if (member.mode & 0o111) else 0o644)
                 extracted.append(rel.as_posix())
     else:
@@ -215,12 +247,21 @@ def safe_extract(archive_path: Path, dest: Path) -> list[str]:
                 if is_dir:
                     target.mkdir(parents=True, exist_ok=True)
                     continue
-                if rel in seen_files:
-                    raise DeliveryError(f"归档包含重复文件路径：{rel.as_posix()}")
-                seen_files.add(rel)
+                if len(seen_files) >= MAX_ARCHIVE_FILES:
+                    raise DeliveryError("归档文件数超出安全上限。")
+                key = rel.as_posix().lower()
+                if key in seen_files:
+                    raise DeliveryError(f"归档包含重复文件路径（含大小写冲突）：{rel.as_posix()}")
+                seen_files.add(key)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with zf.open(info, "r") as source, target.open("wb") as out:
-                    shutil.copyfileobj(source, out)
+                    total_bytes += _copy_bounded(
+                        source,
+                        out,
+                        max_member=MAX_MEMBER_BYTES,
+                        remaining_total=MAX_TOTAL_BYTES - total_bytes,
+                        name=rel.as_posix(),
+                    )
                 if unix_mode:
                     os.chmod(target, 0o755 if (unix_mode & 0o111) else 0o644)
                 extracted.append(rel.as_posix())
@@ -328,15 +369,16 @@ def _read_archive_text(root: Path, rel: str) -> str:
 
 
 def _check_archive_links(root: Path) -> str:
-    files = [root / "README.md", root / "AGENTS.md", root / "evidence/README.md"]
+    files = [root / "README.md", root / "AGENTS.md"]
     for base in files:
         _require(base.is_file() and root in base.resolve().parents, (base.name, "基础文档缺失"))
-    docs_dir = root / "docs"
-    contracts_dir = root / "contracts"
-    if docs_dir.is_dir():
-        files.extend(sorted(docs_dir.glob("*.md")))
-    if contracts_dir.is_dir():
-        files.extend(sorted(contracts_dir.glob("*.md")))
+    for folder in ("docs", "contracts", "deploy"):
+        directory = root / folder
+        if directory.is_dir():
+            files.extend(sorted(directory.glob("*.md")))
+    evidence_dir = root / "evidence"
+    if evidence_dir.is_dir():
+        files.extend(sorted(evidence_dir.rglob("*.md")))
     checked = 0
     for path in files:
         content = path.read_text(encoding="utf-8")
@@ -501,6 +543,7 @@ def _write_report_atomic(report_path: Path, payload: str, *, force: bool) -> Non
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             handle.write(payload + "\n")
+        os.chmod(tmp_path, 0o644)
         os.replace(tmp_path, report_path)
     except BaseException:
         tmp_path.unlink(missing_ok=True)
@@ -553,7 +596,7 @@ def main(argv: list[str] | None = None) -> int:
         if report_path is not None:
             _write_report_atomic(report_path, payload, force=args.force)
     except DeliveryError as exc:
-        safe_msg = _sanitize_text(str(exc), ROOT)
+        safe_msg = str(exc).replace(str(ROOT), "<host-root>")
         print(json.dumps({"ok": False, "errors": [safe_msg]}, ensure_ascii=False, indent=2))
         return 1
     except OSError as exc:

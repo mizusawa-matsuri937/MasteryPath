@@ -76,7 +76,8 @@ def _append_ledger(ledger: Path, record: dict) -> None:
     if ledger.is_symlink() or ledger.parent.is_symlink():
         raise ProbeError("账本路径不能为符号链接。")
     ledger.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    fd = os.open(ledger, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+    flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(ledger, flags, 0o600)
     with os.fdopen(fd, "a", encoding="utf-8") as handle:
         fcntl.flock(handle, fcntl.LOCK_EX)
         handle.write(json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n")
@@ -199,14 +200,13 @@ def _ensure_authenticated(
     allow_register: bool,
     remaining_fn: Callable[[], float],
 ) -> None:
-    sess = _request(client, "GET", f"{API}/session", timeout=remaining_fn())
-    if sess.status_code != 200:
-        raise _StageError("login", sess.status_code, f"HTTP_{sess.status_code}")
-    me = _request(client, "GET", f"{API}/auth/me", timeout=remaining_fn())
-    if me.status_code == 200:
-        account = me.json().get("account")
-        if isinstance(account, dict) and account.get("username") == username:
-            return
+    cookies = getattr(client, "cookies", None)
+    if cookies:
+        me = _request(client, "GET", f"{API}/auth/me", timeout=remaining_fn())
+        if me.status_code == 200:
+            account = me.json().get("account")
+            if isinstance(account, dict) and account.get("username") == username:
+                return
     logged = _request(
         client,
         "POST",
@@ -231,16 +231,7 @@ def _ensure_authenticated(
         if reg.status_code == 201:
             return
         if reg.status_code == 409:
-            retry_login = _request(
-                client,
-                "POST",
-                f"{API}/auth/login",
-                timeout=remaining_fn(),
-                json_body={"username": username, "password": password},
-            )
-            if retry_login.status_code == 200:
-                return
-            raise _StageError("login", retry_login.status_code, f"HTTP_{retry_login.status_code}")
+            raise _StageError("login", 401, "HTTP_401")
         raise _StageError("login", reg.status_code, f"HTTP_{reg.status_code}")
     raise _StageError("login", logged.status_code, f"HTTP_{logged.status_code}")
 
@@ -641,12 +632,12 @@ def main() -> None:
     def add_connection_args(cmd: argparse.ArgumentParser) -> None:
         cmd.add_argument(
             "--base-url",
-            default=os.getenv("MP_PROBE_BASE_URL", "http://127.0.0.1:8000"),
+            default=os.getenv("MP_PROBE_BASE_URL") or "http://127.0.0.1:8000",
             help="目标服务基址，默认读取 MP_PROBE_BASE_URL 或 http://127.0.0.1:8000",
         )
         cmd.add_argument(
             "--username",
-            default=os.getenv("MP_PROBE_USERNAME", "mp_availability_probe"),
+            default=os.getenv("MP_PROBE_USERNAME") or "mp_availability_probe",
             help="隔离探测账号名，默认读取 MP_PROBE_USERNAME",
         )
         cmd.add_argument(
@@ -654,12 +645,12 @@ def main() -> None:
             action="store_true",
             help="从标准输入读取一行探测密码（否则读取环境变量 MP_PROBE_PASSWORD）",
         )
-        cmd.add_argument("--topic", default=os.getenv("MP_PROBE_TOPIC", DEFAULT_TOPIC))
-        cmd.add_argument("--point-name", default=os.getenv("MP_PROBE_POINT", DEFAULT_POINT_NAME))
+        cmd.add_argument("--topic", default=os.getenv("MP_PROBE_TOPIC") or DEFAULT_TOPIC)
+        cmd.add_argument("--point-name", default=os.getenv("MP_PROBE_POINT") or DEFAULT_POINT_NAME)
         cmd.add_argument(
             "--timeout",
             type=float,
-            default=float(os.getenv("MP_PROBE_TIMEOUT", str(DEFAULT_TIMEOUT_SECONDS))),
+            default=float(os.getenv("MP_PROBE_TIMEOUT") or str(DEFAULT_TIMEOUT_SECONDS)),
             help="单次探测总超时上限（秒），默认 5.0",
         )
         cmd.add_argument(
@@ -677,7 +668,7 @@ def main() -> None:
     probe_cmd.add_argument(
         "--ledger",
         type=Path,
-        default=Path(os.getenv("MP_PROBE_LEDGER", ".local/availability-probe.jsonl")),
+        default=Path(os.getenv("MP_PROBE_LEDGER") or ".local/availability-probe.jsonl"),
     )
     probe_cmd.add_argument("--auto-init", action="store_true", help="隔离账号或路径不存在时自动初始化")
 
@@ -686,7 +677,7 @@ def main() -> None:
     run_cmd.add_argument(
         "--ledger",
         type=Path,
-        default=Path(os.getenv("MP_PROBE_LEDGER", ".local/availability-probe.jsonl")),
+        default=Path(os.getenv("MP_PROBE_LEDGER") or ".local/availability-probe.jsonl"),
     )
     run_cmd.add_argument("--minutes", type=int, default=5, help="探测轮数，默认 5")
     run_cmd.add_argument(
@@ -701,7 +692,7 @@ def main() -> None:
     sum_cmd.add_argument(
         "--ledger",
         type=Path,
-        default=Path(os.getenv("MP_PROBE_LEDGER", ".local/availability-probe.jsonl")),
+        default=Path(os.getenv("MP_PROBE_LEDGER") or ".local/availability-probe.jsonl"),
     )
     sum_cmd.add_argument("--start", default=None, help="起始分钟槽，如 2026-12-28T10:00+08:00")
     sum_cmd.add_argument("--end", default=None, help="结束分钟槽，如 2026-12-28T10:59+08:00")

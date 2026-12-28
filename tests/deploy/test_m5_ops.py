@@ -276,6 +276,24 @@ def test_availability_probe_isolated_and_non_interfering(tmp_path):
             == before_attempts
         )
 
+    # 模拟 systemd oneshot 每次无 Cookie 独立进程执行探针，不得累积孤儿 learners 行。
+    with sqlite3.connect(db_path) as conn:
+        learners_before = conn.execute("SELECT COUNT(*) FROM learners").fetchone()[0]
+    with TestClient(app) as fresh_probe:
+        rec2, _ = run_probe(
+            fresh_probe,
+            username="mp_probe_isolated",
+            password=probe_password,
+            target=target,
+            timeout_seconds=5.0,
+            ledger=ledger,
+            now_fn=lambda: fixed_now + timedelta(minutes=1),
+        )
+        assert rec2["status"] == "OK"
+    with sqlite3.connect(db_path) as conn:
+        learners_after = conn.execute("SELECT COUNT(*) FROM learners").fetchone()[0]
+    assert learners_after == learners_before
+
     assert ledger.stat().st_mode & 0o077 == 0
     raw_ledger = ledger.read_text(encoding="utf-8")
     assert probe_password not in raw_ledger
@@ -300,7 +318,7 @@ def test_availability_timeout_missed_minutes_and_annual_guard(tmp_path):
         )
 
         # 1) 模拟耗时超过 5 秒预算 -> 即使请求全部 200 仍必须判为 TIMEOUT。
-        ticks = iter([100.0, 100.1, 100.2, 100.3, 100.4, 100.5, 105.6, 105.7, 105.8, 105.9])
+        ticks = iter([100.0, 100.1, 100.2, 100.3, 100.4, 105.6, 105.7, 105.8, 105.9])
 
         def slow_monotonic() -> float:
             return next(ticks, 106.0)
