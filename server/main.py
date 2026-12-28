@@ -11,7 +11,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from contracts.materials import LibraryEngine
 
-from . import libraries, workspace
+from . import documents, libraries, workspace
 from .context import (
     COOKIE_NAME,
     COOKIE_SECONDS,
@@ -96,7 +96,7 @@ def create_app(
         )
         return {"learnerId": learner_id}
 
-    for router in (workspace.router, libraries.router):
+    for router in (workspace.router, libraries.router, documents.router):
         app.include_router(router, prefix="/api/v1")
 
     dist = Path(web_dist) if web_dist is not None else ROOT / "web/dist"

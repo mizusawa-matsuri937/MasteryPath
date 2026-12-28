@@ -206,3 +206,15 @@ def test_deactivation_hook_shares_transaction_and_rolls_back(factory):
         assert c.put(path, json=update(final)).status_code == 200
         with c.app.state.services.database.transaction() as db:
             assert db.execute("SELECT count(*) FROM cancelled").fetchone()[0] == 1
+
+
+@pytest.mark.parametrize("blank", ["\u200b", "\u2067\u2069", "\ufeff \u200e\u3000"])
+def test_invisible_names_are_not_topics_or_labels(client, blank):
+    invalid = client.post(API + "/paths", json={"topic": blank})
+    assert invalid.status_code == 422 and invalid.json()["code"] == "EMPTY_TOPIC"
+    assert client.post(API + "/libraries", json={"name": blank}).status_code == 422
+    valid = client.post(API + "/paths", json={"topic": "章\u200b节"})
+    assert valid.status_code == 201 and valid.json()["topic"] == "章\u200b节"
+    draft = valid.json()
+    body = update(draft) | {"modules": [{"title": blank}]}
+    assert client.put(API + "/paths/" + draft["id"], json=body).status_code == 422
