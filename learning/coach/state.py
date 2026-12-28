@@ -154,7 +154,7 @@ def observe(db: Connection, event: dict) -> bool:
     return True
 
 
-def reconcile(db: Connection, run: Row) -> Row:
+def reconcile(db: Connection, run: Row, now: int | None = None) -> Row:
     """服务重启、丢失回调或会话写入暂时失败时，在原等待步骤上补同步。"""
     if run["status"] == "WAITING_ANSWER":
         pending = db.execute(
@@ -163,6 +163,10 @@ def reconcile(db: Connection, run: Row) -> Row:
         ).fetchone()
         event = _saved(db, pending["attempt_id"])
         if event and observe(db, event):
+            if now is not None:
+                from learning.tutor.shared import assessment
+
+                assessment().acknowledge(db, pending["attempt_id"], now)
             return read(db, run["learner_id"], run["id"])
     return run
 
@@ -174,7 +178,7 @@ def deactivate(db: Connection, scope_id: str, point_id: str, now: int) -> None:
         (scope_id, point_id),
     ).fetchall()
     for run in active:
-        finish(db, reconcile(db, run), "FAILED", "POINT_INACTIVE", now)
+        finish(db, reconcile(db, run, now), "FAILED", "POINT_INACTIVE", now)
 
 
 def invalidate_card(db: Connection, card_version: str, now: int) -> None:
@@ -184,6 +188,6 @@ def invalidate_card(db: Connection, card_version: str, now: int) -> None:
         (card_version,),
     ).fetchall()
     for run in waiting:
-        updated = reconcile(db, run)
+        updated = reconcile(db, run, now)
         if updated["status"] == "WAITING_ANSWER":
             finish(db, updated, "FAILED", "INVALID_CARD", now)
