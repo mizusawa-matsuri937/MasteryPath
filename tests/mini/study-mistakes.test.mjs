@@ -160,3 +160,22 @@ test('similar cards use the same attempts after navigating back; notices preserv
   assert.equal(page.data.items[0].status, '回答正确')
   assert.equal(requests.filter(r => r.method === 'POST').length, 1)
 })
+
+for (const leave of ['hide', 'change']) {
+  test('a pending file check cannot bind the old photo to another session: ' + leave, async () => {
+    let finish
+    const { page, requests, user } = native('mistakes', {
+      query: { courseId: scopeId, mode: 'new' },
+      platform: { getFileSystemManager: () => ({ getFileInfo: ({ success }) => { finish = success } }) },
+      handle: (method, path) => catalog(path, () => { throw new Error('unexpected upload') }),
+    })
+    await page.onShow()
+    page.update({ photo: 'private.jpg', canUpload: true })
+    const pending = page.ocr()
+    if (leave === 'hide') page.onHide()
+    else user('s2')
+    finish({ size: 1600 })
+    await pending
+    assert.equal(requests.some(r => r.method === 'UPLOAD'), false)
+  })
+}

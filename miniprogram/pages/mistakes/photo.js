@@ -49,8 +49,9 @@ async function canvasJPEG(page, original, info) {
 async function prepare(page, path) {
   const info = await call(wx, 'getImageInfo', { src: path })
   const format = String(info.type || '').toLowerCase()
-  if (['jpg', 'jpeg', 'png'].includes(format) && await fits(path)) return path
-  if (['jpg', 'jpeg'].includes(format) && wx.compressImage) {
+  const downscale = info.width * info.height > 16000000
+  if (!downscale && ['jpg', 'jpeg', 'png'].includes(format) && await fits(path)) return path
+  if (!downscale && ['jpg', 'jpeg'].includes(format) && wx.compressImage) {
     for (const quality of [76, 48]) {
       try {
         const result = await call(wx, 'compressImage', { src: path, quality })
@@ -69,8 +70,11 @@ function pick(source, success, failure) {
   else wx.chooseImage({ ...params, success: r => success(r.tempFilePaths[0]) })
 }
 
-async function recognize(scopeId, path, late) {
+async function recognize(scopeId, path, live, late) {
   if (!await fits(path)) throw problem('上传前检查未通过，请重选 2 MB 以内的图片。')
+  // Session can change while the local file system is reading metadata.
+  // Check immediately before the upload helper binds the current cookie.
+  if (!live()) throw problem('页面已切换，照片未上传。')
   let expired = false
   let timer
   const response = api.upload('/mistakes/ocr', path, { scopeId }).then(value => {
