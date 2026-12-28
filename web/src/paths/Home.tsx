@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { ArrowRight, BookOpen, Check, ChevronRight, LibraryBig, Map, Plus, Search } from 'lucide-react'
+import { ArrowRight, BookOpen, CalendarClock, Check, ChevronRight, LibraryBig, Map, Plus, Search } from 'lucide-react'
 import { send } from '../api'
 import { useAction, useLeaveGuard } from '../components/hooks'
 import { Modal, Problem } from '../components/ui'
@@ -7,11 +7,14 @@ import { activePoints, formatDate, libraryHref, pathHref, type Path, type PathFi
 import { useWorkspace } from '../workspace'
 
 export function Home() {
-  const { paths, libraries, newPath, newLibrary } = useWorkspace()
+  const { paths, libraries, newPath, newLibrary, reviews } = useWorkspace()
   const [query, setQuery] = useState('')
   const matches = paths.filter(p => (p.topic + ' ' + p.goal).toLowerCase().includes(query.trim().toLowerCase()))
   return (
     <div className="content home">
+      {!!reviews.value?.items.length && <a href="#/reviews" className="review-banner">
+        <CalendarClock /><span>{reviews.value.items.length} 个知识点到期，可以开始复习</span><ArrowRight />
+      </a>}
       {!paths.length ? (
         <section className="first-path">
           <div className="intro">
@@ -36,7 +39,9 @@ export function Home() {
           </label>}
           <div className="path-table">
             {matches.map(p => {
-              const count = activePoints(p).length
+              const points = activePoints(p)
+              const count = points.length
+              const mastered = points.filter(point => point.mastered).length
               return (
                 <a className="path-item" key={p.id} href={pathHref(p.id)}>
                   <span className="symbol"><Map /></span>
@@ -45,7 +50,7 @@ export function Home() {
                     <p className="truncate">{p.goal || (p.createdAt ? formatDate(p.createdAt) + ' 创建' : '未设置目标')}</p>
                   </div>
                   <span className="path-numbers">{p.modules.length} 个模块 <i /> {count} 个知识点</span>
-                  <span className={'tag ' + (count ? 'green' : '')}>{count ? '可学习' : '草稿'}</span>
+                  <span className={'tag ' + (count ? 'green' : '')}>{count ? mastered + ' 已掌握' : '草稿'}</span>
                   <ChevronRight />
                 </a>
               )

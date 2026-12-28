@@ -1,0 +1,25 @@
+{
+  "version": "0.3",
+  "purpose": "仅用于 M3 课程显示和路由切换的合成输入。角色、可见字段和时限由服务端逐次判断。下列文案不用于授权。",
+  "memberships": [
+    {"subject": "one", "scopeId": "course-a", "qualification": "APPROVED", "role": "TEACHER", "entry": "教学管理", "edit": true, "publish": true, "report": true},
+    {"subject": "one", "scopeId": "course-b", "qualification": "APPROVED", "role": "STUDENT", "entry": "我的学习", "edit": false, "publish": false, "report": false},
+    {"subject": "two", "scopeId": "course-a", "qualification": "PENDING", "role": "STUDENT", "entry": "我的学习", "edit": false, "publish": false, "report": false},
+    {"subject": "three", "scopeId": "course-a", "qualification": "NONE", "role": "ASSISTANT", "entry": "目录与题库", "edit": true, "publish": false, "report": false},
+    {"subject": "three", "scopeId": "course-b", "qualification": "NONE", "role": "STUDENT", "entry": "我的学习", "edit": false, "publish": false, "report": false},
+    {"subject": "four", "scopeId": null, "qualification": "NONE", "role": "ADMIN", "entry": "账号与审核", "edit": false, "publish": false, "report": false}
+  ],
+  "assignment": {
+    "scopeId": "course-a", "pointId": "point-a", "assignmentId": "assignment-restricted",
+    "attemptId": "student-attempt-1", "cardVersion": "teacher-card-v1",
+    "originalDeadline": "2026-12-30T20:00:00+08:00", "extendedAt": "2026-12-30T19:50:00+08:00",
+    "extendedDeadline": "2026-12-31T20:00:00+08:00", "hintMode": true
+  },
+  "states": [
+    {"at": "2026-12-30T17:59:59+08:00", "mode": "READ_ONLY", "message": "作业尚未开始。"},
+    {"at": "2026-12-30T20:00:00+08:00", "mode": "HINT", "message": "已延期至 12 月 31 日 20:00，截止前仅提供思路提示。", "feedback": {"attemptId": "student-attempt-1", "answer": "A", "result": "incorrect", "direction": "请先辨别任务状态。"}},
+    {"at": "2026-12-31T20:00:00+08:00", "mode": "READ_ONLY", "message": "已截止，可查看历史作答与解析。", "feedback": {"attemptId": "student-attempt-1", "answer": "A", "result": "incorrect", "correctAnswer": "B", "explanation": "调度器在就绪队列中选择下一个运行者。"}}
+  ],
+  "denied": {"status": 403, "code": "ACCESS_DENIED", "message": "当前课程不可访问，请切换学习范围。", "clear": ["thread", "citation", "coach", "card", "feedback", "history", "report"]},
+  "private": {"scopeId": "path-a", "pointId": "private-point-a", "pointName": "进程调度", "assignmentId": null, "hintMode": false}
+}

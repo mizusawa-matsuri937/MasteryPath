@@ -87,7 +87,9 @@
 .point > svg { width: 15px; }
 .point-name { overflow-wrap: anywhere; flex: 1; color: var(--ink); font-size: 15px; font-weight: 480; }
 .point[aria-pressed="true"] .point-name { color: var(--green-dark); font-weight: 600; }
-.point:disabled .point-name { text-decoration: line-through; }
+.archived-point .point-name { color: var(--muted); text-decoration: line-through; }
+.archived-point .type-icon { color: var(--muted); }
+.archived-point .link { font-size: 12px; white-space: nowrap; }
 .type-icon { flex: none; display: grid; place-items: center; color: #9c610b; width: 26px; height: 26px; }
 .type-icon[data-kind='记忆'] { color: #3c668e; }
 .type-icon[data-kind='流程'] { color: #207461; }
@@ -191,4 +193,16 @@
 .map-switch button:hover { color: var(--green); }
 @media (min-width:1100px) {
   .map-layout.full-map { grid-template-columns: minmax(0, 1fr) minmax(288px, 31%); gap: 26px; }
+}
+.path-tools { gap: 9px; flex-wrap: wrap; justify-content: flex-end; flex-shrink: 0; }
+.path-tools .btn:last-child { color: var(--green); }
+.generation-failure { margin: -15px 0 26px; }
+.proposal-summary { background: #eff7f2; color: #335a4a; padding: 15px; margin-bottom: 16px; border-radius: 8px; }
+.proposal-summary p { margin-top: 6px; color: #894c13; }
+.proposal-summary summary { cursor: pointer; color: var(--green); margin-top: 6px; font-weight: 560; }
+.proposal-summary ul { max-height: 165px; overflow-y: auto; padding-left: 20px; }
+.proposal-summary li { overflow-wrap: anywhere; }
+@media(max-width:680px) {
+  .path-page .page-heading { flex-wrap: wrap; }
+  .path-tools { width: 100%; justify-content: flex-start; }
 }

@@ -10,6 +10,7 @@ async function useFixture(page: Page, paths: object[] = []) {
   await page.route('**/api/v1/**', async route => {
     const endpoint = new URL(route.request().url()).pathname.replace('/api/v1', '')
     switch (endpoint) {
+      case '/reviews': return reply(route, f.empty)
       case '/session': return route.fulfill({ json: { learnerId: 'a' } })
       case '/paths': return route.fulfill({ json: { items: paths } })
       case '/libraries': return reply(route, f.libraries)

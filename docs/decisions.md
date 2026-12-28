@@ -39,6 +39,10 @@ part3 开发 Agent 用合成讲义、真实本机 BGE、Qwen 和 Tesseract 检�
 
 [#4](https://github.com/mizusawa-matsuri937/MasteryPath/issues/4)　打通学习端的导师问答、教练练习与到期清单 · [交付条件](tasks.md#dev-004)
 
+Web 沿用同源会话，以范围、知识点和学习方式隔离界面。草稿确认才写入，停用后保留只读历史。导师按事件流增量展示，只将有对应来源的独立标记转为引用。模型输出按纯文本或受限 KaTeX 公式呈现，引用原文另行核验。题卡提交失败保留原答案和作答标识，重练由服务端签发，带父标识的教练重练不回写旧运行。
+
+part1 与题卡专项 Agent 实施。part2、体验和需求审查 Agent 独立验证，补齐停用历史、修订版重练、流中失权清空原文及快速输入焦点。详见[验证记录](../evidence/M2/DEV-004/verification.md)、[Web 操作与复现](../web/README.md)、[M3 显示样例](../fixtures/m3/web.json)。
+
 ### DEV-005
 
 [#5](https://github.com/mizusawa-matsuri937/MasteryPath/issues/5)　统一题卡判分、个人进度与复习历史 · [交付条件](tasks.md#dev-005)
