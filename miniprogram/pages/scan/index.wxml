@@ -1,0 +1,26 @@
+<view class="page">
+  <block wx:if="{{approved}}">
+    <view class="title">{{purpose === 'BIND' ? '已确认绑定' : '已确认网页登录'}}</view>
+    <view class="subtitle">请返回网页查看结果。如果页面已过期，请重新扫码。</view>
+    <button class="btn primary section" bindtap="back">完成</button>
+  </block>
+  <block wx:elif="{{purpose}}">
+    <view class="eyebrow">请核对操作</view>
+    <view class="title">{{purpose === 'BIND' ? '绑定当前微信' : '允许网页登录'}}</view>
+    <view class="subtitle">{{purpose === 'BIND' ? '确认后，可通过当前微信登录以下已有账号。' : '确认后，显示此二维码的浏览器将登录以下账号。'}}</view>
+    <view class="panel section">
+      <view class="section-title">{{name}}</view>
+      <view class="muted">有效至 {{expires}}（北京）</view>
+    </view>
+    <view class="subtitle">仅确认自己发起的请求。陌生人发送的二维码请直接取消。</view>
+    <button class="btn primary section" bindtap="confirm" loading="{{busy}}" disabled="{{busy}}">{{purpose === 'BIND' ? '确认绑定' : '确认网页登录'}}</button>
+    <button class="link" bindtap="cancel" disabled="{{busy}}">取消并清除本次请求</button>
+  </block>
+  <block wx:else>
+    <view class="title">扫描网页二维码</view>
+    <view class="subtitle">打开自己设备上的 MasteryPath 登录页或账号绑定页，扫描页面显示的二维码。</view>
+    <view wx:if="{{error}}" class="error" role="alert">{{error}}</view>
+    <button class="btn primary section" bindtap="scan" disabled="{{busy}}" loading="{{busy}}">{{error ? '重新扫码' : '打开相机扫码'}}</button>
+    <button class="link" bindtap="back" disabled="{{busy}}">返回</button>
+  </block>
+</view>
