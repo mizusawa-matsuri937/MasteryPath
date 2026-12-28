@@ -101,7 +101,16 @@ def reissue(
     db: Connection, learner_id: str, attempt_id: str, now: int, *, reviewing: bool = False
 ) -> dict:
     binding = owned_attempt(db, learner_id, attempt_id)
-    require_submission(access.visibility(db, binding, now))
+    view = access.visibility(db, binding, now)
+    if (
+        reviewing
+        and binding["assignment_id"] is not None
+        and not view.can_submit
+        and access.require_scope(db, learner_id, binding["scope_id"]) == "COURSE"
+    ):
+        access.course_policy().require_review(db, binding, now)
+    else:
+        require_submission(view)
     version = load_version(db, binding["card_version"], latest=True)
     if version["status"] != "ACTIVE" or (reviewing and version["kind"] == "OPEN"):
         raise unavailable()

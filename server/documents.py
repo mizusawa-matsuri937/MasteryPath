@@ -104,7 +104,7 @@ def retry_version(version_id: str, session: Current, data: RetryInput | None = N
 @router.get("/versions/{version_id}/original")
 def original(version_id: str, session: Current):
     with session.transaction() as (db, learner):
-        row = versions.require_source(db, learner, version_id)
+        row = retrieval.readable_source(db, learner, version_id, session.services.clock())
         body = versions.original_bytes(db, version_id)
         name = quote(row["name"], safe="")
         media_type = row["media_type"]
@@ -123,7 +123,7 @@ def original(version_id: str, session: Current):
 @router.get("/versions/{version_id}/chunks")
 def chunks(version_id: str, session: Current):
     with session.transaction() as (db, learner):
-        versions.require_source(db, learner, version_id)
+        retrieval.readable_source(db, learner, version_id, session.services.clock())
         rows = db.execute(
             "SELECT id,text,page,paragraph,end_paragraph FROM chunks WHERE version_id=? ORDER BY ordinal",
             (version_id,),
@@ -134,9 +134,22 @@ def chunks(version_id: str, session: Current):
 @router.get("/versions/{version_id}/chunks/{chunk_id}")
 def chunk(version_id: str, chunk_id: str, session: Current):
     with session.transaction() as (db, learner):
-        return retrieval.locate(db, learner, version_id, chunk_id)
+        return retrieval.locate(db, learner, version_id, chunk_id, session.services.clock())
 
 
 @router.post("/paths/{path}/search")
 def search(path: str, session: Current, data: SearchInput):
+    from .workspace import require_path
+
+    with session.transaction() as (db, learner):
+        require_path(db, learner, path)
     return retrieval.search(session, path, data.query)
+
+
+@router.post("/courses/{course}/search")
+def course_search(course: str, session: Current, data: SearchInput):
+    from .courses import require_course
+
+    with session.transaction() as (db, learner):
+        require_course(db, learner, course)
+    return retrieval.search(session, course, data.query, standalone=True)
