@@ -152,4 +152,4 @@ def course_search(course: str, session: Current, data: SearchInput):
 
     with session.transaction() as (db, learner):
         require_course(db, learner, course)
-    return retrieval.search(session, course, data.query)
+    return retrieval.search(session, course, data.query, standalone=True)

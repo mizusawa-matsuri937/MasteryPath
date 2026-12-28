@@ -192,3 +192,19 @@ def test_revoked_account_cookie_cannot_transfer_guest_via_login_or_logout(client
         claimed = call(retry, "/auth/claim", json={"confirm": True})
         assert claimed["learnerId"] == guest
     assert client.get(API + "/paths").json() == {"items": []}
+
+
+def test_two_guests_cannot_lose_pending_origin_on_competing_sign_in(client, study, factory):
+    data, first = register(client)
+    assert first["canClaim"]
+    with TestClient(factory()) as second:
+        guest = second.get(API + "/session").json()["learnerId"]
+        local = call(second, "/paths", 201, json={"topic": "另一份访客路径"})
+        cookie = second.cookies[COOKIE_NAME]
+        assert login(second, data, 409)["code"] == "CLAIM_PENDING"
+        assert second.cookies[COOKIE_NAME] == cookie
+        assert call(client, "/auth/claim", json={"confirm": True})["learnerId"] == study["learner_id"]
+        assert second.get(API + "/session").json()["learnerId"] == guest
+        assert second.get(API + "/paths").json()["items"][0]["id"] == local["id"]
+        assert login(second, data)["claimConflict"]
+        assert call(second, "/auth/logout")["learnerId"] == guest

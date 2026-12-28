@@ -81,11 +81,12 @@ def retrieval_failed() -> ApiError:
     return ApiError(503, "RETRIEVAL_UNAVAILABLE", "检索暂不可用。")
 
 
-def search(session: Session, scope: str, query: str) -> dict:
+def search(session: Session, scope: str, query: str, *, standalone: bool = False) -> dict:
     with session.transaction() as (db, learner):
         now = session.services.clock()
         if (
-            require_scope(db, learner, scope) == "COURSE"
+            standalone
+            and require_scope(db, learner, scope) == "COURSE"
             and require_course(db, learner, scope) == "STUDENT"
             and course_policy().protected_text(db, learner, scope, query, now)
         ):
