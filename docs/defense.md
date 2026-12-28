@@ -177,7 +177,7 @@ M1～M4 公开截图均留存在本仓库对应工作包目录下，均采用合
 
 - M1（6 张）：`evidence/M1/DEV-001/screens/`（`01-start.png`～`05-conflict.png` 及 `02-overview.png`）
 - M2（9 张）：`evidence/M2/DEV-004/screens/`（地图差异、导师引用、教练 12 步、19:00 错答与 19:10 到期、停用历史与纠错）
-- M3（12 张）：`evidence/M3/DEV-007/screens/`（管理员禁用锁定与参数、课程预览、导入报错、作业发布与延期只读、移动端受限问答与资料定位）
+- M3（11 张）：`evidence/M3/DEV-007/screens/`（管理员禁用锁定与参数、课程预览、导入报错、作业发布与延期只读、移动端受限问答与资料定位）
 - M4（1 张公开样例图）：`evidence/M4/DEV-011/personal-sample.png`
 
 ---

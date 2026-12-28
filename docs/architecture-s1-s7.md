@@ -68,9 +68,9 @@
 - `403`：无权访问、跨班/跨人越权、账号禁用或来源受限（`ACCESS_DENIED`、`ACCOUNT_DISABLED`、`ORIGIN_DENIED`、`ANSWER_RESTRICTED`）。
 - `409`：乐观锁修订冲突、同标识异答、步数冲突、过期候选、绑定冲突、跨标签换号（`REVISION_CONFLICT`、`ATTEMPT_CONFLICT`、`STEP_CONFLICT`、`STALE_CANDIDATE`、`BINDING_CONFLICT`、`SESSION_CHANGED`、`CONFIRM_CONFLICT`、`QR_CANCELLED`）。
 - `410`：资源已过期或原件/来源不可用（`SOURCE_UNAVAILABLE`、`QR_EXPIRED`）。
-- `413` / `422`：文件超限（资料 > 20 MiB、证明 > 5 MiB、错题图 > 2 MB）或输入语义不合法（空答案、非法日期、非支持类型、配对码不匹配）。
+- `413` / `422`：文件超限（资料 > 20 MiB、证明 > 5 MiB、错题图 > 2 MB）或输入语义不合法（空答案、非法日期、非支持类型、配对码不匹配，以及管理员在 `server/settings/routes.py` 切换未获准或未就绪对话型号返回的 `422 MODEL_UNAVAILABLE`）。
 - `429`：同一学习者 60 秒内主动问答与教练请求超过 10 次（不影响交卷）。
-- `503`：存储写入故障或外部模型/检索不可用（`STORAGE_UNAVAILABLE`、`STORE_FAILED`、`MODEL_UNAVAILABLE`、`RETRIEVAL_UNAVAILABLE`）。
+- `503`：存储写入故障或外部生成/检索服务不可用（`STORAGE_UNAVAILABLE`、`STORE_FAILED`、外部生成不可用时的 `503 MODEL_UNAVAILABLE`、`RETRIEVAL_UNAVAILABLE`；区别于系统设置校验拒绝的 `422 MODEL_UNAVAILABLE`）。
 
 ---
 
@@ -97,7 +97,7 @@
 | **教练单步推进与出题** | `learning/coach/routes.py: advance`、`issue_quiz` | 短事务 1：`learning_requests`、`coach_runs`（抢占 `ticket`）<br>短事务 2：`card_versions`、`attempts`、`coach_steps`、`coach_runs` | `issue_quiz` 用 `SAVEPOINT coach_quiz` 原子包裹题卡签发与步骤写入，出题失败仅回滚该保存点并把运行标为 `FAILED/INVALID_CARD` | 模型决策与资料检索在两次短事务之间执行，通过 30 秒 `ticket` 隔离迟到响应 |
 | **微信首次建档与双端配对** | `server/wechat/auth.py: confirm`、`poll` | `learners`、`accounts`、`wechat_bindings`、`account_sessions`、`audit_events`、`wechat_challenges` | 单事务内完成建档、唯一绑定、审计与会话签发并核销挑战；绑定配对码错 5 次先提交作废状态再返回 409 | `code2Session` 换证在事务外执行，换证前后均重新校验会话与目标归属 |
 | **微信每日到期摘要** | `server/wechat/dispatch.py: _deliver`、`receipt` | 短事务 1：`wechat_deliveries`、`wechat_subscriptions`<br>短事务 2：`wechat_deliveries`、`wechat_subscriptions`（仅 `UNAUTHORIZED` 清旧余量） | 短事务 1 凭 `(account_id, day)` 唯一占坑并按 `revision` 乐观锁扣次，未提交绝不发消息；进程中断致结果未知时保留 `attempted=1` 不盲目重发，绝不触碰 `review_rounds` | 获取 `access_token` 与调用模板发送接口均在写事务外 |
-| **身份审核、参数变更与作业延期** | `server/identity/governance.py`、`server/settings/configuration.py`、`learning/course/assignments.py` | 审核：`teacher_applications`、`accounts`、`notifications`、`audit_events`<br>参数：`system_settings`、`audit_events`<br>延期：`assignment_extensions`、`assignments`、`audit_events` | 业务变更与审计同事务提交；参数凭 `revision` 防并发覆盖；延期由 `apply_extension` 触发器保证旧期限与发布人一致，否则整笔中止 | 管理员读取/保存参数时查询 DeepSeek `/models` 在写事务外执行，提交前重查权限与配置 |
+| **身份审核、参数变更与作业延期** | `server/identity/governance.py`、`server/settings/routes.py`（`configuration.py` 负责参数模型校验与只读配置查询）、`learning/course/assignments.py` | 审核：`teacher_applications`、`accounts`、`notifications`、`audit_events`<br>参数：`system_settings`、`audit_events`<br>延期：`assignment_extensions`、`assignments`、`audit_events` | 业务变更与审计同事务提交；参数凭 `revision` 防并发覆盖；延期由 `apply_extension` 触发器保证旧期限与发布人一致，否则整笔中止 | 管理员读取/保存参数时查询 DeepSeek `/models` 在写事务外执行，提交前重查权限与配置 |
 
 ---
 

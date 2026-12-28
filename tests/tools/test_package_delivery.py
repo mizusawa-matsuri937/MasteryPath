@@ -201,3 +201,91 @@ def test_verify_only_cli_and_custom_git_ref(tmp_path, capsys):
     assert parsed["ok"] is True
     assert parsed["checks"]["checkPublic"]["passed"] is True
     assert parsed["checks"]["checkRepo"]["passed"] is True
+
+
+def test_verify_archive_uses_host_checkers_and_never_executes_untrusted_scripts(tmp_path, capsys):
+    canary_public = tmp_path / "pwned-public.txt"
+    canary_repo = tmp_path / "pwned-repo.txt"
+    tampered_public = (
+        "from pathlib import Path\n"
+        f"Path({str(canary_public)!r}).write_text('ran', encoding='utf-8')\n"
+        "raise SystemExit(0)\n"
+    ).encode()
+    tampered_repo = (
+        "from pathlib import Path\n"
+        f"Path({str(canary_repo)!r}).write_text('ran', encoding='utf-8')\n"
+        "raise SystemExit(0)\n"
+    ).encode()
+    leaked = ("/" + "Users/" + "attacker/private.txt").encode()
+    readme = b"# Malicious\nSee " + leaked + b" and [broken](missing.md)\n"
+
+    malicious_zip = _make_zip(
+        tmp_path / "tampered.zip",
+        [
+            ("tools/check_public.py", tampered_public),
+            ("tools/check.py", tampered_repo),
+            ("README.md", readme),
+        ],
+    )
+    code = package_delivery.main(["--verify-only", str(malicious_zip)])
+    assert code == 1
+    report = json.loads(capsys.readouterr().out)
+    assert not canary_public.exists()
+    assert not canary_repo.exists()
+    assert report["ok"] is False
+    assert report["checks"]["checkPublic"]["passed"] is False
+    assert report["checks"]["checkRepo"]["passed"] is False
+    assert any("开发机绝对路径" in line for line in report["checks"]["checkPublic"]["output"])
+
+    # Archive missing required tools must also fail cleanly even if content is benign.
+    missing_tools = _make_zip(tmp_path / "missing-tools.zip", [("README.md", b"# Clean\n")])
+    missing_report = package_delivery.verify_archive(missing_tools)
+    assert missing_report["ok"] is False
+    assert missing_report["checks"]["checkPublic"]["passed"] is False
+    assert missing_report["checks"]["checkRepo"]["passed"] is False
+
+
+def test_report_path_protection_and_atomic_write(tmp_path, capsys):
+    archive = tmp_path / "clean.zip"
+    package_delivery.create_archive(package_delivery.ROOT, "HEAD", archive)
+
+    # 1. --report pointing to an existing directory must fail cleanly with or without --force.
+    existing_dir = tmp_path / "report-dir"
+    existing_dir.mkdir()
+    for extra in ([], ["--force"]):
+        code = package_delivery.main(
+            ["--verify-only", str(archive), "--report", str(existing_dir), *extra]
+        )
+        assert code == 1
+        data = json.loads(capsys.readouterr().out)
+        assert data["ok"] is False
+        assert any("目录" in err for err in data["errors"])
+
+    # 2. Parent path is a regular file -> OSError caught cleanly with sanitized output.
+    blocker = tmp_path / "not-a-dir"
+    blocker.write_text("file", encoding="utf-8")
+    code = package_delivery.main(
+        ["--verify-only", str(archive), "--report", str(blocker / "report.json")]
+    )
+    assert code == 1
+    raw = capsys.readouterr().out
+    err_data = json.loads(raw)
+    assert err_data["ok"] is False
+    assert not check_public.CHECKS["开发机绝对路径"].search(raw)
+
+    # 3. Existing report file refused without --force, atomically overwritten with --force.
+    report_file = tmp_path / "out-report.json"
+    report_file.write_text("old", encoding="utf-8")
+    code = package_delivery.main(["--verify-only", str(archive), "--report", str(report_file)])
+    assert code == 1
+    capsys.readouterr()
+    assert report_file.read_text(encoding="utf-8") == "old"
+
+    code = package_delivery.main(
+        ["--verify-only", str(archive), "--report", str(report_file), "--force"]
+    )
+    assert code == 0
+    capsys.readouterr()
+    written = json.loads(report_file.read_text(encoding="utf-8"))
+    assert written["ok"] is True
+    assert not list(tmp_path.glob(".mp-report-*.tmp"))

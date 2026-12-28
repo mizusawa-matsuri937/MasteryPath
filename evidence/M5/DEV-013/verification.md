@@ -11,7 +11,8 @@
   - [docs/user-manual.md](../../../docs/user-manual.md)：安装要求、一键与分步启动、六步新手路径、四类教学角色与访客可见范围与权限边界、微信小程序体验/跨端配对与降级手册。
   - [docs/architecture-s1-s7.md](../../../docs/architecture-s1-s7.md)：S1～S7 子系统代码映射、六条跨子系统调用流、提供方接口契约、关键写事务与原子回滚机制、全部 11 个 SQLite 迁移（`001`～`011`）主键/外键/唯一约束/触发器与防重隔离反例。
   - [docs/defense.md](../../../docs/defense.md)：三人（`part1` / `part2` / `part3`）答辩分工与窗口角色切换脚本、21 个用例与 10 组场景映射、本地受控演示包截图与 PDF 样例索引、未验证项与问答清单。
-  - [tools/package_delivery.py](../../../tools/package_delivery.py) 与 [tests/tools/test_package_delivery.py](../../../tests/tools/test_package_delivery.py)：基于 `git archive` 的干净源代码打包、防 ZipSlip/路径穿越/符号链接安全解压、自动执行 `check_public.py --archive` 与 `check.py` 及 JSON 报告输出工具与单元测试。
+  - [tools/package_delivery.py](../../../tools/package_delivery.py) 与 [tests/tools/test_package_delivery.py](../../../tests/tools/test_package_delivery.py)：基于 `git archive` 的干净源代码打包、防 ZipSlip/路径穿越/符号链接安全解压，统一由宿主可信代码执行 `check_public.py --archive` 与文档链接/规格静态核查（绝不执行归档内未受信任脚本），输出脱敏 JSON 报告并支持原子写入 `--report`。
+  - [p1-measured.json](p1-measured.json)：`d343906` 基线上串行实测 P1 三项各 30 次的完整逐次脱敏数据。
   - [docs/decisions.md](../../../docs/decisions.md)（仅更新 `### DEV-013` 小节）。
 
 ## 2. V3.3 全部 21 个用例（UC-01～UC-15）逐项映射
@@ -70,11 +71,11 @@
 
 | 检查项 | 执行命令（逻辑等效） | 实际结果 |
 | --- | --- | --- |
-| 打包校验脚本单元测试 | `PYTHONPATH=. .venv/bin/python -m pytest -q tests/tools/test_package_delivery.py` | 退出 0，`13 passed`（覆盖 `.tar.gz`/`.zip` 导出校验、仓内路径拒写、ZipSlip/符号链接/硬链/FIFO/重复路径拦截、私密目录与损坏归档检测、自定义 ref 与 `--verify-only`） |
-| 公开交付隐私与路径扫描 | `python3 tools/check_public.py` | 退出 0，暂存/提交全部新增文件后扫描 554 个交付文件，发现 0 项需处理 |
+| 打包校验脚本单元测试 | `PYTHONPATH=. .venv/bin/python -m pytest -q tests/tools/test_package_delivery.py` | 退出 0，`15 passed`（覆盖 `.tar.gz`/`.zip` 导出校验、仓内路径拒写、ZipSlip/符号链接/硬链/FIFO/重复路径拦截、篡改内部校验脚本不执行且由宿主可信检查器检出、`--report` 目录拒写/异常脱敏与原子覆盖、私密目录与损坏归档检测、自定义 ref 与 `--verify-only`） |
+| 公开交付隐私与路径扫描 | `python3 tools/check_public.py` | 退出 0，扫描全部 555 个跟踪交付文件，发现 0 项需处理 |
 | 文档本地链接、锚点与规格校验 | `python3 tools/check.py` | 退出 0，359 处本地引用与标题锚点全部可定位；21 个用例、10 组验收、15 项任务分工及 M1 样例核对通过 |
 | 代码静态规范检查（Ruff） | `.venv/bin/python -m ruff check server learning contracts tests deploy tools --extend-select E9,F63,F7,F82` | 退出 0，`All checks passed!` |
-| CLI 实测导出并校验 `.tar.gz`（至临时目录后清理） | `python3 tools/package_delivery.py --output <临时目录>/masterypath-src.tar.gz --verify` | 退出 0，输出 JSON `ok: true`，`safeExtract` / `hygiene`（0 符号链接、0 私密目录）/ `checkPublic` / `checkRepo` 全通过，JSON 不含开发机绝对路径 |
+| CLI 实测导出并校验 `.tar.gz`（至临时目录后清理） | `python3 tools/package_delivery.py --output <临时目录>/masterypath-src.tar.gz --verify` | 退出 0，输出 JSON `ok: true`，`safeExtract` / `hygiene`（0 符号链接、0 私密目录）/ 宿主可信 `checkPublic`（555 文件 0 项）/ 宿主可信 `checkRepo`（359 处本地引用）全通过，JSON 不含开发机绝对路径 |
 
 ## 6. P1 浏览器常规操作计时实测
 
@@ -97,10 +98,10 @@ MP_REMOTE_ENABLED=0 .venv/bin/python -m tools.performance.client --scenario p1 -
 
 ## 7. 干净目录打包校验与集成复现衔接
 
-- **本工作包已完成**：`tools/package_delivery.py --output <临时目录>/masterypath-dev013.tar.gz --verify` 退出 0，验证 `git archive` 导出 554 个跟踪文件、安全解压零符号链接与零路径穿越、`tools/check_public.py --archive` 0 违规、`tools/check.py` 359 处本地引用全通过。
+- **本工作包已完成**：`tools/package_delivery.py --output <临时目录>/masterypath-dev013.tar.gz --verify` 退出 0，验证 `git archive` 导出 555 个跟踪文件、安全解压零符号链接与零路径穿越、宿主可信 `tools/check_public.py --archive` 0 违规、宿主可信文档链接与规格校验 359 处本地引用全通过。
 - **M5 统一候选全量复现**：三组工作包合入 `integration/m5` 后，由集成负责人在同一最终候选提交上执行干净解压、`make build` / 两次 `make migrate` / `make test` 及离线演练启动复现，并将最终提交号、命令与结果统一写入 [M5 阶段验收](../acceptance.md)。
 
 ## 8. 仍未验证项与交接说明
 
 - **未验证项**（详见[答辩演示与问题清单 §5](../../../docs/defense.md)）：真实 iOS/Android 真机、物理摄像头拍照与扫码、真实微信一次性订阅模板下发、生产公网 HTTPS 合法域名部署、真实教师题集人工抽检签收、DeepSeek 受额度限制未跑满的 P4/P5 20 轮计时，以及双机 8 核/16 GB 目标拓扑与年度 99% 可用率长期观测。
-- **交接给 M5 集成与复核方（part2）**：所有公开文档均经 `tools/check.py` 校验本地相对路径与标题锚点，经 `tools/check_public.py` 校验无开发机绝对路径、无密钥、无私密文件；串行完成 P1 与干净解压全量复现后，直接回填本文件第 6、7 节并与 DEV-014、DEV-015 汇总至 `evidence/M5/acceptance.md`。
+- **交接给 M5 集成与复核方（part2）**：所有公开文档均经 `tools/check.py` 校验本地相对路径与标题锚点，经 `tools/check_public.py` 校验无开发机绝对路径、无密钥、无私密文件；P1 正式实测数据已回填至本文件第 6 节与 [p1-measured.json](p1-measured.json)，仅待三包合入 `integration/m5` 后由集成负责人对统一候选执行干净目录全量解压启动复跑，并与 DEV-014、DEV-015 汇总写入 `evidence/M5/acceptance.md`。

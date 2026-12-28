@@ -15,15 +15,21 @@ import tarfile
 import tempfile
 from collections import Counter
 from pathlib import Path, PurePosixPath
+from urllib.parse import unquote
 from zipfile import BadZipFile, ZipFile
 
 try:
+    from tools.check_public import CHECKS as _PUBLIC_CHECKS
     from tools.check_public import PRIVATE_DIRS as _PUBLIC_PRIVATE_DIRS
+    from tools.make_handouts import make_pdf as _host_make_pdf
 except ImportError:
+    from check_public import CHECKS as _PUBLIC_CHECKS
     from check_public import PRIVATE_DIRS as _PUBLIC_PRIVATE_DIRS
+    from make_handouts import make_pdf as _host_make_pdf
 
 ROOT = Path(__file__).resolve().parents[1]
 FORBIDDEN_DIRS = frozenset(_PUBLIC_PRIVATE_DIRS) | {".git", "node_modules"}
+REQUIRED_ARCHIVE_TOOLS = ("tools/check_public.py", "tools/check.py")
 _DRIVE_RE = re.compile(r"^[A-Za-z]:")
 _SUBPROCESS_ENV_KEYS = ("PATH", "LANG", "LC_ALL", "TMPDIR", "SYSTEMROOT")
 
@@ -95,10 +101,10 @@ def create_archive(repo: Path, ref: str, output: Path, *, force: bool = False) -
     repo_root = _git_toplevel(repo)
     fmt = archive_format(output)
     out_path = _ensure_outside_repo(output, repo_root, "压缩包输出路径")
-    if out_path.exists() and not force:
-        raise DeliveryError("目标压缩包已存在，如需覆盖请显式传入 --force。")
     if out_path.is_dir():
         raise DeliveryError("压缩包输出路径不能是目录。")
+    if out_path.exists() and not force:
+        raise DeliveryError("目标压缩包已存在，如需覆盖请显式传入 --force。")
     commit = resolve_commit(repo_root, ref)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(prefix=".mp-archive-", suffix=".tmp", dir=out_path.parent)
@@ -271,18 +277,27 @@ def _clean_env() -> dict[str, str]:
     return {k: os.environ[k] for k in _SUBPROCESS_ENV_KEYS if k in os.environ}
 
 
-def _sanitize_output(text: str, root: Path) -> list[str]:
-    root_str = str(root.resolve())
-    lines = [line.strip().replace(root_str, "<archive-root>") for line in text.splitlines() if line.strip()]
+def _sanitize_text(text: str, *roots: Path) -> str:
+    cleaned = text
+    for label, root in zip(("<archive-root>", "<host-root>"), roots, strict=False):
+        cleaned = cleaned.replace(str(root.resolve()), label)
+    return _PUBLIC_CHECKS["开发机绝对路径"].sub("<redacted-path>/", cleaned)
+
+
+def _sanitize_output(text: str, *roots: Path) -> list[str]:
+    lines = [_sanitize_text(line.strip(), *roots) for line in text.splitlines() if line.strip()]
     return lines[:30]
 
 
-def _run_tool(script: Path, args: list[str], cwd: Path) -> dict:
-    if not script.is_file():
-        return {"passed": False, "exitCode": -1, "output": [f"缺少校验脚本：{script.name}"]}
+def _run_host_check_public(dest: Path) -> dict:
+    """Always run the host-trusted check_public.py; never execute untrusted code from dest."""
+    host_script = ROOT / "tools" / "check_public.py"
+    if not host_script.is_file():
+        return {"passed": False, "exitCode": -1, "output": ["宿主缺少可信脚本：tools/check_public.py"]}
+    missing = [rel for rel in REQUIRED_ARCHIVE_TOOLS if not (dest / rel).is_file()]
     result = subprocess.run(
-        [sys.executable, str(script), *args],
-        cwd=cwd,
+        [sys.executable, str(host_script), "--archive", str(dest)],
+        cwd=ROOT,
         env=_clean_env(),
         capture_output=True,
         text=True,
@@ -290,11 +305,134 @@ def _run_tool(script: Path, args: list[str], cwd: Path) -> dict:
         check=False,
     )
     combined = "\n".join(part for part in (result.stdout, result.stderr) if part)
+    output = _sanitize_output(combined, dest, ROOT)
+    if missing:
+        output.append(f"归档缺少必需校验脚本：{', '.join(missing)}")
+    passed = result.returncode == 0 and not missing
     return {
-        "passed": result.returncode == 0,
-        "exitCode": result.returncode,
-        "output": _sanitize_output(combined, cwd),
+        "passed": passed,
+        "exitCode": result.returncode if passed or result.returncode != 0 else 1,
+        "output": output,
     }
+
+
+def _require(condition: bool, context: object) -> None:
+    if not condition:
+        raise ValueError(str(context))
+
+
+def _read_archive_text(root: Path, rel: str) -> str:
+    target = (root / rel).resolve()
+    _require(target.is_file() and root in target.parents, (rel, "文件缺失"))
+    return target.read_text(encoding="utf-8")
+
+
+def _check_archive_links(root: Path) -> str:
+    files = [root / "README.md", root / "AGENTS.md", root / "evidence/README.md"]
+    for base in files:
+        _require(base.is_file() and root in base.resolve().parents, (base.name, "基础文档缺失"))
+    docs_dir = root / "docs"
+    contracts_dir = root / "contracts"
+    if docs_dir.is_dir():
+        files.extend(sorted(docs_dir.glob("*.md")))
+    if contracts_dir.is_dir():
+        files.extend(sorted(contracts_dir.glob("*.md")))
+    checked = 0
+    for path in files:
+        content = path.read_text(encoding="utf-8")
+        for href in re.findall(r"\]\(([^)]+)\)", content):
+            if href.startswith(("http://", "https://", "mailto:")):
+                continue
+            rel, _, key = unquote(href).partition("#")
+            other = (path.parent / rel).resolve() if rel else path.resolve()
+            _require(other.exists() and root in other.parents, (path.name, href))
+            if key:
+                headings = re.findall(r"^#{1,6} (.+)$", other.read_text(encoding="utf-8"), re.MULTILINE)
+                ids = {
+                    re.sub(r"[^\w -]", "", heading.lower()).strip().replace(" ", "-")
+                    for heading in headings
+                }
+                _require(key in ids, (path.name, href, "无此标题"))
+            checked += 1
+    return f"本地引用 {checked} 处均可定位"
+
+
+def _check_archive_plan(root: Path) -> str:
+    tasks = _read_archive_text(root, "docs/tasks.md")
+    spec = _read_archive_text(root, "docs/spec.md")
+    decisions = _read_archive_text(root, "docs/decisions.md")
+    packages = re.findall(
+        r"^\| \[M(\d+)\].*?\| \[(DEV-\d+)\].*?\| \[#(\d+)\].*?\|.*?\| part(\d) / part(\d) \|$",
+        tasks,
+        re.MULTILINE,
+    )
+    rows = {(m, owner) for m, _, _, owner, _ in packages}
+    expected = {(str(m), str(owner)) for m in range(1, 6) for owner in range(1, 4)}
+    _require(rows == expected and len(rows) == len(packages), "阶段与分工有遗漏或重复")
+    _require(len({r[2] for r in packages}) == len(rows), "Issue 编号重复")
+    _require(len({r[1] for r in packages}) == len(rows), "工作包编号重复")
+    for _, dev, number, owner, reviewer in packages:
+        _require(int(reviewer) == int(owner) % 3 + 1, dev)
+        _require(tasks.count(f"### {dev}\n") == 1, dev)
+        _require(f"### {dev}\n" in decisions, dev)
+        section = tasks.split(f"### {dev}\n")[1].split("\n### ")[0]
+        for label in (f"#{number}]", f"`part{owner}`", f"复核 `part{reviewer}`", "独立检查", "后续交接"):
+            _require(label in section, (dev, label))
+    cases = re.findall(r"^\| S\d [^|]*\| (UC-\w+) ", spec, re.MULTILINE)
+    tests = re.findall(r"^\| (T-[A-Z]+) \|", spec, re.MULTILINE)
+    _require(len(set(cases)) == len(cases) == 21, cases)
+    _require(len(set(tests)) == len(tests) == 10 and all(t in tasks for t in tests), tests)
+    _require(re.findall(r"^\| (P\d) \|", spec, re.MULTILINE) == [f"P{i}" for i in range(1, 7)], "性能场景")
+    counts = dict(Counter(r[3] for r in packages))
+    return f"{len(cases)} 个用例，{len(tests)} 组验收，{len(packages)} 项任务，分工 {counts}"
+
+
+def _check_archive_fixtures(root: Path) -> str:
+    sample = json.loads(_read_archive_text(root, "fixtures/m1.json"))
+    http = sample["http"]
+    old, new = (http[key]["body"] for key in ("create", "saved"))
+    _require(old["id"] == new["id"] and new["revision"] == old["revision"] + 1, "编辑版本")
+    _require(not old["modules"] and new["modules"][0]["points"][0]["active"], "空路径到首个知识点")
+    for key, status in (("conflict", 409), ("forbidden", 403), ("blank", 422), ("uploadError", 422)):
+        _require(http[key]["status"] == status, key)
+    late = sample["lateResult"]
+    _require(late["incoming"]["versionId"] != late["latestCandidateId"] == late["expectActive"], "晚到候选")
+    docs = {row["versionId"]: row for row in sample["documents"]}
+    expected = {
+        version
+        for version, row in docs.items()
+        if row["status"] == "READY" and row["libraryId"] in sample["actors"]["alice"]["readableLibraries"]
+    }
+    retrieval = sample["retrieval"]
+    _require(expected == set(retrieval["allowedVersionIds"]) == {"v3"}, "当前可读版本")
+    _require({h["versionId"] for h in retrieval["fallback"]["hits"]} == expected, "回退范围")
+    ref = sample["oldCitation"]
+    _require(all(docs[ref["versionId"]][k] == v for k, v in ref.items()), "历史引用定位")
+    for doc in docs.values():
+        data = _host_make_pdf(doc["page"], doc["text"])
+        _require(data.count(b"/Type /Page ") == doc["page"] and data.endswith(b"%%EOF\n"), doc["file"])
+    _require(docs["v1"]["page"] == 8 and docs["v3"]["page"] == 10, "讲义页码")
+    return "M1 样例结构与预期一致。业务实现、性能和线上资源另行验证。"
+
+
+def _run_host_check_repo(dest: Path) -> dict:
+    """Validate extracted docs/spec/fixtures using host-trusted code only (no untrusted exec)."""
+    resolved = dest.resolve(strict=True)
+    if not (resolved / "tools" / "check.py").is_file():
+        return {"passed": False, "exitCode": 1, "output": ["归档缺少必需校验脚本：tools/check.py"]}
+    try:
+        output = [
+            _check_archive_links(resolved),
+            _check_archive_plan(resolved),
+            _check_archive_fixtures(resolved),
+        ]
+    except (ValueError, KeyError, TypeError, json.JSONDecodeError, UnicodeDecodeError, OSError) as exc:
+        return {
+            "passed": False,
+            "exitCode": 1,
+            "output": [_sanitize_text(str(exc), resolved, ROOT)],
+        }
+    return {"passed": True, "exitCode": 0, "output": output}
 
 
 def verify_archive(archive_path: Path) -> dict:
@@ -316,8 +454,8 @@ def verify_archive(archive_path: Path) -> dict:
         try:
             safe_extract(resolved_archive, dest)
         except (DeliveryError, BadZipFile, tarfile.TarError, OSError) as exc:
-            report["errors"].append(str(exc))
-            report["checks"]["safeExtract"] = {"passed": False, "error": str(exc)}
+            report["errors"].append(_sanitize_text(str(exc), dest, ROOT))
+            report["checks"]["safeExtract"] = {"passed": False, "error": report["errors"][-1]}
             return report
         report["checks"]["safeExtract"] = {"passed": True}
         manifest = inspect_tree(dest)
@@ -328,20 +466,45 @@ def verify_archive(archive_path: Path) -> dict:
             "symlinkCount": manifest["symlinkCount"],
             "privateDirHits": manifest["privateDirHits"],
         }
-        public_check = _run_tool(
-            dest / "tools" / "check_public.py", ["--archive", str(dest)], dest
-        )
-        repo_check = _run_tool(dest / "tools" / "check.py", [], dest)
+        public_check = _run_host_check_public(dest)
+        repo_check = _run_host_check_repo(dest)
         report["checks"]["checkPublic"] = public_check
         report["checks"]["checkRepo"] = repo_check
         if not hygiene_ok:
             report["errors"].append("解压目录包含私密目录或符号链接。")
         if not public_check["passed"]:
-            report["errors"].append("tools/check_public.py --archive 未通过。")
+            report["errors"].append("宿主可信 tools/check_public.py --archive 未通过。")
         if not repo_check["passed"]:
-            report["errors"].append("tools/check.py 未通过。")
+            report["errors"].append("宿主可信文档链接与规格校验未通过。")
         report["ok"] = hygiene_ok and public_check["passed"] and repo_check["passed"]
     return report
+
+
+def _validate_report_path(report_arg: Path, repo: Path, *, force: bool) -> Path:
+    repo_root = _git_toplevel(repo)
+    report_path = _ensure_outside_repo(report_arg, repo_root, "报告输出路径")
+    if report_path.is_dir():
+        raise DeliveryError("报告输出路径不能是目录。")
+    if report_path.exists() and not force:
+        raise DeliveryError("目标报告文件已存在，如需覆盖请显式传入 --force。")
+    return report_path
+
+
+def _write_report_atomic(report_path: Path, payload: str, *, force: bool) -> None:
+    if report_path.is_dir():
+        raise DeliveryError("报告输出路径不能是目录。")
+    if report_path.exists() and not force:
+        raise DeliveryError("目标报告文件已存在，如需覆盖请显式传入 --force。")
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(prefix=".mp-report-", suffix=".tmp", dir=report_path.parent)
+    tmp_path = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(payload + "\n")
+        os.replace(tmp_path, report_path)
+    except BaseException:
+        tmp_path.unlink(missing_ok=True)
+        raise
 
 
 def run(args: argparse.Namespace) -> dict:
@@ -365,15 +528,15 @@ def run(args: argparse.Namespace) -> dict:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="基于 git archive 导出干净源代码交付包，并可选在临时隔离目录执行全量校验。"
+        description="基于 git archive 导出干净源代码交付包，并可选在临时隔离目录执行宿主可信全量校验。"
     )
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("-o", "--output", type=Path, help="仓库外的输出压缩包路径（.tar.gz/.tgz/.zip）")
-    mode.add_argument("--verify-only", type=Path, help="仅对现有压缩包执行安全解压与公开交付校验")
+    mode.add_argument("--verify-only", type=Path, help="仅对现有压缩包执行安全解压与宿主可信交付校验")
     parser.add_argument("--ref", default="HEAD", help="导出的 Git 引用，默认 HEAD")
     parser.add_argument("--repo", type=Path, default=ROOT, help="Git 仓库根目录，默认当前仓库")
-    parser.add_argument("--verify", action="store_true", help="导出后解压到临时干净目录执行自动校验")
-    parser.add_argument("--report", type=Path, help="可选将 JSON 报告写入仓库外文件")
+    parser.add_argument("--verify", action="store_true", help="导出后解压到临时干净目录执行宿主可信校验")
+    parser.add_argument("--report", type=Path, help="可选将 JSON 报告原子写入仓库外文件")
     parser.add_argument("--force", action="store_true", help="允许覆盖已存在的输出压缩包或报告文件")
     return parser
 
@@ -382,20 +545,22 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
-        if args.report:
-            repo_root = _git_toplevel(args.repo)
-            report_path = _ensure_outside_repo(args.report, repo_root, "报告输出路径")
-            if report_path.exists() and not args.force:
-                raise DeliveryError("目标报告文件已存在，如需覆盖请显式传入 --force。")
+        report_path = (
+            _validate_report_path(args.report, args.repo, force=args.force) if args.report else None
+        )
         result = run(args)
-    except (DeliveryError, OSError) as exc:
-        print(json.dumps({"ok": False, "errors": [str(exc)]}, ensure_ascii=False, indent=2))
+        payload = json.dumps(result, ensure_ascii=False, indent=2)
+        if report_path is not None:
+            _write_report_atomic(report_path, payload, force=args.force)
+    except DeliveryError as exc:
+        safe_msg = _sanitize_text(str(exc), ROOT)
+        print(json.dumps({"ok": False, "errors": [safe_msg]}, ensure_ascii=False, indent=2))
         return 1
-    payload = json.dumps(result, ensure_ascii=False, indent=2)
+    except OSError as exc:
+        safe_msg = f"文件读写失败：{exc.strerror or type(exc).__name__}"
+        print(json.dumps({"ok": False, "errors": [safe_msg]}, ensure_ascii=False, indent=2))
+        return 1
     print(payload)
-    if args.report:
-        args.report.parent.mkdir(parents=True, exist_ok=True)
-        args.report.write_text(payload + "\n", encoding="utf-8")
     return 0 if result.get("ok") else 1
 
 
