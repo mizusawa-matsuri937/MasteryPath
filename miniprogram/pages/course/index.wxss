@@ -1,0 +1,3 @@
+@import "../../components/study-kit/style.wxss";
+.join-line { margin-top: 22rpx; display:flex; align-items:center; gap:18rpx; }
+.join-line input { letter-spacing: 8rpx; font-size:36rpx; font-weight:600; }
