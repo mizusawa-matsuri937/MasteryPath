@@ -1,3 +1,5 @@
+from secrets import token_urlsafe
+
 from fastapi.testclient import TestClient
 
 from server.context import COOKIE_NAME, COOKIE_SECONDS
@@ -44,3 +46,27 @@ def test_origin_and_static_assets(factory, tmp_path):
             assert "set-cookie" not in result.headers
         assert browser.get("/api/v1/session", headers={"Origin": "http://testserver"}).status_code == 200
         assert browser.get("/api/v1/session", headers={"Host": "other.example"}).status_code == 400
+
+
+def test_no_identity_or_guest_loss_when_session_insert_is_ignored(factory):
+    with TestClient(factory()) as browser:
+        db = browser.app.state.services.database
+        old = browser.get("/api/v1/session").json()
+        with db.transaction(write=True) as conn:
+            conn.execute(
+                "CREATE TRIGGER ignore_issuance BEFORE INSERT ON account_sessions "
+                "BEGIN SELECT RAISE(IGNORE); END"
+            )
+        attempt = browser.post(
+            "/api/v1/auth/register",
+            json={
+                "username": "synthetic-learner",
+                "password": token_urlsafe(18) + "rX8.",
+                "displayName": "合成学生",
+            },
+        )
+        assert attempt.status_code == 503 and "set-cookie" not in attempt.headers
+        assert browser.get("/api/v1/session").json() == old
+        with db.transaction() as conn:
+            assert conn.execute("SELECT count(*) FROM accounts").fetchone()[0] == 0
+            assert conn.execute("SELECT count(*) FROM account_sessions").fetchone()[0] == 0

@@ -1,0 +1,33 @@
+<import src="../../components/study-kit/state.wxml"/>
+<view class="page study">
+  <template is="status" data="{{loading, blocked, error}}"/>
+  <block wx:if="{{!loading && !blocked}}">
+    <view class="eyebrow">课程学习</view>
+    <view class="title">我的教学班</view>
+    <view class="subtitle">选择班级，查看知识目录、作业与错题。</view>
+    <view wx:if="{{joined}}" class="note">已加入 {{joined}}</view>
+    <view class="section">
+      <template is="class-list" data="{{list}}"/>
+      <template is="pager" data="{{page:pages.list}}"/>
+    </view>
+    <view class="section">
+      <view class="section-title">加入课程</view>
+      <view class="muted tight">扫码或输入老师给你的 6 位邀请码。</view>
+      <view class="join-line" wx:if="{{!preview}}">
+        <input class="input grow" aria-label="6 位邀请码" placeholder="000000" type="number" maxlength="6" value="{{code}}" bindinput="input" disabled="{{!!busy}}" confirm-type="done" bindconfirm="inspect"/>
+        <button class="btn compact" disabled="{{!!busy}}" bindtap="scan">扫码</button>
+      </view>
+      <view wx:if="{{error}}" class="error">{{error}}</view>
+      <view wx:if="{{preview}}" class="panel space">
+        <view class="subject">{{preview.name}}</view>
+        <view class="prompt">{{preview.term}} · {{preview.teacherName}}</view>
+        <view class="muted">{{preview.joined ? '已是本班成员' : '请确认班级信息后加入。'}}</view>
+        <view class="actions">
+          <button class="btn" bindtap="cancel" disabled="{{!!busy}}">重新输入</button>
+          <button class="btn primary" bindtap="join" disabled="{{!!busy}}">{{busy || (preview.joined ? '确认进入' : '确认加入')}}</button>
+        </view>
+      </view>
+      <button wx:else class="btn primary space" bindtap="inspect" disabled="{{!!busy}}">{{busy || '核对班级信息'}}</button>
+    </view>
+  </block>
+</view>

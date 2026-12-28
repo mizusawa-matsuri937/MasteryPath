@@ -1,6 +1,8 @@
 """课程题库。上传与解析在写事务外，确认时重读权限、目录和整批判分依据。"""
 
 import json
+from collections.abc import Iterator
+from itertools import islice
 from sqlite3 import Connection, Row
 
 from fastapi import APIRouter, Response, UploadFile
@@ -49,17 +51,24 @@ def select_versions(
     db: Connection, learner_id: str, course_id: str, point_id: str, *, now: int, limit: int = 3
 ) -> list[str]:
     """UC-15 的服务器端候选标识。签发仍须绑定错题、原作业及本人，再交统一权限策略检查。"""
-    require_course(db, learner_id, course_id, roles=("STUDENT",))
     if type(limit) is not int or not 1 <= limit <= 3:
         raise ApiError(422, "INVALID_LIMIT", "每次可抽取 1 至 3 题。")
+    versions = available_versions(db, learner_id, course_id, point_id, now=now)
+    return [row["id"] for row in islice(versions, limit)]
+
+
+def available_versions(
+    db: Connection, learner_id: str, course_id: str, point_id: str, *, now: int
+) -> Iterator[Row]:
+    """同类题按需读取。剔除原题、受限题等候选后再计数，避免过早认定题库不足。"""
+    require_course(db, learner_id, course_id, roles=("STUDENT",))
     if not db.execute(
         "SELECT 1 FROM points WHERE scope_id=? AND id=? AND active=1", (course_id, point_id)
     ).fetchone():
         raise denied()
     # 正在作业中的题及其后续修订均不用于同类题，避免旧题换版后再次抽中。
-    return [
-        row["id"]
-        for row in db.execute(
+    return iter(
+        db.execute(
             """WITH RECURSIVE reserved(version) AS (
                 SELECT ac.card_version FROM assignment_cards ac JOIN assignments a ON a.id=ac.assignment_id
                 WHERE ac.scope_id=:course AND a.deadline>:now
@@ -68,10 +77,15 @@ def select_versions(
             + _VERSIONS
             + """ AND v.point_id=:point AND v.status='ACTIVE' AND successor.card_version IS NULL
                 AND v.id NOT IN (SELECT version FROM reserved)
-                ORDER BY random() LIMIT :limit""",
-            {"course": course_id, "now": now, "point": point_id, "limit": limit},
+                AND NOT EXISTS (
+                    SELECT 1 FROM learning_reports report
+                    WHERE report.learner_id=:learner AND report.scope_id=:course AND report.version=v.id
+                      AND report.attempt_id IS NOT NULL AND report.status!='RESOLVED'
+                )
+                ORDER BY random()""",
+            {"course": course_id, "now": now, "point": point_id, "learner": learner_id},
         )
-    ]
+    )
 
 
 def _view(row: Row) -> dict:

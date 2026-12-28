@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Folder, ListTree, LogOut, NotebookPen, ScrollText, UsersRound } from 'lucide-react'
 import { errorText, request, send } from '../api'
 import { Classroom } from '../classroom'
+import { CourseShortcuts } from '../features'
 import { useAction } from '../components/hooks'
 import { Confirm, Loading, Problem } from '../components/ui'
 import type { List } from '../model'
@@ -126,6 +127,7 @@ function CourseWorkspace({ course, courses, tab, detailId, update }: {
           const { label, Icon } = tabs[t]
           return <a href={courseHref(course.id, t)} aria-current={t === tab ? 'page' : undefined} key={t}><Icon />{label}</a>
         })}
+        <CourseShortcuts course={course} />
       </nav>
       {tab === 'members' ? <Members course={course} update={update} />
         : tab === 'libraries' ? <CourseLibraries course={course} id={detailId} />

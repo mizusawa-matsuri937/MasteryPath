@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from sqlite3 import Connection, Row
+from sqlite3 import Connection, IntegrityError, Row
 
 from server.context import ApiError, denied, identifier, timestamp
 
@@ -56,7 +56,7 @@ def apply(db: Connection, binding: Row, scheduled: Plan, now: int) -> None:
     if old:
         due = _first_due(old, now)
         complete = due is not None
-        db.execute(
+        completed = db.execute(
             """UPDATE review_rounds SET status=?,first_due_at=?,completed_by=?,completed_at=?,closed_at=?
                WHERE id=?""",
             (
@@ -68,7 +68,9 @@ def apply(db: Connection, binding: Row, scheduled: Plan, now: int) -> None:
                 old["id"],
             ),
         )
-    db.execute(
+        if completed.rowcount != 1:
+            raise IntegrityError("未能结清原排期。")
+    progress = db.execute(
         """INSERT INTO progress(learner_id,scope_id,point_id,mastery,threshold,factor,consecutive_success,
                                  interval_days,last_attempt_id,last_saved_at)
            VALUES(?,?,?,?,?,?,?,?,?,?)
@@ -87,12 +89,16 @@ def apply(db: Connection, binding: Row, scheduled: Plan, now: int) -> None:
             now,
         ),
     )
-    db.execute(
+    if progress.rowcount != 1:
+        raise IntegrityError("未能更新个人进度。")
+    scheduled_round = db.execute(
         """INSERT INTO review_rounds
                (id,learner_id,scope_id,point_id,opened_by,opened_at,original_due_at,due_at,status)
            VALUES(?,?,?,?,?,?,?,?,'SCHEDULED')""",
         (identifier(), *key, attempt_id, now, scheduled.due_at, scheduled.due_at),
     )
+    if scheduled_round.rowcount != 1:
+        raise IntegrityError("未能建立新排期。")
 
 
 def deactivate(db: Connection, scope_id: str, point_id: str, now: int) -> None:
@@ -182,13 +188,17 @@ def reschedule(db: Connection, learner_id: str, round_id: str, due_at: int, now:
         raise ApiError(422, "INVALID_DUE_AT", "请选择未来的复习时间。")
     if due_at == row["due_at"]:
         return item(row, now)
-    db.execute(
+    logged = db.execute(
         """INSERT INTO review_reschedules(round_id,changed_by,changed_at,old_due_at,new_due_at)
            VALUES (?,?,?,?,?)""",
         (round_id, learner_id, now, row["due_at"], due_at),
     )
-    db.execute(
+    if logged.rowcount != 1:
+        raise IntegrityError("未能保存改期记录。")
+    changed = db.execute(
         "UPDATE review_rounds SET first_due_at=?,due_at=? WHERE id=?",
         (_first_due(row, now), due_at, round_id),
     )
+    if changed.rowcount != 1:
+        raise IntegrityError("未能保存改期。")
     return item(get_round(db, learner_id, round_id), now)

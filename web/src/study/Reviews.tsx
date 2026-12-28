@@ -10,7 +10,7 @@ import { StudyCard } from './Card'
 import { useFlag } from './Flags'
 import { formatTime, percentage, type Card, type Review } from './types'
 
-export function ReviewPage() {
+export function ReviewPage({ signedIn = false }: { signedIn?: boolean }) {
   const { reviews, refreshStudy } = useWorkspace()
   const { value, error, loading, reload } = reviews
   const [target, setTarget] = useState<Review>()
@@ -28,7 +28,9 @@ export function ReviewPage() {
   return (
     <section className="content review-page">
       <div className="page-heading">
-        <div><h1>待复习</h1><p>按到期时间排序，以北京时间为准。完成一次可判分练习后更新排期。</p></div>
+        <div><h1>待复习</h1><p>按到期时间排序，以北京时间为准。完成一次可判分练习后更新排期。
+          {signedIn && <a className="link" href="#/account/wechat">管理微信提醒</a>}
+        </p></div>
         <button className="btn" disabled={loading || busy} onClick={reload}><RefreshCw />刷新清单</button>
       </div>
       <Problem message={error} retry={reload} />
@@ -67,7 +69,8 @@ export function ReviewPage() {
         <div className="modal-body">
           {card.card.source === 'REVIEW' && card.card.assignmentId &&
             <p className="course-source">本次计入个人复习，已交作业保持不变。</p>}
-          <StudyCard card={card.card} onAnswered={() => refreshStudy(card.item.scopeId)}
+          <StudyCard card={card.card} courseId={card.item.scopeKind === 'COURSE' ? card.item.scopeId : undefined}
+            onAnswered={() => refreshStudy(card.item.scopeId)}
             onReport={flag.onReport} />
         </div>
         <div className="modal-footer">

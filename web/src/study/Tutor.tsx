@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 're
 import { ArrowUp, BookOpen, Flag, MessageSquareText, RefreshCw, Square } from 'lucide-react'
 import { ApiError, apiUrl, errorText, key } from '../api'
 import { useResource } from '../components/hooks'
+import { MistakeLink } from '../features'
 import { Loading, Modal, Problem } from '../components/ui'
 import { position } from '../library/Sources'
 import type { List, Point } from '../model'
@@ -18,7 +19,7 @@ type TutorProps = CardCallbacks & {
   source?: { assignmentId: string; attemptId?: string }
 }
 
-export function Tutor({ scopeId, point, onAnswerReport, onAnswered, onReport, source }: TutorProps) {
+export function Tutor({ scopeId, courseId, point, onAnswerReport, onAnswered, onReport, source }: TutorProps) {
   const params = new URLSearchParams({ scopeId, pointId: point.id, ...source })
   const history = useResource<List<Turn>>('/tutor/history?' + params)
   const [extra, setExtra] = useState<Turn[]>([])
@@ -121,7 +122,8 @@ export function Tutor({ scopeId, point, onAnswerReport, onAnswered, onReport, so
           const incomplete = turn.status === 'INCOMPLETE'
           const unavailable = hidden.includes(turn.questionId)
           return (
-            <article className="exchange" key={i}>
+            <article className="exchange" key={i} data-status={turn.status}
+              data-method={turn.method} data-retrieval={turn.retrieval}>
               <div className="tutor-question"><MathText text={turn.question} /></div>
               <div className="tutor-answer">
                 <div className="sender"><img src="/mark.svg" alt="" />AI 导师
@@ -144,8 +146,10 @@ export function Tutor({ scopeId, point, onAnswerReport, onAnswered, onReport, so
                         ))}
                       </div>}
                     {turn.card && !incomplete && !streaming &&
-                      <StudyCard key={turn.card.attemptId} card={turn.card} readOnly={!point.active} feedback={turn.feedback} onAnswered={onAnswered} onReport={onReport} />}
+                      <StudyCard courseId={courseId} key={turn.card.attemptId} card={turn.card} readOnly={!point.active} feedback={turn.feedback} onAnswered={onAnswered} onReport={onReport} />}
                     {point.active && <div className="answer-tools">
+                      {courseId === scopeId && !streaming && turn.scopeId === scopeId && turn.pointId === point.id &&
+                        <MistakeLink courseId={courseId} source={{ questionId: turn.questionId }} />}
                       {incomplete && <button className="link" disabled={busy}
                         onClick={() => void ask(turn.question, turn.questionId)}><RefreshCw />重发问题</button>}
                       {!incomplete && !streaming && turn.answerId && <button className="link"

@@ -17,7 +17,8 @@ from server.db import ROOT, Database
 BEIJING = timezone(timedelta(hours=8))
 BACKUP = "snapshot.sqlite3"
 METADATA = "metadata.json"
-FORMAT = "masterypath/full/v1"
+LEGACY_FORMAT = "masterypath/full/v1"
+FORMAT = "masterypath/full/v2"
 
 
 class BackupError(Exception):
@@ -29,7 +30,15 @@ def _digest(path: Path) -> str:
         return hashlib.file_digest(source, "sha256").hexdigest()
 
 
-def _summary(path: Path) -> dict:
+def _row_digest(db: sqlite3.Connection, sql: str) -> str:
+    """按稳定主键逐行核对，不在明文清单中写身份、答案、原文或具体排期。"""
+    digest = hashlib.sha256()
+    for row in db.execute(sql):
+        digest.update((json.dumps(row, separators=(",", ":")) + "\n").encode("utf-8"))
+    return digest.hexdigest()
+
+
+def _summary(path: Path, *, legacy: bool = False) -> dict:
     # 只对已封存、没有 WAL 依赖的快照使用 immutable。
     with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro&immutable=1", uri=True)) as db:
         if db.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
@@ -48,6 +57,40 @@ def _summary(path: Path) -> dict:
             "tutor_citations",
             "progress",
         ]
+        if not legacy:
+            tracked.extend(
+                (
+                    "learners",
+                    "attempts",
+                    "review_rounds",
+                    "review_reschedules",
+                    "card_versions",
+                    "tutor_questions",
+                    "tutor_answers",
+                    "coach_runs",
+                    "coach_steps",
+                    "accounts",
+                    "teacher_applications",
+                    "notifications",
+                    "audit_events",
+                    "courses",
+                    "course_members",
+                    "membership_history",
+                    "course_libraries",
+                    "system_settings",
+                    "bank_versions",
+                    "assignments",
+                    "assignment_cards",
+                    "assignment_extensions",
+                    "wechat_bindings",
+                    "wechat_subscriptions",
+                    "wechat_deliveries",
+                    "mistakes",
+                    "mistake_images",
+                    "mistake_revisions",
+                    "mistake_rounds",
+                )
+            )
         counts = {
             name: db.execute(f"SELECT count(*) FROM {name}").fetchone()[0]
             for name in tracked
@@ -67,10 +110,22 @@ def _summary(path: Path) -> dict:
             ).fetchone()
             if invalid:
                 raise BackupError("在线索引与生效资料版本不一致。")
-        return {
+        summary = {
             "counts": counts,
             "migrations": [r[0] for r in db.execute("SELECT name FROM schema_migrations ORDER BY name")],
         }
+        if not legacy:
+            checks = {
+                "answers": """SELECT sequence,attempt_id,result,mastery,saved_at FROM answers ORDER BY sequence""",
+                "review_rounds": """SELECT id,learner_id,scope_id,point_id,opened_by,due_at
+                                    FROM review_rounds WHERE status='SCHEDULED' ORDER BY id""",
+                "tutor_citations": """SELECT id,answer_id,version_id,chunk_id,page,paragraph,end_paragraph
+                                      FROM tutor_citations ORDER BY id""",
+            }
+            summary["fingerprints"] = {
+                name: _row_digest(db, sql) for name, sql in checks.items() if name in schema
+            }
+        return summary
 
 
 def verify(snapshot: Path) -> dict:
@@ -85,12 +140,12 @@ def verify(snapshot: Path) -> dict:
     record = json.loads(meta.read_text(encoding="utf-8"))
     if (
         not isinstance(record, dict)
-        or record.get("format") != FORMAT
+        or record.get("format") not in (FORMAT, LEGACY_FORMAT)
         or record.get("bytes") != source.stat().st_size
         or record.get("sha256") != _digest(source)
     ):
         raise BackupError("快照文件校验不一致，拒绝恢复。")
-    if _summary(source) != record.get("summary"):
+    if _summary(source, legacy=record["format"] == LEGACY_FORMAT) != record.get("summary"):
         raise BackupError("快照结构或关键统计与清单不一致。")
     return record
 

@@ -1,0 +1,25 @@
+<import src="../../components/study-kit/state.wxml"/>
+<view class="page study">
+  <template is="status" data="{{loading, blocked, error}}"/>
+  <block wx:if="{{!loading && !blocked}}">
+    <view class="eyebrow">同类题练习 · 第 {{round}} 轮</view>
+    <view class="title">{{topic}}</view>
+    <view class="subtitle">优先取教师题，题量不足时再尝试生成并独立核验。</view>
+    <view class="note" wx:if="{{restricted}}">原作业仍有限制，相关练习仅提供获准反馈。</view>
+    <view class="actions" wx:if="{{canPractice}}">
+      <button wx:for="{{counts}}" wx:key="*this" bindtap="choose" data-count="{{item}}" class="btn compact {{item === count ? 'primary' : ''}}" disabled="{{!!busy}}">{{item}} 题</button>
+    </view>
+    <button wx:if="{{canPractice}}" class="btn primary space" bindtap="start" disabled="{{!!busy}}">{{busy || '获取同类题'}}</button>
+    <view wx:else class="note">知识点已停用，仅可回看。</view>
+    <view wx:if="{{notice}}" class="note">{{notice}}</view>
+    <view wx:if="{{error}}" class="error">{{error}}</view>
+    <view class="section" wx:if="{{items.length}}">
+      <view class="section-title">本组练习</view>
+      <template is="attempts" data="{{items}}"/>
+    </view>
+    <view class="section" wx:if="{{earlier.length}}">
+      <view class="section-title">最近练习</view>
+      <template is="attempts" data="{{items:earlier}}"/>
+    </view>
+  </block>
+</view>

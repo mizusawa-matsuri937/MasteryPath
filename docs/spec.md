@@ -134,3 +134,11 @@
 按十进制容量，试点 500 人、10 班，三年累计 3,000 人、60 班。业务估算 13.50／236.40 GB 已含向量索引，加 30% 后为 17.55／307.32 GB，全备另计。按同一时点备份业务记录、原件和引用。迭代一保留最近 7 天全备，迭代二每日备份并保留可恢复快照。
 
 使用 HTTPS、加盐单向密码存储、参数化查询与显示转义。权限校验失败时拒绝访问。审核、授权、账号及配置变更留痕至少 90 天。外部服务只接收去标识后的必要信息，无法去除个人信息时停止外发。外部故障不影响本地地图、历史题卡、手工录题与站内复习。
+
+## 迭代二业务入口与证据
+
+| 用例 | 操作和数据入口 | 验证记录 |
+| --- | --- | --- |
+| UC-12A、10、03、04 | [微信登录、扫码、授权、复习与原生学习](../miniprogram/README.md)，[服务端换证和投递](../server/wechat/README.md) | [DEV-010](../evidence/M4/DEV-010/verification.md) |
+| UC-11A、11B | [历史统计、去重、差额保护与个人 PDF](../server/reports/README.md) | [DEV-011](../evidence/M4/DEV-011/verification.md) |
+| UC-14、15、03、04 | [错题确认和同类题](../learning/mistakes/README.md)，[跨模块失败恢复](../tests/integration/test_m4_resilience.py) | [DEV-012](../evidence/M4/DEV-012/verification.md) |

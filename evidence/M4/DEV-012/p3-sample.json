@@ -1,0 +1,1199 @@
+{
+  "scenario": "P3",
+  "requested": 30,
+  "fullScale": false,
+  "startedAt": "2026-12-28T10:00:37.283535+00:00",
+  "environment": {
+    "platform": "Darwin",
+    "architecture": "arm64",
+    "cpuCount": 12,
+    "python": "3.11.15",
+    "sqlite": "3.53.1",
+    "httpx": "0.29.0",
+    "uvicorn": "0.58.0",
+    "transport": "HTTP loopback",
+    "concurrency": 1,
+    "encoder": "local:word-cjk2-512-v1",
+    "llm": "off",
+    "questionSha256": "9f67cc9327f5b54e0c30adab32da93274a10136411fa38dda3eb1c4a5eaef527"
+  },
+  "generationSeconds": 1.3181981249945238,
+  "corpus": {
+    "documents": 30,
+    "chunksPerDocument": 50,
+    "liveVectors": 1500,
+    "originalBytes": 1174240,
+    "databaseBytes": 9850880,
+    "sourceSha256": "3d3d030e03db3f2dbc58535c7cd65950cc8feb1aa57aebcb38e28c153f429115"
+  },
+  "original": {
+    "warmups": [
+      {
+        "volume": 1,
+        "ms": 2.986917,
+        "http": 200
+      },
+      {
+        "volume": 2,
+        "ms": 1.90675,
+        "http": 200
+      },
+      {
+        "volume": 3,
+        "ms": 1.602375,
+        "http": 200
+      },
+      {
+        "volume": 4,
+        "ms": 2.03475,
+        "http": 200
+      },
+      {
+        "volume": 5,
+        "ms": 2.051083,
+        "http": 200
+      }
+    ],
+    "warmupSummary": {
+      "n": 5,
+      "limitMs": 1500,
+      "maxMs": 2.986917,
+      "p95Ms": 2.986917,
+      "failed": 0,
+      "overLimit": 0,
+      "timeouts": 0,
+      "degraded": 0,
+      "normal": 5
+    },
+    "samples": [
+      {
+        "volume": 1,
+        "ms": 1.764875,
+        "http": 200
+      },
+      {
+        "volume": 2,
+        "ms": 1.67625,
+        "http": 200
+      },
+      {
+        "volume": 3,
+        "ms": 1.989166,
+        "http": 200
+      },
+      {
+        "volume": 4,
+        "ms": 1.817875,
+        "http": 200
+      },
+      {
+        "volume": 5,
+        "ms": 2.222833,
+        "http": 200
+      },
+      {
+        "volume": 6,
+        "ms": 1.864417,
+        "http": 200
+      },
+      {
+        "volume": 7,
+        "ms": 1.96275,
+        "http": 200
+      },
+      {
+        "volume": 8,
+        "ms": 1.891167,
+        "http": 200
+      },
+      {
+        "volume": 9,
+        "ms": 1.8385,
+        "http": 200
+      },
+      {
+        "volume": 10,
+        "ms": 1.842875,
+        "http": 200
+      },
+      {
+        "volume": 11,
+        "ms": 1.871125,
+        "http": 200
+      },
+      {
+        "volume": 12,
+        "ms": 2.109375,
+        "http": 200
+      },
+      {
+        "volume": 13,
+        "ms": 2.328208,
+        "http": 200
+      },
+      {
+        "volume": 14,
+        "ms": 2.017042,
+        "http": 200
+      },
+      {
+        "volume": 15,
+        "ms": 2.088583,
+        "http": 200
+      },
+      {
+        "volume": 16,
+        "ms": 2.251916,
+        "http": 200
+      },
+      {
+        "volume": 17,
+        "ms": 2.275417,
+        "http": 200
+      },
+      {
+        "volume": 18,
+        "ms": 2.033584,
+        "http": 200
+      },
+      {
+        "volume": 19,
+        "ms": 2.084167,
+        "http": 200
+      },
+      {
+        "volume": 20,
+        "ms": 2.157417,
+        "http": 200
+      },
+      {
+        "volume": 21,
+        "ms": 2.027791,
+        "http": 200
+      },
+      {
+        "volume": 22,
+        "ms": 1.890208,
+        "http": 200
+      },
+      {
+        "volume": 23,
+        "ms": 1.959042,
+        "http": 200
+      },
+      {
+        "volume": 24,
+        "ms": 1.68625,
+        "http": 200
+      },
+      {
+        "volume": 25,
+        "ms": 1.629875,
+        "http": 200
+      },
+      {
+        "volume": 26,
+        "ms": 1.545,
+        "http": 200
+      },
+      {
+        "volume": 27,
+        "ms": 1.860667,
+        "http": 200
+      },
+      {
+        "volume": 28,
+        "ms": 1.783708,
+        "http": 200
+      },
+      {
+        "volume": 29,
+        "ms": 1.874083,
+        "http": 200
+      },
+      {
+        "volume": 30,
+        "ms": 1.549083,
+        "http": 200
+      }
+    ],
+    "summary": {
+      "n": 30,
+      "limitMs": 1500,
+      "maxMs": 2.328208,
+      "p95Ms": 2.275417,
+      "failed": 0,
+      "overLimit": 0,
+      "timeouts": 0,
+      "degraded": 0,
+      "normal": 30
+    }
+  },
+  "search": {
+    "warmups": [
+      {
+        "case": 1,
+        "question": "时间片轮转中用完配额后怎样排队？",
+        "topic": "时间片轮转",
+        "ms": 7.984792,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 1,
+            "paragraph": 8
+          },
+          {
+            "volume": 1,
+            "paragraph": 3
+          },
+          {
+            "volume": 1,
+            "paragraph": 2
+          },
+          {
+            "volume": 1,
+            "paragraph": 1
+          }
+        ]
+      },
+      {
+        "case": 2,
+        "question": "最短作业优先会让哪类工作等待更久？",
+        "topic": "最短作业优先",
+        "ms": 9.053375,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 2,
+            "paragraph": 8
+          },
+          {
+            "volume": 2,
+            "paragraph": 28
+          },
+          {
+            "volume": 2,
+            "paragraph": 13
+          },
+          {
+            "volume": 2,
+            "paragraph": 3
+          }
+        ]
+      },
+      {
+        "case": 3,
+        "question": "多级反馈队列如何区分不同任务？",
+        "topic": "多级反馈队列",
+        "ms": 9.103417,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 3,
+            "paragraph": 3
+          },
+          {
+            "volume": 3,
+            "paragraph": 8
+          },
+          {
+            "volume": 3,
+            "paragraph": 13
+          },
+          {
+            "volume": 3,
+            "paragraph": 18
+          }
+        ]
+      },
+      {
+        "case": 4,
+        "question": "上下文切换要保存什么状态？",
+        "topic": "上下文切换",
+        "ms": 6.898,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 4,
+            "paragraph": 3
+          },
+          {
+            "volume": 4,
+            "paragraph": 8
+          },
+          {
+            "volume": 4,
+            "paragraph": 13
+          },
+          {
+            "volume": 4,
+            "paragraph": 18
+          }
+        ]
+      },
+      {
+        "case": 5,
+        "question": "优先级反转为何会拖慢关键任务？",
+        "topic": "优先级反转",
+        "ms": 8.123708,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 5,
+            "paragraph": 3
+          },
+          {
+            "volume": 5,
+            "paragraph": 8
+          },
+          {
+            "volume": 5,
+            "paragraph": 33
+          },
+          {
+            "volume": 5,
+            "paragraph": 13
+          }
+        ]
+      }
+    ],
+    "warmupSummary": {
+      "n": 5,
+      "limitMs": 2000,
+      "maxMs": 9.103417,
+      "p95Ms": 9.103417,
+      "failed": 0,
+      "overLimit": 0,
+      "timeouts": 0,
+      "degraded": 0,
+      "normal": 5
+    },
+    "samples": [
+      {
+        "case": 1,
+        "question": "时间片轮转中用完配额后怎样排队？",
+        "topic": "时间片轮转",
+        "ms": 8.157792,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 1,
+            "paragraph": 8
+          },
+          {
+            "volume": 1,
+            "paragraph": 3
+          },
+          {
+            "volume": 1,
+            "paragraph": 2
+          },
+          {
+            "volume": 1,
+            "paragraph": 1
+          }
+        ]
+      },
+      {
+        "case": 2,
+        "question": "最短作业优先会让哪类工作等待更久？",
+        "topic": "最短作业优先",
+        "ms": 7.981333,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 2,
+            "paragraph": 8
+          },
+          {
+            "volume": 2,
+            "paragraph": 28
+          },
+          {
+            "volume": 2,
+            "paragraph": 13
+          },
+          {
+            "volume": 2,
+            "paragraph": 3
+          }
+        ]
+      },
+      {
+        "case": 3,
+        "question": "多级反馈队列如何区分不同任务？",
+        "topic": "多级反馈队列",
+        "ms": 8.803375,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 3,
+            "paragraph": 3
+          },
+          {
+            "volume": 3,
+            "paragraph": 8
+          },
+          {
+            "volume": 3,
+            "paragraph": 13
+          },
+          {
+            "volume": 3,
+            "paragraph": 18
+          }
+        ]
+      },
+      {
+        "case": 4,
+        "question": "上下文切换要保存什么状态？",
+        "topic": "上下文切换",
+        "ms": 6.7685,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 4,
+            "paragraph": 3
+          },
+          {
+            "volume": 4,
+            "paragraph": 8
+          },
+          {
+            "volume": 4,
+            "paragraph": 13
+          },
+          {
+            "volume": 4,
+            "paragraph": 18
+          }
+        ]
+      },
+      {
+        "case": 5,
+        "question": "优先级反转为何会拖慢关键任务？",
+        "topic": "优先级反转",
+        "ms": 8.487459,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 5,
+            "paragraph": 3
+          },
+          {
+            "volume": 5,
+            "paragraph": 8
+          },
+          {
+            "volume": 5,
+            "paragraph": 33
+          },
+          {
+            "volume": 5,
+            "paragraph": 13
+          }
+        ]
+      },
+      {
+        "case": 6,
+        "question": "信号量怎样控制资源数量？",
+        "topic": "信号量",
+        "ms": 7.559041,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 6,
+            "paragraph": 3
+          },
+          {
+            "volume": 6,
+            "paragraph": 8
+          },
+          {
+            "volume": 6,
+            "paragraph": 13
+          },
+          {
+            "volume": 6,
+            "paragraph": 18
+          }
+        ]
+      },
+      {
+        "case": 7,
+        "question": "互斥锁能保护哪一段代码？",
+        "topic": "互斥锁",
+        "ms": 6.164625,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 7,
+            "paragraph": 3
+          },
+          {
+            "volume": 7,
+            "paragraph": 33
+          },
+          {
+            "volume": 7,
+            "paragraph": 13
+          },
+          {
+            "volume": 7,
+            "paragraph": 18
+          }
+        ]
+      },
+      {
+        "case": 8,
+        "question": "条件变量被唤醒后为何仍需检查？",
+        "topic": "条件变量",
+        "ms": 6.160292,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 8,
+            "paragraph": 3
+          },
+          {
+            "volume": 8,
+            "paragraph": 8
+          },
+          {
+            "volume": 8,
+            "paragraph": 13
+          },
+          {
+            "volume": 8,
+            "paragraph": 21
+          }
+        ]
+      },
+      {
+        "case": 9,
+        "question": "读写锁允许哪些操作并行？",
+        "topic": "读写锁",
+        "ms": 7.218083,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 9,
+            "paragraph": 3
+          },
+          {
+            "volume": 9,
+            "paragraph": 8
+          },
+          {
+            "volume": 9,
+            "paragraph": 13
+          },
+          {
+            "volume": 9,
+            "paragraph": 48
+          }
+        ]
+      },
+      {
+        "case": 10,
+        "question": "银行家算法在授予请求前验证什么？",
+        "topic": "银行家算法",
+        "ms": 6.642791,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 10,
+            "paragraph": 13
+          },
+          {
+            "volume": 10,
+            "paragraph": 3
+          },
+          {
+            "volume": 10,
+            "paragraph": 8
+          },
+          {
+            "volume": 10,
+            "paragraph": 43
+          }
+        ]
+      },
+      {
+        "case": 11,
+        "question": "死锁预防为什么能用统一加锁次序？",
+        "topic": "死锁预防",
+        "ms": 5.971334,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 11,
+            "paragraph": 3
+          },
+          {
+            "volume": 11,
+            "paragraph": 8
+          },
+          {
+            "volume": 11,
+            "paragraph": 13
+          },
+          {
+            "volume": 11,
+            "paragraph": 18
+          }
+        ]
+      },
+      {
+        "case": 12,
+        "question": "缺页中断怎样恢复合法访问？",
+        "topic": "缺页中断",
+        "ms": 8.105833,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 12,
+            "paragraph": 3
+          },
+          {
+            "volume": 12,
+            "paragraph": 8
+          },
+          {
+            "volume": 12,
+            "paragraph": 13
+          },
+          {
+            "volume": 12,
+            "paragraph": 43
+          }
+        ]
+      },
+      {
+        "case": 13,
+        "question": "写时复制何时才分配独立副本？",
+        "topic": "写时复制",
+        "ms": 6.829209,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 13,
+            "paragraph": 3
+          },
+          {
+            "volume": 13,
+            "paragraph": 8
+          },
+          {
+            "volume": 13,
+            "paragraph": 13
+          },
+          {
+            "volume": 13,
+            "paragraph": 18
+          }
+        ]
+      },
+      {
+        "case": 14,
+        "question": "地址转换如何得到物理位置？",
+        "topic": "地址转换",
+        "ms": 6.045584,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 14,
+            "paragraph": 3
+          },
+          {
+            "volume": 14,
+            "paragraph": 28
+          },
+          {
+            "volume": 14,
+            "paragraph": 8
+          },
+          {
+            "volume": 14,
+            "paragraph": 13
+          }
+        ]
+      },
+      {
+        "case": 15,
+        "question": "快表为什么能减少访存次数？",
+        "topic": "快表",
+        "ms": 5.709167,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 15,
+            "paragraph": 3
+          },
+          {
+            "volume": 15,
+            "paragraph": 8
+          },
+          {
+            "volume": 15,
+            "paragraph": 13
+          },
+          {
+            "volume": 15,
+            "paragraph": 1
+          }
+        ]
+      },
+      {
+        "case": 16,
+        "question": "工作集描述哪个时间范围的访问？",
+        "topic": "工作集",
+        "ms": 7.894417,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 16,
+            "paragraph": 8
+          },
+          {
+            "volume": 16,
+            "paragraph": 3
+          },
+          {
+            "volume": 16,
+            "paragraph": 13
+          },
+          {
+            "volume": 16,
+            "paragraph": 5
+          }
+        ]
+      },
+      {
+        "case": 17,
+        "question": "内存抖动时处理器为何利用率低？",
+        "topic": "内存抖动",
+        "ms": 7.315959,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 17,
+            "paragraph": 3
+          },
+          {
+            "volume": 17,
+            "paragraph": 8
+          },
+          {
+            "volume": 17,
+            "paragraph": 18
+          },
+          {
+            "volume": 17,
+            "paragraph": 13
+          }
+        ]
+      },
+      {
+        "case": 18,
+        "question": "伙伴系统怎样合并空闲块？",
+        "topic": "伙伴系统",
+        "ms": 7.424084,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 18,
+            "paragraph": 3
+          },
+          {
+            "volume": 18,
+            "paragraph": 2
+          },
+          {
+            "volume": 18,
+            "paragraph": 8
+          },
+          {
+            "volume": 18,
+            "paragraph": 13
+          }
+        ]
+      },
+      {
+        "case": 19,
+        "question": "外部碎片为何会导致连续分配失败？",
+        "topic": "外部碎片",
+        "ms": 7.219959,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 19,
+            "paragraph": 3
+          },
+          {
+            "volume": 19,
+            "paragraph": 8
+          },
+          {
+            "volume": 19,
+            "paragraph": 17
+          },
+          {
+            "volume": 19,
+            "paragraph": 13
+          }
+        ]
+      },
+      {
+        "case": 20,
+        "question": "直接内存访问由谁搬运数据？",
+        "topic": "直接内存访问",
+        "ms": 8.079084,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 20,
+            "paragraph": 8
+          },
+          {
+            "volume": 20,
+            "paragraph": 3
+          },
+          {
+            "volume": 20,
+            "paragraph": 13
+          },
+          {
+            "volume": 20,
+            "paragraph": 43
+          }
+        ]
+      },
+      {
+        "case": 21,
+        "question": "中断向量指向什么位置？",
+        "topic": "中断向量",
+        "ms": 7.185291,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 21,
+            "paragraph": 3
+          },
+          {
+            "volume": 21,
+            "paragraph": 8
+          },
+          {
+            "volume": 21,
+            "paragraph": 13
+          },
+          {
+            "volume": 21,
+            "paragraph": 27
+          }
+        ]
+      },
+      {
+        "case": 22,
+        "question": "磁盘寻道时间与什么运动有关？",
+        "topic": "磁盘寻道",
+        "ms": 7.079958,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 22,
+            "paragraph": 8
+          },
+          {
+            "volume": 22,
+            "paragraph": 3
+          },
+          {
+            "volume": 22,
+            "paragraph": 13
+          },
+          {
+            "volume": 22,
+            "paragraph": 18
+          }
+        ]
+      },
+      {
+        "case": 23,
+        "question": "索引节点记录了哪些文件信息？",
+        "topic": "索引节点",
+        "ms": 8.350625,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 23,
+            "paragraph": 3
+          },
+          {
+            "volume": 23,
+            "paragraph": 8
+          },
+          {
+            "volume": 23,
+            "paragraph": 13
+          },
+          {
+            "volume": 23,
+            "paragraph": 18
+          }
+        ]
+      },
+      {
+        "case": 24,
+        "question": "硬链接与原来的目录项共享什么？",
+        "topic": "硬链接",
+        "ms": 8.025,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 24,
+            "paragraph": 3
+          },
+          {
+            "volume": 24,
+            "paragraph": 13
+          },
+          {
+            "volume": 24,
+            "paragraph": 18
+          },
+          {
+            "volume": 24,
+            "paragraph": 23
+          }
+        ]
+      },
+      {
+        "case": 25,
+        "question": "符号链接为何可能失效？",
+        "topic": "符号链接",
+        "ms": 7.509375,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 25,
+            "paragraph": 3
+          },
+          {
+            "volume": 25,
+            "paragraph": 8
+          },
+          {
+            "volume": 25,
+            "paragraph": 13
+          },
+          {
+            "volume": 25,
+            "paragraph": 18
+          }
+        ]
+      },
+      {
+        "case": 26,
+        "question": "日志文件系统怎样协助崩溃恢复？",
+        "topic": "日志文件系统",
+        "ms": 7.983916,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 26,
+            "paragraph": 3
+          },
+          {
+            "volume": 26,
+            "paragraph": 8
+          },
+          {
+            "volume": 26,
+            "paragraph": 13
+          },
+          {
+            "volume": 26,
+            "paragraph": 18
+          }
+        ]
+      },
+      {
+        "case": 27,
+        "question": "管道通信如何实现单向传递？",
+        "topic": "管道通信",
+        "ms": 5.963625,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 27,
+            "paragraph": 13
+          },
+          {
+            "volume": 27,
+            "paragraph": 8
+          },
+          {
+            "volume": 27,
+            "paragraph": 18
+          },
+          {
+            "volume": 27,
+            "paragraph": 23
+          }
+        ]
+      },
+      {
+        "case": 28,
+        "question": "共享内存为何还需要同步？",
+        "topic": "共享内存",
+        "ms": 8.107166,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 28,
+            "paragraph": 3
+          },
+          {
+            "volume": 28,
+            "paragraph": 8
+          },
+          {
+            "volume": 28,
+            "paragraph": 13
+          },
+          {
+            "volume": 28,
+            "paragraph": 18
+          }
+        ]
+      },
+      {
+        "case": 29,
+        "question": "系统调用如何进入内核？",
+        "topic": "系统调用",
+        "ms": 7.989792,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 29,
+            "paragraph": 3
+          },
+          {
+            "volume": 29,
+            "paragraph": 8
+          },
+          {
+            "volume": 29,
+            "paragraph": 13
+          },
+          {
+            "volume": 29,
+            "paragraph": 18
+          }
+        ]
+      },
+      {
+        "case": 30,
+        "question": "虚拟机监控器怎样隔离来宾？",
+        "topic": "虚拟机监控器",
+        "ms": 6.414667,
+        "http": 200,
+        "method": "VECTOR",
+        "hits": [
+          {
+            "volume": 30,
+            "paragraph": 3
+          },
+          {
+            "volume": 30,
+            "paragraph": 8
+          },
+          {
+            "volume": 30,
+            "paragraph": 13
+          },
+          {
+            "volume": 30,
+            "paragraph": 18
+          }
+        ]
+      }
+    ],
+    "summary": {
+      "n": 30,
+      "limitMs": 2000,
+      "maxMs": 8.803375,
+      "p95Ms": 8.487459,
+      "failed": 0,
+      "overLimit": 0,
+      "timeouts": 0,
+      "degraded": 0,
+      "normal": 30
+    }
+  },
+  "controls": {
+    "crossClass": true,
+    "history": true,
+    "noMatch": true,
+    "injectedOutage": "RETRIEVAL_UNAVAILABLE",
+    "current": {
+      "ms": 4.780916002346203,
+      "method": "VECTOR",
+      "hits": 1
+    },
+    "unavailable": {
+      "ms": 4.411750007420778,
+      "method": "KEYWORD",
+      "hits": 1
+    },
+    "deadline": {
+      "ms": 2008.4329589735717,
+      "method": "KEYWORD",
+      "hits": 1
+    },
+    "revokedDuringQuery": true,
+    "revoked": true
+  },
+  "resources": {
+    "workAllocatedBytes": 10903552,
+    "temporaryRemoved": true,
+    "peakRssBytes": 141721600
+  },
+  "passedLocalChecks": true
+}

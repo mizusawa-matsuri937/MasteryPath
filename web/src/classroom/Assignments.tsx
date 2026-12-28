@@ -195,7 +195,7 @@ function StudentQuestion({ task, item, refresh, denied, onProgress, paused, draf
     ? { ...feedback, explanation: undefined, correctAnswer: undefined } : feedback
   return (
     <>
-      <StudyCard card={card} drafts={drafts} feedback={allowed} readOnly={!canSubmit} allowRetry={canSubmit}
+      <StudyCard courseId={task.scopeId} card={card} drafts={drafts} feedback={allowed} readOnly={!canSubmit} allowRetry={canSubmit}
         onIssued={next => accept({ card: next, feedback: null })} onDenied={denied}
         onAnswered={() => { refresh(); onProgress() }} onReport={refresh} />
       <Problem message={error} retry={refresh} />

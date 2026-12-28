@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { CheckCircle2, CircleAlert, CircleMinus, Flag, RefreshCw, RotateCcw } from 'lucide-react'
 import { ApiError, key, request, send } from '../api'
 import { useAction } from '../components/hooks'
+import { MistakeLink } from '../features'
 import { Problem } from '../components/ui'
 import { MathText } from './MathText'
 import { formatTime, percentage, type Attempt, type Card, type CardProps, type Feedback } from './types'
@@ -58,7 +59,7 @@ function AttemptChain(props: Props) {
     onIssued={props.onIssued ?? setRetry} />
 }
 
-function CardRound({ card, drafts, feedback, readOnly, allowRetry, footer, onAnswered, onReport, onIssued, onDenied }: Props) {
+function CardRound({ card, courseId, drafts, feedback, readOnly, allowRetry, footer, onAnswered, onReport, onIssued, onDenied }: Props) {
   const { kind, source, attemptId } = card
   const origin = card.origin
   const ai = origin ? origin === 'AI' : source === 'TUTOR' || source === 'COACH'
@@ -205,6 +206,8 @@ function CardRound({ card, drafts, feedback, readOnly, allowRetry, footer, onAns
           )}
         </fieldset>
         {result && <FeedbackPanel value={result} />}
+        {result && courseId === card.scopeId && !inactive && !card.mistakeId && source !== 'SIMILAR' &&
+          <div className="mp-card-entry"><MistakeLink courseId={courseId} source={{ attemptId }} /></div>}
         <Problem message={error} />
         {notice && !inactive && <p className="mp-card-status" role="status">{notice}</p>}
         {!locked && (!result || canRetry) && <div className="mp-card-actions">

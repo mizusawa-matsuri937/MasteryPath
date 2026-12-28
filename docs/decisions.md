@@ -89,13 +89,19 @@ M3 联调期间调整了启动与验收流程。默认用无权重词元向量�
 
 [#10](https://github.com/mizusawa-matsuri937/MasteryPath/issues/10)　实现微信小程序学习、登录与到期摘要 · [交付条件](tasks.md#dev-010)
 
+微信仅接受平台换证身份，建档须明确确认。网页与小程序通过两分钟挑战关联，已有账号绑定追加手机六位配对码，由发起网页确认。开发者工具的同站点请求需同时核对客户端标志和官方来源中的应用编号，不能据此授予会话或任何角色。北京日期下预占一次摘要并扣除一次授权，结果未知时不重复发送，可能漏送一次。见[平台交接](../contracts/m4-wechat.md)和[验证记录](../evidence/M4/DEV-010/verification.md)。
+
 ### DEV-011
 
 [#11](https://github.com/mizusawa-matsuri937/MasteryPath/issues/11)　实现个人与班级学情统计、Web 报告和 PDF 导出 · [交付条件](tasks.md#dev-011)
 
+报告按北京时间还原期末快照和历史复习轮次。班级先验任课关系，再去重、合并可比项并检查相关集合相减的剩余人数。潜在披露小样本的总项也要隐藏。建议只能取允许展示的汇总，不负责计算。导出个人 PDF 前复核当前授权和统计。见[报告口径](../contracts/m4-reports.md)和[验证记录](../evidence/M4/DEV-011/verification.md)。
+
 ### DEV-012
 
 [#12](https://github.com/mizusawa-matsuri937/MasteryPath/issues/12)　实现错题录入、人工校对与同类题练习 · [交付条件](tasks.md#dev-012)
+
+错题保留原始作业与每张题卡的签发知识点。重发和改点后依然按当前权限复核。原图保留在本人的受控范围内，识别超时转手动校对。确认稿、首版和首轮同时保存。有效判分才会把错题轮次与进度、排期一并提交。教师题先选，生成候选与独立求解冲突至多再尝试一轮。见[错题来源与变式](../contracts/m4-mistakes.md)和[验证记录](../evidence/M4/DEV-012/verification.md)。
 
 ### DEV-013
 

@@ -1,0 +1,40 @@
+{
+  "version": "0.5",
+  "purpose": "课程错题及跨端重放示例，所有标识均为测试别名，实际来源由签发记录确定。",
+  "origin": {
+    "scopeId":"course-a",
+    "pointId":"point-a",
+    "assignmentId":"assignment-restricted",
+    "attemptId":"student-attempt-1",
+    "cardVersion":"teacher-card-v1",
+    "source":"ASSIGNMENT",
+    "answer":"RR"
+  },
+  "confirm": {
+    "scopeId":"course-a",
+    "pointId":"point-a",
+    "attemptId":"student-attempt-1",
+    "stem":"先到先服务的英文缩写是什么？",
+    "answer":"RR",
+    "cause":"概念不清",
+    "clientId":"confirm-synthetic"
+  },
+  "variant": {
+    "origin":"TEACHER",
+    "source":"SIMILAR",
+    "assignmentId":"assignment-restricted",
+    "pointId":"point-a",
+    "scopeId":"course-a",
+    "mistakeId":"mistake-1",
+    "attemptId":"similar-1",
+    "cardVersion":"teacher-card-comparison"
+  },
+  "timeline": [
+    {"at":"2026-12-30T19:00:00+08:00","action":"SUBMIT_ORIGINAL"},
+    {"at":"2026-12-30T19:05:00+08:00","action":"CONFIRM","round":1,"understoodCount":0},
+    {"at":"2026-12-30T19:50:00+08:00","action":"EXTEND","deadline":"2026-12-31T20:00:00+08:00"},
+    {"at":"2026-12-30T20:00:00+08:00","action":"SUBMIT_VARIANT","answer":"RR","round":2,"understoodCount":1,"canExplain":false},
+    {"at":"2026-12-30T20:02:00+08:00","action":"REPLAY","answer":"RR","round":2,"understoodCount":1,"canExplain":false},
+    {"at":"2026-12-31T20:00:00+08:00","action":"REPLAY","answer":"RR","round":2,"understoodCount":1,"canExplain":true}
+  ]
+}

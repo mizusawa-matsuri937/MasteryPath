@@ -1,0 +1,70 @@
+<view class="page home">
+  <view class="row welcome">
+    <view class="flex">
+      <view class="eyebrow">学习空间</view>
+      <view class="title">你好，{{name}}</view>
+    </view>
+    <image class="home-mark" src="/assets/mark.svg" mode="aspectFit" />
+  </view>
+
+  <view wx:if="{{loading && due === null && !next}}" class="panel muted">正在查看学习进度…</view>
+  <navigator wx:elif="{{due > 0}}" class="focus" url="{{reviewUrl}}" open-type="switchTab">
+    <view class="eyebrow">按计划复习</view>
+    <view class="focus-title"><text class="count">{{due}}</text> 个知识点到期</view>
+    <view class="focus-note" wx:if="{{overdue}}">有 {{overdue}} 项已逾期，优先完成最早到期的一项。</view>
+    <view class="focus-note" wx:else>完成一次可判分练习后，系统会更新下一次复习时间。</view>
+    <view class="focus-go">查看复习清单<view class="arrow" /></view>
+  </navigator>
+  <navigator wx:elif="{{next}}" class="focus" url="{{next.href}}">
+    <view class="eyebrow">建议学习</view>
+    <view class="focus-title">{{next.name}}</view>
+    <view class="focus-note">{{next.path}} · {{next.module}}</view>
+    <view class="focus-go">进入知识点<view class="arrow" /></view>
+  </navigator>
+  <navigator wx:else class="focus" url="{{studyUrl}}">
+    <view class="eyebrow">自主练习</view>
+    <view class="focus-title">从一个知识点开始</view>
+    <view class="focus-note">选择路径或课程，向导师提问，做一道练习。</view>
+    <view class="focus-go">选择知识点<view class="arrow" /></view>
+  </navigator>
+  <view class="row review-link" wx:if="{{due === 0}}">
+    <text class="muted">暂无到期任务</text>
+    <navigator class="link" open-type="switchTab" url="{{reviewUrl}}">查看复习安排</navigator>
+  </view>
+  <view wx:if="{{reviewError}}" class="error" role="alert">
+    <view>复习清单未更新。{{reviewError}}</view><button class="link" bindtap="refresh">重新读取</button>
+  </view>
+
+  <view class="actions">
+    <navigator wx:for="{{actions}}" wx:key="page" class="action" url="{{item.href}}">
+      <view class="symbol {{item.page}}" aria-hidden="true"><view class="detail" /></view>
+      <text>{{item.label}}</text>
+    </navigator>
+  </view>
+  <view class="row path-title">
+    <view class="section-title">学习路径</view>
+    <navigator class="link" url="{{studyUrl}}">选择知识点</navigator>
+  </view>
+  <view class="error" role="alert" wx:if="{{pathError}}">
+    <view>学习路径未更新。{{pathError}}</view><button class="link" bindtap="refresh">重新读取</button>
+  </view>
+  <view wx:elif="{{loading && !paths.length}}" class="muted">正在读取路径…</view>
+  <view wx:elif="{{!paths.length}}">
+    <view class="subtitle">还没有个人路径。可在 Web 端创建路径，也可以用邀请码加入课程。</view>
+    <navigator class="link" url="/pages/course/index">加入课程<view class="arrow" /></navigator>
+  </view>
+  <navigator wx:for="{{paths}}" wx:key="id" url="{{item.href}}" class="menu-row">
+    <view class="flex">
+      <view class="menu-title">{{item.topic}}</view>
+      <view class="muted" wx:if="{{item.total}}">已掌握 {{item.learned}} / {{item.total}} 个知识点</view>
+      <view class="muted" wx:else>请先在 Web 端补充知识点。</view>
+      <view class="progress" wx:if="{{item.total}}" aria-hidden="true"><view style="width: {{item.ratio}}%;" /></view>
+    </view>
+    <view class="arrow" />
+  </navigator>
+  <view wx:if="{{pageCount > 1}}" class="row pager">
+    <button class="btn compact" disabled="{{!pageIndex || loading}}" bindtap="turn" data-step="-1">上一页</button>
+    <text class="muted">{{pageIndex + 1}} / {{pageCount}}</text>
+    <button class="btn compact" disabled="{{pageIndex + 1 >= pageCount || loading}}" bindtap="turn" data-step="1">下一页</button>
+  </view>
+</view>

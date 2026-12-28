@@ -1,5 +1,7 @@
 """同源约束、请求上限与面向客户端的稳定错误体。"""
 
+import os
+import re
 import sqlite3
 
 from fastapi import FastAPI, Request
@@ -44,6 +46,25 @@ def install_error_handlers(app: FastAPI) -> None:
         return error(503, "STORAGE_UNAVAILABLE", "数据暂时无法读取或保存，请重试。")
 
 
+def _wechat_devtools(headers: Headers) -> bool:
+    """Accept the official IDE's same-site classification without enabling browser CORS.
+
+    This only distinguishes a request context. It grants neither a session nor a role.
+    """
+    if (
+        headers.getlist("sec-fetch-site") != ["same-site"]
+        or headers.getlist("x-mp-client") != ["miniprogram"]
+        or headers.getlist("origin")
+        or len(headers.getlist("referer")) != 1
+    ):
+        return False
+    app_id = os.environ.get("MP_WECHAT_APP_ID", "")
+    return bool(
+        re.fullmatch(r"wx[0-9a-fA-F]{16}", app_id)
+        and headers["referer"].startswith(f"https://servicewechat.com/{app_id}/")
+    )
+
+
 class ApiBoundary:
     """使用 ASGI 接口，避免截断后续的导师事件流。"""
 
@@ -60,7 +81,8 @@ class ApiBoundary:
             site = headers.get("sec-fetch-site", "none")
             expected = f"{scope['scheme']}://{headers.get('host', '')}".lower()
             if (
-                site not in ("none", "same-origin")
+                (site not in ("none", "same-origin") and not _wechat_devtools(headers))
+                or len(headers.getlist("sec-fetch-site")) > 1
                 or len(headers.getlist("origin")) > 1
                 or (origin is not None and origin.lower() != expected)
             ):

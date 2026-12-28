@@ -111,7 +111,7 @@
 .answer-notice, .writing { color: var(--muted); font-size: 13px; margin-top: 9px; }
 .answer-notice + .answer-body { margin-top: 10px; }
 .answer-notice.warn { color: #925522; }
-.answer-tools { display: flex; gap: 12px; align-items: center; margin-top: 13px; }
+.answer-tools { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 13px; }
 .answer-tools .link { color: #60736b; font-size: 12px; }
 .answer-tools .link:hover { color: var(--green); }
 .answer-tools .link svg { width: 14px; }
