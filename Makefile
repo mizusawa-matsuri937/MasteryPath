@@ -1,4 +1,4 @@
-.PHONY: setup web build start dev test check migrate
+.PHONY: setup web build start dev test check migrate test-node
 PY = .venv/bin/python
 setup:
 	uv sync --frozen
@@ -24,6 +24,9 @@ check:
 	python3 tools/check.py
 	$(PY) -m ruff check server learning contracts tests deploy tools --extend-select E9,F63,F7,F82
 
-test: check
+test-node:
+	node --test --test-concurrency=1 tests/mini/*.test.mjs tests/performance/client/*.test.mjs
+
+test: check test-node
 	$(PY) -m pytest -q
 	npm --prefix web test
