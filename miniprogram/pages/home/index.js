@@ -1,7 +1,7 @@
 const api = require('../../common/api')
 const plan = require('../../common/plan')
 
-const blank = { paths: [], next: null, due: null, overdue: 0, pathError: '', reviewError: '' }
+const blank = { paths: [], pageCount: 1, pageIndex: 0, next: null, due: null, overdue: 0, pathError: '', reviewError: '' }
 Page({
   data: Object.assign({}, blank, {
     name: '', loading: true, studyUrl: api.url('study'), reviewUrl: api.url('reviews'),
@@ -25,6 +25,12 @@ Page({
   async onPullDownRefresh() {
     try { await this.refresh() } finally { wx.stopPullDownRefresh() }
   },
+  turn(event) {
+    if (!this.view || !this.view.paths || this.data.loading) return
+    const shown = plan.section(this.view.paths, this.data.pageIndex + Number(event.currentTarget.dataset.step))
+    this.setData({ paths: shown.items, pageIndex: shown.pageIndex })
+    wx.pageScrollTo({ selector: '.path-title', duration: 180 })
+  },
   async refresh() {
     if (!api.requireLogin()) return
     const actor = api.learnerId()
@@ -34,7 +40,7 @@ Page({
     await Promise.all([
       api.request('/reviews').then(({ items }) => {
         if (!live()) return
-        const { overdue } = plan.summary(items)
+        const overdue = items.filter(item => item.overdue).length
         api.updateBadge(items)
         this.setData({ due: items.length, overdue })
       }).catch(error => {
@@ -44,9 +50,13 @@ Page({
         }
       }),
       api.request('/paths').then(({ items }) => {
-        if (live()) this.setData(plan.paths(items))
+        if (!live()) return
+        const { paths, next } = plan.paths(items)
+        view.paths = paths
+        const shown = plan.section(paths, this.data.pageIndex)
+        this.setData({ paths: shown.items, next, pageCount: shown.pageCount, pageIndex: shown.pageIndex })
       }).catch(error => {
-        if (live()) this.setData({ paths: [], next: null, pathError: api.errorText(error) })
+        if (live()) this.setData({ paths: [], pageIndex: 0, pageCount: 1, next: null, pathError: api.errorText(error) })
       }),
     ])
     if (live()) this.setData({ loading: false })

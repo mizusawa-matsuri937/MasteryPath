@@ -2,7 +2,7 @@
   <view class="row heading">
     <view class="flex">
       <view class="eyebrow">个人与课程 · 北京时间</view>
-      <view class="title">{{loading || error ? '复习清单' : rows.length ? rows.length + ' 个知识点到期' : '复习清单'}}</view>
+      <view class="title">{{loading || error ? '复习清单' : total ? total + ' 个知识点到期' : '复习清单'}}</view>
     </view>
     <button class="link" disabled="{{busy || loading}}" bindtap="refresh">刷新清单</button>
   </view>
@@ -21,7 +21,7 @@
     </view>
     <view class="timeline">
       <view wx:for="{{rows}}" wx:key="roundId" class="task">
-        <view class="index {{item.overdue ? 'late' : ''}}" aria-hidden="true">{{index + 1}}</view>
+        <view class="index {{item.overdue ? 'late' : ''}}" aria-hidden="true">{{start + index + 1}}</view>
         <view class="flex">
           <view class="topic">{{item.pointName}}<text wx:if="{{item.overdue}}" class="tag warn">已逾期</text></view>
           <navigator class="source" url="{{item.href}}">{{item.scopeKind === 'COURSE' ? '课程' : '路径'}} · {{item.scopeName}}<view class="arrow" /></navigator>
@@ -52,6 +52,11 @@
           </view>
         </view>
       </view>
+    </view>
+    <view wx:if="{{pageCount > 1}}" class="row pager">
+      <button class="btn compact" disabled="{{!pageIndex || loading || busy}}" bindtap="turn" data-step="-1">上一页</button>
+      <text class="muted">{{pageIndex + 1}} / {{pageCount}}</text>
+      <button class="btn compact" disabled="{{pageIndex + 1 >= pageCount || loading || busy}}" bindtap="turn" data-step="1">下一页</button>
     </view>
   </block>
   <navigator wx:if="{{!loading}}" class="menu-row subscribe" url="/pages/account/index" open-type="switchTab">
