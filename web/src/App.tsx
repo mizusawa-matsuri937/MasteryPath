@@ -198,7 +198,7 @@ function Workspace({ initial }: { initial: WorkspaceData }) {
               <LibraryBig />资料库
             </a>
             <a href="#/courses" aria-current={page === 'courses' ? 'page' : undefined}><GraduationCap />我的课程</a>
-            {features.map(item => <a key={item.page} href={'#/' + item.page} aria-current={page === item.page ? 'page' : undefined}>
+            {features.filter(item => user || !item.requiresAccount).map(item => <a key={item.page} href={'#/' + item.page} aria-current={page === item.page ? 'page' : undefined}>
               <item.Icon />{item.label}
             </a>)}
             <a href="#/flags" aria-current={page === 'flags' ? 'page' : undefined}><Flag />报错记录</a>
@@ -258,7 +258,9 @@ function Workspace({ initial }: { initial: WorkspaceData }) {
             : page === 'admin' ? user?.isAdmin ? <Suspense fallback={<Loading />}>
               <AdminPage tab={id === 'accounts' || id === 'settings' || id === 'audit' ? id : 'applications'} accountId={user.id} key={screen.hash} />
             </Suspense> : <section className="content"><Problem message="需要系统管理员权限。" /><a href="#/" className="link">返回学习空间</a></section>
-            : feature ? <feature.View route={screen} key={screen.hash} />
+            : feature ? <Suspense key={screen.hash} fallback={<Loading />}>
+              <feature.View route={screen} />
+            </Suspense>
             : page === 'reviews' ? <ReviewPage />
             : page === 'flags' ? <FlagPage />
             : page === 'learn' && path ? <StudyPage path={path} pointId={pointId} tab={tab} key={id + '/' + pointId + '/' + tab} />

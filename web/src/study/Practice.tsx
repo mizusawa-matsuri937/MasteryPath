@@ -20,7 +20,7 @@ export function Practice(props: PracticeProps) {
   return <PointPractice key={identity} {...props} />
 }
 
-function PointPractice({ scopeId, pointId, pointName, canCreateSelf, readOnly, onAnswered, onReport }: PracticeProps) {
+function PointPractice({ scopeId, courseId, pointId, pointName, canCreateSelf, readOnly, onAnswered, onReport }: PracticeProps) {
   const [kind, setKind] = useState<CardKind>('SINGLE')
   const [selfForm, setSelfForm] = useState(false)
   const [selected, setCurrent] = useState<Attempt>()
@@ -119,7 +119,7 @@ function PointPractice({ scopeId, pointId, pointName, canCreateSelf, readOnly, o
       <Problem message={error} />
       {selected && (
         <div ref={focus} tabIndex={-1} className="mp-practice-current">
-          <StudyCard card={selected.card} feedback={selected.feedback} allowRetry={!readOnly && !coach && !assignment}
+          <StudyCard courseId={courseId} card={selected.card} feedback={selected.feedback} allowRetry={!readOnly && !coach && !assignment}
             readOnly={readOnly || coach || !!assignment} onIssued={issued} onDenied={clearRestricted}
             onAnswered={feedback => {
               setCurrent({ card: selected.card, feedback })
