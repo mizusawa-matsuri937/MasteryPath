@@ -50,6 +50,26 @@ def create(db: Connection, data: Registration, digest: str, now: int, *, admin: 
 
 def revoke(db: Connection, account_id: str, now: int) -> None:
     db.execute(
-        "UPDATE account_sessions SET revoked_at=? WHERE account_id=? AND revoked_at IS NULL",
+        "UPDATE account_sessions SET revoked_at=?,guest_id=NULL,guest_expires_at=NULL WHERE account_id=? AND revoked_at IS NULL",
         (now, account_id),
     )
+
+
+APPLICATIONS = """SELECT t.id,t.account_id,t.status,t.proof_name,t.statement,t.submitted_at,t.decided_at,
+                         t.reason,a.username,a.display_name
+                  FROM teacher_applications t JOIN accounts a ON t.account_id=a.id"""
+
+
+def application_view(row: Row) -> dict:
+    return {
+        "id": row["id"],
+        "accountId": row["account_id"],
+        "status": row["status"],
+        "proofName": row["proof_name"],
+        "username": row["username"],
+        "displayName": row["display_name"],
+        "statement": row["statement"],
+        "submittedAt": timestamp(row["submitted_at"]),
+        "decidedAt": timestamp(row["decided_at"]) if row["decided_at"] is not None else None,
+        "reason": row["reason"],
+    }
