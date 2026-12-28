@@ -10,7 +10,8 @@ from server.context import ApiError
 from .test_assessment import API, another, self_card, send
 
 
-def test_parallel_same_attempt_and_different_answers(client, study, clock):
+@pytest.mark.parametrize("same_answer", [False, True])
+def test_parallel_same_attempt_and_different_answers(client, study, clock, same_answer):
     card = self_card(client, study)
     barrier = Barrier(30)
 
@@ -20,7 +21,7 @@ def test_parallel_same_attempt_and_different_answers(client, study, clock):
             API + "/attempts/submit",
             json={
                 "attemptId": card["attemptId"],
-                "answer": "FCFS" if i < 15 else "not FCFS",
+                "answer": "FCFS" if same_answer or i < 15 else "not FCFS",
             },
         )
 
@@ -28,7 +29,10 @@ def test_parallel_same_attempt_and_different_answers(client, study, clock):
         results = list(pool.map(submit, range(30)))
     successes = [response.json() for response in results if response.status_code == 200]
     failures = [response.json() for response in results if response.status_code == 409]
-    assert len(successes) == len(failures) == 15
+    if same_answer:
+        assert len(successes) == 30 and not failures
+    else:
+        assert len(successes) == len(failures) == 15
     assert all(item == successes[0] for item in successes)
     assert all(item["code"] == "ATTEMPT_CONFLICT" for item in failures)
     with client.app.state.services.database.transaction() as db:

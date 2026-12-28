@@ -36,8 +36,8 @@ def require_point(
 def visibility(db: Connection, binding: Row | dict, now: int) -> Visibility:
     """读取当前授权。调用方已校验本人和范围，尚未装配的受限来源一律拒绝。"""
     if (
-        binding["assignment_id"]
-        or binding["mistake_id"]
+        binding["assignment_id"] is not None
+        or binding["mistake_id"] is not None
         or binding["source"] in ("ASSIGNMENT", "SIMILAR")
     ):
         raise denied()

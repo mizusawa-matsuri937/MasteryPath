@@ -1,6 +1,8 @@
 """验证判分依据、签发与修订。所有写入复用调用方事务，不自行提交。"""
 
 import json
+from collections.abc import Iterator
+from contextlib import contextmanager
 from sqlite3 import Connection, Row
 
 from server.context import ApiError, denied, identifier, timestamp
@@ -189,6 +191,21 @@ def require_submission(visibility: access.Visibility) -> None:
         raise ApiError(409, "SUBMISSION_CLOSED", "当前不可提交，只能查看已有记录。")
 
 
+@contextmanager
+def _issue_savepoint(db: Connection) -> Iterator[None]:
+    """上层可捕获拒绝继续写运行状态，保存点避免同时留下未签发的题卡版本。"""
+    db.execute("SAVEPOINT issue_card")
+    try:
+        yield
+    except BaseException:
+        if db.in_transaction:
+            db.execute("ROLLBACK TO issue_card")
+        raise
+    finally:
+        if db.in_transaction:
+            db.execute("RELEASE issue_card")
+
+
 def issue(
     db: Connection,
     *,
@@ -230,51 +247,54 @@ def issue(
             or version_id != load_version(db, parent["card_version"], latest=True)["id"]
         ):
             raise denied()
-    if version_id is not None:
-        if not isinstance(version_id, str):
-            raise invalid_card()
-        version = load_version(db, version_id)
-        if (
-            version["scope_id"] != scope_id
-            or version["point_id"] != point_id
-            or (version["origin"] != "TEACHER" and version["created_by"] != learner_id)
-        ):
-            raise denied()
-        if version["status"] != "ACTIVE":
-            raise unavailable()
-    else:
-        if source not in ("TUTOR", "COACH", "SELF", "SIMILAR"):
-            raise invalid_card()
-        origin = "SELF" if source == "SELF" else "AI"
-        version_id = register(
-            db,
-            learner_id=learner_id,
-            scope_id=scope_id,
-            point_id=point_id,
-            card=card,
-            origin=origin,
-            now=now,
+    if source == "REVIEW" and parent_attempt_id is None:
+        raise denied()
+    with _issue_savepoint(db):
+        if version_id is not None:
+            if not isinstance(version_id, str):
+                raise invalid_card()
+            version = load_version(db, version_id)
+            if (
+                version["scope_id"] != scope_id
+                or version["point_id"] != point_id
+                or (version["origin"] != "TEACHER" and version["created_by"] != learner_id)
+            ):
+                raise denied()
+            if version["status"] != "ACTIVE":
+                raise unavailable()
+        else:
+            if source not in ("TUTOR", "COACH", "SELF", "SIMILAR"):
+                raise invalid_card()
+            origin = "SELF" if source == "SELF" else "AI"
+            version_id = register(
+                db,
+                learner_id=learner_id,
+                scope_id=scope_id,
+                point_id=point_id,
+                card=card,
+                origin=origin,
+                now=now,
+            )
+            version = load_version(db, version_id)
+        binding = {
+            "id": identifier(),
+            "learner_id": learner_id,
+            "scope_id": scope_id,
+            "point_id": point_id,
+            "card_version": version_id,
+            "source": source,
+            "assignment_id": assignment_id,
+            "mistake_id": mistake_id,
+            "run_id": run_id,
+            "parent_attempt_id": parent_attempt_id,
+            "issued_at": now,
+        }
+        require_submission(access.visibility(db, binding, now))
+        db.execute(
+            """INSERT INTO attempts(id,learner_id,scope_id,point_id,card_version,source,
+                                   assignment_id,mistake_id,run_id,parent_attempt_id,issued_at)
+               VALUES(:id,:learner_id,:scope_id,:point_id,:card_version,:source,
+                      :assignment_id,:mistake_id,:run_id,:parent_attempt_id,:issued_at)""",
+            binding,
         )
-        version = load_version(db, version_id)
-    binding = {
-        "id": identifier(),
-        "learner_id": learner_id,
-        "scope_id": scope_id,
-        "point_id": point_id,
-        "card_version": version_id,
-        "source": source,
-        "assignment_id": assignment_id,
-        "mistake_id": mistake_id,
-        "run_id": run_id,
-        "parent_attempt_id": parent_attempt_id,
-        "issued_at": now,
-    }
-    require_submission(access.visibility(db, binding, now))
-    db.execute(
-        """INSERT INTO attempts(id,learner_id,scope_id,point_id,card_version,source,
-                               assignment_id,mistake_id,run_id,parent_attempt_id,issued_at)
-           VALUES(:id,:learner_id,:scope_id,:point_id,:card_version,:source,
-                  :assignment_id,:mistake_id,:run_id,:parent_attempt_id,:issued_at)""",
-        binding,
-    )
-    return public_card(binding, version)
+        return public_card(binding, version)

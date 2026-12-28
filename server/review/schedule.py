@@ -1,7 +1,7 @@
 """BR-09。整数计算掌握度、难度系数与间隔，按首次实际到期结清历史轮次。"""
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from sqlite3 import Connection, Row
 
 from server.context import ApiError, denied, identifier, timestamp
@@ -105,8 +105,9 @@ def deactivate(db: Connection, scope_id: str, point_id: str, now: int) -> None:
     )
 
 
-def counts(db: Connection, learner_id: str, scope_id: str, start: int, end: int) -> dict:
+def counts(db: Connection, learner_id: str, scope_id: str, start: int, end: int, *, now: int) -> dict:
     """统计已验权的 [start,end) 期间。未被下一次操作触及的当前轮，按计划时间判定首次实际到期。"""
+    end = min(end, now + 1)  # 包含当前毫秒，排除统计期间内尚未到期的计划。
     row = db.execute(
         """WITH history AS (
              SELECT coalesce(first_due_at,CASE WHEN status='SCHEDULED' THEN due_at END) AS due,completed_at
@@ -162,7 +163,10 @@ def parse_instant(value: str) -> int:
         target = datetime.fromisoformat(value)
         if target.tzinfo is None:
             raise ValueError
-        return int(target.timestamp() * 1000)
+        utc = target.astimezone(UTC)
+        ms = (utc - datetime(1970, 1, 1, tzinfo=UTC)) // timedelta(milliseconds=1)
+        timestamp(ms)  # 入库前确认与反馈、计划列表使用的 UTC 输出兼容。
+        return ms
     except (ValueError, OverflowError, OSError):
         raise ApiError(422, "INVALID_DUE_AT", "请填写含时区的有效日期与时间。") from None
 

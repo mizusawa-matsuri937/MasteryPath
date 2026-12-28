@@ -93,3 +93,16 @@ def test_reported_versions_do_not_replace_history(client, study, clock):
         assert load_version(db, old)["stem"] == SINGLE["stem"]
         assert load_version(db, old, latest=True)["id"] == later
         assert load_version(db, later)["stem"] == "修订后"
+
+
+@pytest.mark.parametrize("binding", [{"assignment_id": ""}, {"assignment_id": "x"}, {"mistake_id": ""}])
+def test_caught_policy_error_does_not_commit_orphan_card(client, study, clock, binding):
+    store = client.app.state.services.database
+    with store.transaction(write=True) as db:
+        valid = issue(db, **study, source="TUTOR", now=clock.now, card=SINGLE)
+        with pytest.raises(ApiError) as exc:
+            issue(db, **study, source="TUTOR", now=clock.now, card=SINGLE, **binding)
+        assert exc.value.code == "ACCESS_DENIED" and db.in_transaction
+    with store.transaction() as db:
+        assert [r[0] for r in db.execute("SELECT id FROM card_versions")] == [valid["cardVersion"]]
+        assert [r[0] for r in db.execute("SELECT id FROM attempts")] == [valid["attemptId"]]
