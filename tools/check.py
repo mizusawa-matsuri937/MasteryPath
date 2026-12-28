@@ -2,7 +2,6 @@
 import json
 import re
 from collections import Counter
-from pathlib import Path
 from urllib.parse import unquote
 
 from make_handouts import ROOT, make_pdf
@@ -30,7 +29,7 @@ def check_links():
             other = (path.parent / rel).resolve() if rel else path
             require(other.exists() and ROOT in other.parents, (path.name, href))
             if key:
-                headings = re.findall(r"^#{1,6} (.+)$", read(other), re.M)
+                headings = re.findall(r"^#{1,6} (.+)$", read(other), re.MULTILINE)
                 ids = {re.sub(r"[^\w -]", "", h.lower()).strip().replace(" ", "-") for h in headings}
                 require(key in ids, (path.name, href, "无此标题"))
             checked += 1
@@ -41,7 +40,7 @@ def check_plan():
     tasks, spec = read("docs/tasks.md"), read("docs/spec.md")
     packages = re.findall(
         r"^\| \[M(\d+)\].*?\| \[(DEV-\d+)\].*?\| \[#(\d+)\].*?\|.*?\| part(\d) / part(\d) \|$",
-        tasks, re.M)
+        tasks, re.MULTILINE)
     rows = {(m, owner) for m, _, _, owner, _ in packages}
     expected = {(str(m), str(owner)) for m in range(1, 6) for owner in range(1, 4)}
     require(rows == expected and len(rows) == len(packages), "阶段与分工有遗漏或重复")
@@ -54,11 +53,11 @@ def check_plan():
         section = tasks.split(f"### {dev}\n")[1].split("\n### ")[0]
         for label in (f"#{number}]", f"`part{owner}`", f"复核 `part{reviewer}`", "独立检查", "后续交接"):
             require(label in section, (dev, label))
-    cases = re.findall(r"^\| S\d [^|]*\| (UC-\w+) ", spec, re.M)
-    tests = re.findall(r"^\| (T-[A-Z]+) \|", spec, re.M)
+    cases = re.findall(r"^\| S\d [^|]*\| (UC-\w+) ", spec, re.MULTILINE)
+    tests = re.findall(r"^\| (T-[A-Z]+) \|", spec, re.MULTILINE)
     require(len(set(cases)) == len(cases) == 21, cases)
     require(len(set(tests)) == len(tests) == 10 and all(t in tasks for t in tests), tests)
-    require(re.findall(r"^\| (P\d) \|", spec, re.M) == [f"P{i}" for i in range(1,7)], "性能场景")
+    require(re.findall(r"^\| (P\d) \|", spec, re.MULTILINE) == [f"P{i}" for i in range(1,7)], "性能场景")
     print(f"{len(cases)} 个用例，{len(tests)} 组验收，{len(packages)} 项任务，分工 {dict(Counter(r[3] for r in packages))}")
 
 

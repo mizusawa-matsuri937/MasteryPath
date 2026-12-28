@@ -1,11 +1,11 @@
 """Loopback embedding checks on synthetic texts, independent of the application."""
 
-from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 import json
 import math
 import time
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 BASE = "http://127.0.0.1:18089/v1"
 MODEL = "bge-small-zh-v1.5"
