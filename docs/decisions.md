@@ -111,6 +111,10 @@ M3 联调期间调整了启动与验收流程。默认用无权重词元向量�
 
 [#14](https://github.com/mizusawa-matsuri937/MasteryPath/issues/14)　验证部署、并发交卷、权限与备份恢复 · [交付条件](tasks.md#dev-014)
 
+交付 Linux 生产部署、HTTPS 反向代理、权限安全、重启迁移升级与回退说明，明确单列当前单写 SQLite WAL 模块化单体与 V3.3 §5.1 双组参考拓扑的差异，不隐瞒承载边界。后端模板 `deploy/masterypath.service` 仅监听 `127.0.0.1:8000` 并开启本机代理头信任，环境文件 `0600` 隔离且默认 `MP_REMOTE_ENABLED=0`；Nginx 模板强制 TLS 1.2/1.3、HSTS、安全头与 21 MiB 请求体上限，并对 `/api/v1/` 及 SSE 问答流关闭缓冲。新增 `deploy/capacity.py` 精确校核 V3.3 表 4-2 十进制容量（试点 13.50/17.55 GB，三年 236.40/307.32 GB，独立全备另计）并支持脱敏数据库体积实测；新增 `deploy/availability.py` 及每分钟 systemd 定时器，以隔离账号闭环探测题卡查看、提交与结果一致性，将漏测与超时全部计为失败并强制输出 `certifiesAnnualTarget: false`，严格区分短期观测窗口与年度 99% 目标。
+
+part2 实施 Agent 通过 `tests/deploy/test_m5_ops.py`、`tests/server/test_backup.py` 与 `tests/server/reports/test_recovery.py` 完成离线与本机自动化核验，覆盖容量核算、探针隔离/超时/漏测、6 路并发同答去重与异答 409、`review_rounds` 写入失败全事务回滚、`scrypt-v1` 散列、SQL 注入参数化拦截、禁用旧会话失效、非管理员拒改配置、审计留痕、HTTPS 安全头与两次幂等迁移，以及迭代一/二备份恢复与 FTS5 排旧。P2 两档并发压测（100/10、300/30）、本机 TLS/HTTPS 实测、多分钟实测观测窗口与独立洁净恢复演练留待主集成串行执行并回填，详见[部署与运维手册](../deploy/README.md)与[验证记录草稿](../evidence/M5/DEV-014/verification.md)。
+
 ### DEV-015
 
 [#15](https://github.com/mizusawa-matsuri937/MasteryPath/issues/15)　评测检索、模型与 OCR 质量，验证服务降级 · [交付条件](tasks.md#dev-015)
