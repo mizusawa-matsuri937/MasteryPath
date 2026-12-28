@@ -251,7 +251,7 @@ function Workspace({ initial }: { initial: WorkspaceData }) {
             : unknown && lookup?.error ? <div className="content"><Problem message={lookup.error} retry={() => setLookup(undefined)} /></div>
             : !page ? <Home /> : page === 'libraries' && !unknown ? <LibraryPage id={id} />
             : page === 'account' ? <AccountPage tab={id} />
-            : !user && (page === 'courses' || page === 'admin' || feature?.requiresAccount) ? <SignIn returnTo={screen.hash} />
+            : !user && (page === 'courses' || page === 'admin' || feature?.requiresAccount) ? <SignIn key={screen.hash} returnTo={screen.hash} />
             : page === 'courses' ? <Suspense fallback={<Loading />}>
               <CoursePage screen={screen} key={screen.hash} />
             </Suspense>
@@ -261,7 +261,7 @@ function Workspace({ initial }: { initial: WorkspaceData }) {
             : feature ? <Suspense key={screen.hash} fallback={<Loading />}>
               <feature.View route={screen} />
             </Suspense>
-            : page === 'reviews' ? <ReviewPage />
+            : page === 'reviews' ? <ReviewPage signedIn={!!user} />
             : page === 'flags' ? <FlagPage />
             : page === 'learn' && path ? <StudyPage path={path} pointId={pointId} tab={tab} key={id + '/' + pointId + '/' + tab} />
             : page === 'paths' && path ? <PathPage key={id} path={path} />
