@@ -34,6 +34,7 @@ function FeedbackPanel({ value }: { value: Feedback }) {
         {explanation && <><dt>解析</dt><dd><MathText text={explanation} /></dd></>}
       </dl>
       {!open && <div className="mp-feedback-snapshot">
+        <small>本轮保存时</small>
         <span>掌握度 <strong>{percentage(mastery)}</strong>{value.mastered && ' · 已掌握'}</span>
         {dueAt && <span>下次复习 <strong>{formatTime(dueAt)}</strong></span>}
       </div>}

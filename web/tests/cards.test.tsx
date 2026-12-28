@@ -275,3 +275,22 @@ it('preserves the saved result if the follow-up progress refresh fails', async (
   expect(screen.getByText(/同步失败/)).toBeVisible()
   expect(screen.queryByRole('button', { name: '重新提交' })).toBeNull()
 })
+
+it('keeps the retired original locked while offering only the newly verified version', async () => {
+  const user = userEvent.setup()
+  const old = { card: { ...short, status: 'RETIRED' }, feedback: saved }
+  const fresh = { ...short, status: 'ACTIVE', cardVersion: 'corrected-version', attemptId: 'new-attempt', stem: '已修订的题干' }
+  fetchMock.mockResolvedValueOnce(response({ items: [old] }))
+    .mockResolvedValueOnce(response(fresh, 201))
+    .mockResolvedValueOnce(response({ items: [{ card: fresh, feedback: null }, old] }))
+  render(<Practice {...practice} />)
+  await user.click(await screen.findByRole('button', { name: /先到先服务/ }))
+  expect(screen.getByText('本轮保存时')).toBeVisible()
+  expect(screen.queryByRole('button', { name: '提交答案' })).toBeNull()
+  await user.click(button('练习修订版'))
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3))
+  expect(fetchMock.mock.calls[1][0]).toBe('/api/v1/attempts/attempt-1/retry')
+  expect(screen.getByRole('textbox', { name: '我的答案' })).toHaveValue('')
+  expect(screen.queryByText('本轮保存时')).toBeNull()
+  expect(screen.queryByText('练习修订版')).toBeNull()
+})

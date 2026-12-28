@@ -79,7 +79,7 @@ export function Tutor({ scopeId, point, onAnswerReport, onAnswered, onReport, so
         setError(notice)
         setDraft(ask.question)
       } else {
-        publish({ ...current, status: 'INCOMPLETE', notice, card: undefined, citations: [] })
+        publish({ ...current, status: 'INCOMPLETE', notice, text: '', card: undefined, citations: [] })
       }
     } finally {
       if (same()) {
@@ -126,10 +126,11 @@ export function Tutor({ scopeId, point, onAnswerReport, onAnswered, onReport, so
                 </div>
                 {unavailable ? <p className="muted">来源不可用，相关内容已隐藏。</p>
                   : <>
+                    {turn.status === 'DEGRADED' && <TurnNotice turn={turn} />}
                     {turn.text && <p className="answer-body"><AnswerText turn={turn}
                       open={value => setCitation({ entry: turn, value })} /></p>}
                     {streaming && <div className="writing" role="status">{turn.text ? '正在回答…' : '正在查找资料…'}</div>}
-                    {!streaming && <TurnNotice turn={turn} />}
+                    {!streaming && turn.status !== 'DEGRADED' && <TurnNotice turn={turn} />}
                     {!incomplete && !streaming && !!turn.citations?.length &&
                       <div className="answer-sources">
                         {turn.citations.map(c => (
@@ -186,10 +187,10 @@ function TurnNotice({ turn }: { turn: Turn }) {
 }
 
 function AnswerText({ turn, open }: { turn: Turn; open: (value: Citation) => void }) {
-  if (turn.status === 'STREAMING' || !turn.citations?.length) return <MathText text={turn.text} />
+  if (turn.status === 'STREAMING') return <MathText text={turn.text} />
   return <>{turn.text.split(/(\[\d+\])/).map((part, index) => {
     if (index % 2 === 0) return <MathText key={index} text={part} />
-    const ref = turn.citations.find(item => item.number === Number(part.slice(1,-1)))
+    const ref = turn.citations?.find(item => item.number === Number(part.slice(1,-1)))
     return ref ? <button key={index} className="citation" aria-label={'查阅出处 ' + ref.number}
       onClick={() => open(ref)}>{ref.number}</button> : null
   })}</>

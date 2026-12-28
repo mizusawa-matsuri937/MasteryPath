@@ -100,3 +100,6 @@
   .mp-feedback dt { font-size: 13px; }
   .mp-attempts button { gap: 5px; padding-inline: 4px; }
 }
+
+.mp-practice-revised { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  background: #eff6f1; border-radius: 8px; padding: 13px 16px; color: #345846; font-size: 13px; margin-top: 10px; }

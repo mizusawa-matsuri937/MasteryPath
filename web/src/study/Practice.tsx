@@ -115,6 +115,19 @@ function PointPractice({ scopeId, pointId, pointName, canCreateSelf, onAnswered,
               <p className="mp-card-status">请回到学习教练，查看这次练习并继续作答。</p>
             )}
           />
+          {!coach && selected.card.status === 'RETIRED' &&
+            <div className="mp-practice-revised">
+              <span>旧版记录已保留，可以使用复核通过的版本重新练习。</span>
+              <button type="button" className="btn compact" disabled={busy}
+                onClick={() => run(async () => {
+                  const revised = await send<Card>('/attempts/' + key(selected.card.attemptId) + '/retry')
+                  if (revised.cardVersion === selected.card.cardVersion || revised.status !== 'ACTIVE'
+                    || revised.attemptId === selected.card.attemptId) {
+                    throw new ApiError(409, 'INVALID_RETRY', '未取得修订版，请刷新记录后再试。')
+                  }
+                  issued(revised)
+                })}><RefreshCw />练习修订版</button>
+            </div>}
         </div>
       )}
       <div className="mp-history-heading">

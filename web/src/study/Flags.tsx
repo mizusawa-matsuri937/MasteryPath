@@ -101,7 +101,7 @@ export function FlagPage() {
                 {item.status === 'OPEN' && item.quarantined ? '已停推' : status[item.status]}
               </span>
             </div>
-            <small>{formatTime(item.createdAt)} · 版本 {item.version}</small>
+            <small>{formatTime(item.createdAt)} · {path?.topic || '个人学习'} · <span title={item.version}>版本 {item.version.slice(0, 8)}</span></small>
             {item.card && <p><MathText text={item.card.stem} /></p>}
             <p>报错原因　{item.reason}</p>
             {item.correction && <details>
