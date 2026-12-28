@@ -2,26 +2,64 @@
 
 学习者以知识点为单位组织资料、提问和练习。每次有效判分后，系统更新个人进度并安排复习。学习者可随时查看到期任务。教师可以布置作业，通过班级汇总了解共性难点。
 
-**当前从 M1 开始**　[领取任务](https://github.com/mizusawa-matsuri937/MasteryPath/issues?q=is%3Aissue%20is%3Aopen%20label%3Aready) · [全部 Issues](https://github.com/mizusawa-matsuri937/MasteryPath/issues) · [里程碑](https://github.com/mizusawa-matsuri937/MasteryPath/milestones) · [工作包与验收](docs/tasks.md)
+[里程碑](https://github.com/mizusawa-matsuri937/MasteryPath/milestones) · [全部工作包](docs/tasks.md) · [验收记录说明](evidence/README.md) · [架构与职责](docs/design.md)
 
-## 三人如何开工
+## 启动应用
 
-| 分工 | 主要方向 | M1 首个任务 | 由谁复核 |
-| --- | --- | --- | --- |
-| [part1](https://github.com/mizusawa-matsuri937/MasteryPath/issues?q=is%3Aissue%20label%3Apart1) | 学习空间、Web 与小程序 | [#1 路径、地图与资料界面](https://github.com/mizusawa-matsuri937/MasteryPath/issues/1) | part2 |
-| [part2](https://github.com/mizusawa-matsuri937/MasteryPath/issues?q=is%3Aissue%20label%3Apart2) | 核心业务、持久化与运行环境 | [#2 个人空间服务与存储](https://github.com/mizusawa-matsuri937/MasteryPath/issues/2) | part3 |
-| [part3](https://github.com/mizusawa-matsuri937/MasteryPath/issues?q=is%3Aissue%20label%3Apart3) | 资料、智能学习与教学内容 | [#3 资料解析与授权检索](https://github.com/mizusawa-matsuri937/MasteryPath/issues/3) | part1 |
-
-从对应 Issue 认领，按 [M1 接口约定](contracts/m1.md) 使用同一批合成样例。三项任务可同时开始。开发分支与 PR 规则见[领取与复核](docs/tasks.md#领取与复核)，集成时由 part2 组织一次真实的创建、上传和重启回查。
+在 macOS 或 Linux 上准备 Python 3.11～3.13、uv、Node 22.12+ 或 24、npm 和 Make。首次安装需联网获取锁定依赖。建议 Node 24、Python 3.12。SQLite 需启用 JSON 和 FTS5。应用账号与云端服务凭据均非首次启动条件。
 
 ~~~sh
 git clone https://github.com/mizusawa-matsuri937/MasteryPath.git
 cd MasteryPath
-python3 tools/check.py
-python3 tools/make_handouts.py
+make setup
+make build
+make start
 ~~~
 
-使用 Python 3.9 或以上版本即可检查开工材料并生成试验讲义。这两条命令只检查仓库和构造测试输入，应用启动命令由 M1 各模块实现后提供。
+打开 [本机学习空间](http://127.0.0.1:8000)。开发调试可分别在两个终端执行 `make dev` 和 `make web`，浏览器跟随 Vite 显示的地址。默认数据库在 `.local/masterypath.sqlite3`，可用 `MP_DB` 指向独立路径。首次启动自动迁移，后续升级前先备份。开发服务仅监听回环地址，公网部署需配置 HTTPS。
+
+1. 在首页写入「操作系统」并创建路径。点「添加模块」，输入「进程管理」后按 Enter，填写「进程调度」，保存修改。
+2. 新建「我的讲义」资料库，确认关联，上传 [示例笔记](fixtures/example.md) 或 [文本](fixtures/example.txt)。
+3. 回到路径选择知识点并检索。执行 `python3 tools/make_handouts.py` 后，可上传 `.local/handouts/v1/lecture.pdf`，用 `scheduler` 查到第 8 页。选择「替换」并上传 v3 同名文件，新检索指向第 10 页，版本记录仍能查到原第 8 页。
+
+首访由服务器签发个人会话。浏览器清除 Cookie 或换设备后不会自动取得之前的匿名数据。原件、登录信息和持久化数据只放在本地或受控环境。仅上传有使用权的资料。
+
+## 模型、检索和 OCR
+
+无模型时可手动编辑地图、上传文本 PDF、Markdown 与 TXT，并使用本地词元向量检索。扫描页需先确认。要在本机执行 OCR，安装 Tesseract 及 `chi_sim`、`eng` 语言包。未启用外发时不会调用云端服务。
+
+Apple Silicon 开发机可按[本地模型说明](tools/local_models/README.md)获取并校验 Qwen 与 BGE。准备完毕后，在仓库根目录的两个终端分别运行以下命令。先停用占用 8000 端口的开发实例。
+
+~~~sh
+python3 tools/local_models/run_lab.py
+~~~
+
+~~~sh
+.venv/bin/python tools/serve.py --llm local --bge
+~~~
+
+本地模型的首次下载约 2.56 GB，权重和缓存不在仓库中。不同向量模型的索引不可混用，建议用独立的 `MP_DB` 验证新配置。云端服务仅用于获准的去标识内容。支持 [DeepSeek](https://api-docs.deepseek.com/zh-cn/) 的兼容对话接口。可在个人终端运行 `python3 tools/serve.py configure-deepseek` 保存开发机配置，文件在 Git 忽略目录内，未加密。显式以 `.venv/bin/python tools/serve.py --llm deepseek` 启动才会使用该文件，调用可能产生费用。部署时由运行环境注入凭据。
+
+## 复跑验证
+
+~~~sh
+make test
+python3 tools/make_handouts.py
+.venv/bin/python tools/smoke_space.py
+npm --prefix web run test:e2e
+~~~
+
+`make test` 检查仓库、后端、资料处理、集成和 Web 组件。重启脚本使用独立数据库及临时端口，可在已启动 BGE 时增加 `--bge`。浏览器测试使用本机 Google Chrome，可通过 `MP_CHROME_PATH` 指定可执行文件。启动隔离的应用后，用 `MP_E2E_URL=http://127.0.0.1:8000 npm --prefix web run test:e2e:live` 验证真实服务。请勿在生产环境执行测试。
+
+## 分工与协作
+
+| 分工 | 维护范围 | 复核方 |
+| --- | --- | --- |
+| [part1](https://github.com/mizusawa-matsuri937/MasteryPath/issues?q=label%3Apart1) | Web、微信小程序、用户操作与演示 | part2 |
+| [part2](https://github.com/mizusawa-matsuri937/MasteryPath/issues?q=label%3Apart2) | 核心业务、数据库、权限与部署 | part3 |
+| [part3](https://github.com/mizusawa-matsuri937/MasteryPath/issues?q=label%3Apart3) | 资料、智能学习与课程内容 | part1 |
+
+按[领取与复核](docs/tasks.md#领取与复核)在独立工作区开发并提交 PR。实施和交叉复核中的 AI 工作以实际角色记录，人工验收与外部实测分别标注。
 
 ## 两次产品迭代，五个交付阶段
 
