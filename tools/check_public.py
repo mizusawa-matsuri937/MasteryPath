@@ -8,7 +8,7 @@ import subprocess
 from pathlib import Path
 from zipfile import ZipFile
 
-from make_handouts import ROOT
+ROOT = Path(__file__).resolve().parents[1]
 
 PRIVATE_DIRS = {".local", ".venv", "backups", "uploads", "secrets", ".private", ".aws", ".codex"}
 BLOCKED = {
@@ -59,7 +59,7 @@ TEXT = {
     ".example",
 }
 CHECKS = {
-    "开发机绝对路径": re.compile(r"(?i)(?:/Users/[^/\s]+/|/home/[^/\s]+/|[a-z]:\\Users\\[^\\]+\\)"),
+    "开发机绝对路径": re.compile(r"(?i)(?:/(?:Users|home)/[\w.-]+/|[a-z]:\\Users\\[\w .-]+\\)"),
     "私钥": re.compile(r"-----BEGIN (?:\w+ )?PRIVATE KEY-----"),
     "疑似密钥": re.compile(
         r"\b(?:sk-(?:proj-)?[a-zA-Z0-9_-]{20,}|gh[opusr]_[a-zA-Z0-9]{30,}|github_pat_[a-zA-Z0-9_]{40,})"
