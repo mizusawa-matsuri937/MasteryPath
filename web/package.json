@@ -18,7 +18,7 @@
     "test:e2e:models": "playwright test -c playwright.models.config.ts"
   },
   "dependencies": {
-    "katex": "^0.16.47",
+    "katex": "^0.19.4",
     "lucide-react": "^0.577.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
