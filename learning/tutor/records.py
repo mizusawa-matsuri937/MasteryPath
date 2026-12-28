@@ -1,7 +1,6 @@
 """每次提问独立留痕。短期上下文、持久历史与按版本引用分开读取。"""
 
 import json
-import re
 from dataclasses import dataclass
 from sqlite3 import Connection, Row
 
@@ -11,7 +10,7 @@ from server.retrieval import locate
 from server.versions import unavailable
 from server.workspace import require_path
 
-from . import shared
+from . import markers, shared
 
 DAY_MS = 86_400_000
 
@@ -26,6 +25,7 @@ class Question:
     body: str
     assignment: str | None
     attempt: str | None
+    level: str = "尚未判分"
 
     @classmethod
     def from_row(cls, row: Row) -> "Question":
@@ -84,6 +84,7 @@ def begin(session: Session, data) -> Question:
             data.question,
             auth["assignmentId"],
             attempt,
+            "尚未判分" if point["mastery"] is None else ("已达标" if point["mastered"] else "学习中"),
         )
         db.execute(
             """INSERT INTO tutor_questions(id,learner_id,scope_id,point_id,topic,question,created_at,
@@ -160,7 +161,7 @@ def context(
         if inherited is not None and len(inherited.union(sources)) > 80:
             continue
         # 历史数字标记属于上一次检索，不能沿用到新回复。
-        body = re.sub(r"\[\d+\]", "", row["text"])
+        body = "".join(markers.validate([row["text"]], 0))
         remaining -= len(row["question"]) + len(body)
         if remaining < 0:
             break

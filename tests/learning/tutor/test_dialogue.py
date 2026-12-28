@@ -224,3 +224,24 @@ def test_permission_revocation_tells_client_to_erase_earlier_deltas(lab, operati
     assert "后续片段" not in str(events) and "合成片段" not in events[-1][1]["message"]
     with lab.store.transaction() as db:
         assert db.execute("SELECT count(*) FROM tutor_answers").fetchone()[0] == 0
+
+
+def test_non_citation_brackets_survive_packets_history_and_context(lab):
+    sentence = "令 $f[n]=x[0]+x[1]$，试算 A[1][0]。再看 `[1]` 与 [1](notes)。"
+    lab.model.response = list(sentence)
+    for document in (False, True):
+        if document:
+            add_pdf(lab)
+        stream = ask(lab)
+        assert stream[0][1]["retrieval"] == ("HIT" if document else "EMPTY")
+        assert "".join(data["text"] for kind, data in stream if kind == "delta") == sentence
+        assert [data for kind, data in stream if kind == "citation"] == []
+        assert "未引用资料" in stream[-1][1]["notice"]
+        assert history(lab)[-1]["text"] == sentence
+    lab.model.response = list(sentence + "出处【1】[99]。")
+    stream = ask(lab)
+    assert history(lab)[-1]["text"] == sentence + "出处[1]。"
+    assert [data["number"] for kind, data in stream if kind == "citation"] == [1]
+    assert json.loads(lab.model.calls[-1][-1]["content"])["当前学习阶段"] == "尚未判分"
+    ask(lab)
+    assert lab.model.calls[-1][-2]["content"] == sentence + "出处。"
