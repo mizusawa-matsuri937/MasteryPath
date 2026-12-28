@@ -67,7 +67,8 @@ export function ReviewPage() {
         <div className="modal-body">
           {card.card.source === 'REVIEW' && card.card.assignmentId &&
             <p className="course-source">本次计入个人复习，已交作业保持不变。</p>}
-          <StudyCard card={card.card} onAnswered={() => refreshStudy(card.item.scopeId)}
+          <StudyCard card={card.card} courseId={card.item.scopeKind === 'COURSE' ? card.item.scopeId : undefined}
+            onAnswered={() => refreshStudy(card.item.scopeId)}
             onReport={flag.onReport} />
         </div>
         <div className="modal-footer">

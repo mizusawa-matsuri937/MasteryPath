@@ -56,7 +56,7 @@ main:focus { outline: none; }
 /* Workspace */
 .app { --rail: 226px; }
 .sidebar {
-  display: flex; flex-direction: column;
+  display: flex; flex-direction: column; overflow-y: auto;
   width: var(--rail);
   position: fixed;
   inset: 0 auto 0 0;
@@ -119,7 +119,7 @@ kbd { margin-left: auto; white-space: nowrap; font: inherit; line-height: 1; fon
   padding-top: 18px;
   border-top: 1px solid var(--line);
 }
-.rail-paths { overflow-y: auto; padding: 5px; margin: -5px -5px 8px; }
+.rail-paths { min-height: 46px; overflow-y: auto; padding: 5px; margin: -5px -5px 8px; }
 .sidebar .rail-paths a, .rail-paths button.link { font-size: 13px; font-weight: 450; height: 36px; }
 .rail-paths svg { width: 16px; }
 .profile {

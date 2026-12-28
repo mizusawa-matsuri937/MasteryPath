@@ -27,7 +27,7 @@ export function StudyPage({ path, pointId, tab, course = false, source, onProgre
   const point = path.modules.flatMap(m => m.points).find(p => p.id === pointId)
   const { refreshStudy } = useWorkspace()
   const flag = useFlag()
-  const callbacks = { onReport: flag.onReport, onAnswered: () => { refreshStudy(path.id); onProgress?.() } }
+  const callbacks = { courseId: course && point?.active ? path.id : undefined, onReport: flag.onReport, onAnswered: () => { refreshStudy(path.id); onProgress?.() } }
   if (!point) return (
     <section className="content">
       <h2>找不到这个知识点。</h2>

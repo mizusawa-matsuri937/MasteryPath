@@ -39,7 +39,7 @@ const historyPath = (scopeId: string, pointId: string) => '/coach/runs?' + new U
 const runPath = (run: Run) => '/coach/runs/' + key(run.runId)
 const active = (run: Run) => run.status === 'RUNNING' || run.status === 'WAITING_ANSWER'
 
-export function Coach({ scopeId, point, onReport, onAnswered, source }: CoachProps) {
+export function Coach({ scopeId, courseId, point, onReport, onAnswered, source }: CoachProps) {
   const [runs, setRuns] = useState<Run[]>([])
   const [pending, setPending] = useState('正在读取练习记录…')
   const [error, setError] = useState('')
@@ -134,7 +134,7 @@ export function Coach({ scopeId, point, onReport, onAnswered, source }: CoachPro
       if (alive()) put(ended)
     })
   }
-  const callbacks = { onReport, onAnswered: synchronize }
+  const callbacks = { courseId, onReport, onAnswered: synchronize }
   return (
     <section className="coach">
       <div className="coach-top">
