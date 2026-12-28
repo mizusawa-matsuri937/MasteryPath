@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import {
   ArrowRight, Bell, BookOpen, Check, ChevronRight, Download, Eye, EyeOff,
-  FileCheck2, FileUp, GraduationCap, Link2, LogOut, RefreshCw, UserRound,
+  FileCheck2, FileUp, GraduationCap, Link2, LogOut, QrCode, RefreshCw, Smartphone, UserRound,
 } from 'lucide-react'
 import { download, key, send } from '../api'
 import { useAction } from '../components/hooks'
@@ -9,11 +9,13 @@ import { Confirm, Modal, Problem } from '../components/ui'
 import { formatTime } from '../study/types'
 import { useWorkspace } from '../workspace'
 import { qualifications, useAccount, type Identity, type TeacherApplication } from './session'
+import { WechatDialog, WechatPage } from './Wechat'
 import './account.css'
 
 export function SignIn({ initial = 'login', returnTo = '#/' }: { initial?: string; returnTo?: string }) {
   const { changed } = useAccount()
   const [register, setRegister] = useState(initial === 'register')
+  const [scanning, setScanning] = useState(false)
   const [username, setUsername] = useState('')
   const [displayName, setDisplayName] = useState('')
   const [password, setPassword] = useState('')
@@ -74,9 +76,16 @@ export function SignIn({ initial = 'login', returnTo = '#/' }: { initial?: strin
           </label>
           <Problem message={error} />
           <button className="btn primary" type="submit">{busy ? '正在验证…' : register ? '创建账号' : '登录账号'}<ArrowRight /></button>
-          {register && <p className="muted">注册后可加入课程。建班前需申请教师资格。</p>}
+          {register ? <p className="muted">注册后可加入课程。建班前需申请教师资格。</p>
+            : <button className="btn wechat-login" type="button" onClick={() => {
+              setVisible(false)
+              setPassword('')
+              setError('')
+              setScanning(true)
+            }}><QrCode />微信扫码登录</button>}
         </fieldset>
       </form>
+      {scanning && <WechatDialog purpose="LOGIN" returnTo={returnTo} onClose={() => setScanning(false)} />}
     </section>
   )
 }
@@ -87,7 +96,7 @@ export function AccountPage({ tab }: { tab: string }) {
   const { busy, error, run, setError } = useAction()
   const user = me.account
   if (!user) return <SignIn key={tab} initial={tab} />
-  const page = tab === 'teacher' || tab === 'notifications' ? tab : 'profile'
+  const page = tab === 'teacher' || tab === 'notifications' || tab === 'wechat' ? tab : 'profile'
   const hasUnread = messages.some(item => !item.readAt)
   function open(action: 'claim' | 'logout') { setError(''); setConfirm(action) }
   return (
@@ -99,9 +108,10 @@ export function AccountPage({ tab }: { tab: string }) {
       <nav aria-label="账号管理" className="account-tabs">
         <a href="#/account" aria-current={page === 'profile' ? 'page' : undefined}>账号信息</a>
         <a href="#/account/teacher" aria-current={page === 'teacher' ? 'page' : undefined}>教师资格</a>
+        <a href="#/account/wechat" aria-current={page === 'wechat' ? 'page' : undefined}>微信提醒</a>
         <a href="#/account/notifications" aria-current={page === 'notifications' ? 'page' : undefined}>通知{hasUnread && <i className="notify-dot" />}</a>
       </nav>
-      {page === 'teacher' ? <TeacherQualification /> : page === 'notifications' ? <Notifications /> :
+      {page === 'teacher' ? <TeacherQualification /> : page === 'notifications' ? <Notifications /> : page === 'wechat' ? <WechatPage /> :
         <div className="identity-body">
           <div className="identity-person">
             <span className="avatar"><UserRound /></span>
@@ -121,6 +131,7 @@ export function AccountPage({ tab }: { tab: string }) {
             <span className="tag">{qualifications[me.qualification]}</span><ChevronRight />
           </a>
           <a className="account-item" href="#/courses"><BookOpen /><span>我的课程<small>进入教学班或通过邀请码加入</small></span><ChevronRight /></a>
+          <a className="account-item" href="#/account/wechat"><Smartphone /><span>微信与复习摘要<small>关联微信，查看授权次数或取消订阅</small></span><ChevronRight /></a>
           <a className="account-item" href="#/account/notifications"><Bell /><span>账号通知<small>查看资格审核和账号变更消息</small></span><ChevronRight /></a>
         </div>}
       {confirm && <Confirm title={confirm === 'claim' ? '确认关联个人空间？' : '确认退出登录？'}
