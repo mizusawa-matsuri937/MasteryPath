@@ -125,13 +125,15 @@ export function AssignmentDetail({ course, detailId, onProgress }: DetailProps) 
           : item && <div className="cr-task-layout">
             <nav className="cr-task-nav" aria-label="作业题目">
               <h3>{teacher ? '共 ' + task.cardCount + ' 题' : '已答 ' + task.answeredCount + ' / ' + task.cardCount}</h3>
-              {task.cards.map((entry, n) => (
-                <button key={entry.cardVersion} type="button" aria-pressed={entry === item}
-                  onClick={() => setSelected(entry.cardVersion)}>
-                  <span>{n + 1}</span><span>{entry.pointName}</span>
-                  {entry.feedback && <CircleCheck aria-label="已作答" />}
-                </button>
-              ))}
+              <div className="cr-task-buttons">
+                {task.cards.map((entry, n) => (
+                  <button key={entry.cardVersion} type="button" aria-pressed={entry === item}
+                    onClick={() => setSelected(entry.cardVersion)}>
+                    <span>{n + 1}</span><span>{entry.pointName}</span>
+                    {entry.feedback && <CircleCheck aria-label="已作答" />}
+                  </button>
+                ))}
+              </div>
             </nav>
             <div className="cr-task-current">
               <h3>第 {task.cards.indexOf(item) + 1} 题 · {item.pointName}</h3>
