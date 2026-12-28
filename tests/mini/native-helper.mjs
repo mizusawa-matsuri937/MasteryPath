@@ -30,7 +30,7 @@ export function setup(routes = {}) {
     '/auth/login': () => signed(actor),
     ...routes,
   }
-  const navigate = ({ url }) => navigation.push(url)
+  const navigate = ({ url, success }) => { navigation.push(url); if (success) success() }
   globalThis.wx = {
     request(options) {
       const path = new URL(options.url).pathname.slice('/api/v1'.length)
