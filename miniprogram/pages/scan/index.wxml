@@ -1,7 +1,15 @@
 <view class="page">
   <block wx:if="{{approved}}">
-    <view class="title">{{purpose === 'BIND' ? '已确认绑定' : '已确认网页登录'}}</view>
-    <view class="subtitle">请返回网页查看结果。如果页面已过期，请重新扫码。</view>
+    <block wx:if="{{pairing}}">
+      <view class="title">网页配对</view>
+      <view class="subtitle">在原浏览器输入以下 6 位配对码后完成关联，勿告知他人。</view>
+      <view class="pairing">{{pairing}}</view>
+      <view class="muted">有效至 {{expires}}（北京），离开后将清除本页配对码。</view>
+    </block>
+    <block wx:else>
+      <view class="title">已确认网页登录</view>
+      <view class="subtitle">请返回网页查看结果。如果页面已过期，请重新扫码。</view>
+    </block>
     <button class="btn primary section" bindtap="back">完成</button>
   </block>
   <block wx:elif="{{purpose}}">
