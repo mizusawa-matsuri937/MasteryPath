@@ -7,6 +7,7 @@ import { position } from '../library/Sources'
 import type { List, Point } from '../model'
 import { StudyCard } from './Card'
 import { MathText } from './MathText'
+import { answerParts } from './answerParts'
 import { askTutor, pendingTurn, redacted, type Ask, type Citation, type Turn } from './tutorStream'
 import { formatTime, type CardCallbacks } from './types'
 
@@ -189,10 +190,10 @@ function TurnNotice({ turn }: { turn: Turn }) {
 }
 
 function AnswerText({ turn, open }: { turn: Turn; open: (value: Citation) => void }) {
-  if (turn.status === 'STREAMING') return <MathText text={turn.text} />
-  return <>{turn.text.split(/(\[\d+\])/).map((part, index) => {
-    if (index % 2 === 0) return <MathText key={index} text={part} />
-    const ref = turn.citations?.find(item => item.number === Number(part.slice(1,-1)))
+  return <>{answerParts(turn.text).map((part, index) => {
+    if (part.kind === 'text') return <MathText key={index} text={part.value} />
+    if (part.kind === 'literal' || turn.status === 'STREAMING') return part.value
+    const ref = turn.citations?.find(item => item.number === part.number)
     return ref ? <button key={index} className="citation" aria-label={'查阅出处 ' + ref.number}
       onClick={() => open(ref)}>{ref.number}</button> : null
   })}</>

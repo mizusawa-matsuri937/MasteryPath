@@ -80,7 +80,7 @@ test('未命中、故障和中断分别提示，重发保留问题并以可信�
     if (endpoint === '/tutor/ask') {
       requests.push(route.request().postDataJSON())
       const flows = [sample.noMatch, sample.unavailable, sample.interrupted, [
-        sample.withCitation[0], { event: 'delta', data: { text: '时间为 $x^2$ [1] [99] <em>测试</em>' } },
+        sample.withCitation[0], { event: 'delta', data: { text: '时间为 $x^2$ [1] [99] <em>测试</em>，令 $f[n]=x[0]+x[1]$，foo[0] / a[1][2]，`[1]` 和 [1](https://example.invalid)' } },
         sample.withCitation[2], sample.withCitation[4],
       ]]
       return stream(route, flows[requests.length - 1])
@@ -97,7 +97,11 @@ test('未命中、故障和中断分别提示，重发保留问题并以可信�
   await button(page, '重发问题').click()
   await expect(button(page,'查阅出处 1')).toBeVisible()
   expect(requests[3]).toMatchObject({ question: '问题三', retryOf: 'q-1' })
-  await expect(page.locator('.answer-body .katex')).toHaveCount(1)
+  await expect(page.locator('.answer-body .katex')).toHaveCount(2)
+  await expect(page.locator('.answer-body .katex annotation').first()).toHaveText('x^2')
+  await expect(page.locator('.answer-body .katex annotation').last()).toHaveText('f[n]=x[0]+x[1]')
+  await expect(page.locator('.answer-body').last()).toContainText('foo[0] / a[1][2]，`[1]` 和 [1](https://example.invalid)')
+  await expect(page.locator('.answer-body .citation')).toHaveCount(1)
   await expect(page.locator('.answer-body em')).toHaveCount(0)
   await expect(page.getByText(/\[99\]/)).toHaveCount(0)
   await button(page, '查阅出处 1').click()
@@ -221,4 +225,22 @@ test('导师生成期间查阅前一轮引用，权限变化立即关闭原文�
   await expect(page.locator('.exchange')).toHaveCount(0)
   await expect(page.getByText(sample.historical.text)).toHaveCount(0)
   await expect(page.getByText('中断前一段未经核验的文字')).toHaveCount(0)
+})
+
+test('没有引用的回答也保留公式、代码与数组原文', async ({ page }) => {
+  await fixtures(page, (endpoint, route) => {
+    if (endpoint === '/tutor/ask') return stream(route, [
+      sample.noMatch[0],
+      { event: 'delta', data: { text: '令 $f[n]=x[0]+x[1]$，foo[0] / a[1]。\n```ts\nconst a = [1]\n```' } },
+      sample.noMatch.at(-1)!,
+    ])
+  })
+  await page.goto('/#/learn/path-a/point-a/tutor')
+  await page.getByRole('textbox', { name: '向导师提问' }).fill('举例说明')
+  await button(page, '发送').click()
+  await expect(page.locator('.answer-notice')).toContainText('未引用资料')
+  await expect(page.locator('.answer-body .katex annotation')).toHaveText('f[n]=x[0]+x[1]')
+  await expect(page.locator('.answer-body')).toContainText('foo[0] / a[1]')
+  await expect(page.locator('.answer-body')).toContainText('const a = [1]')
+  await expect(page.locator('.citation, .answer-sources')).toHaveCount(0)
 })
