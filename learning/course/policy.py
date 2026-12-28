@@ -136,8 +136,12 @@ def visibility(db: Connection, binding: Row | dict, now: int) -> Visibility:
     """供签发、作答、重发和历史反馈使用。binding 由服务端创建或取自 attempts。"""
     learner, scope, point = binding["learner_id"], binding["scope_id"], binding["point_id"]
     origin, assignment = binding["source"], binding["assignment_id"]
-    if binding["mistake_id"] is not None or origin == "SIMILAR":
-        raise denied()  # M4 接入来源核验前不接受任何错题绑定。
+    if binding["mistake_id"] is not None:
+        from learning.mistakes.access import visibility as mistake_visibility
+
+        return mistake_visibility(db, binding, now)
+    if origin == "SIMILAR":
+        raise denied()
     access.require_point(db, learner, scope, point, active=False)
     if _personal(db, learner, scope):
         if assignment is not None or origin == "ASSIGNMENT":

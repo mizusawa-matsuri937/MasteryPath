@@ -3,7 +3,7 @@
 import json
 from collections.abc import Iterator
 from contextlib import contextmanager
-from sqlite3 import Connection, Row
+from sqlite3 import Connection, IntegrityError, Row
 
 from server.context import ApiError, denied, identifier, timestamp
 from server.inputs import has_content
@@ -93,7 +93,7 @@ def register(
 ) -> str:
     data = validate_card(card)
     version = identifier()
-    db.execute(
+    stored = db.execute(
         """INSERT INTO card_versions
            (id,scope_id,point_id,kind,stem,options,correct_answer,explanation,direction,origin,created_at,created_by)
            VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
@@ -112,6 +112,8 @@ def register(
             learner_id,
         ),
     )
+    if stored.rowcount != 1:
+        raise IntegrityError("未能保存题卡版本。")
     return version
 
 
@@ -308,11 +310,13 @@ def issue(
             "issued_at": now,
         }
         require_submission(access.visibility(db, binding, now))
-        db.execute(
+        issued = db.execute(
             """INSERT INTO attempts(id,learner_id,scope_id,point_id,card_version,source,
                                    assignment_id,mistake_id,run_id,parent_attempt_id,issued_at)
                VALUES(:id,:learner_id,:scope_id,:point_id,:card_version,:source,
                       :assignment_id,:mistake_id,:run_id,:parent_attempt_id,:issued_at)""",
             binding,
         )
+        if issued.rowcount != 1:
+            raise IntegrityError("未能保存签发记录。")
         return public_card(binding, version)

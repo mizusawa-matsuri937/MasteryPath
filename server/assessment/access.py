@@ -62,7 +62,7 @@ def visibility(db: Connection, binding: Row | dict, now: int) -> Visibility:
         ).fetchone()
         if not version:
             raise denied()
-        if binding["assignment_id"] is None:
+        if binding["assignment_id"] is None and binding["mistake_id"] is None:
             if version["origin"] == "TEACHER":
                 raise denied()
             # 后发布的同点提示作业也会限制先前无作业来源的题面、选项与已答历史。
@@ -82,7 +82,9 @@ def visibility(db: Connection, binding: Row | dict, now: int) -> Visibility:
 
 def update_mistake(db: Connection, binding: Row, result: str, now: int) -> None:
     """仅在可判分且存在错题来源时，使用本次提交的同一连接执行。"""
-    raise denied()
+    from learning.mistakes.records import advance
+
+    advance(db, binding, result, now)
 
 
 def threshold(db: Connection) -> float:
