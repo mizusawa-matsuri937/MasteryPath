@@ -9,7 +9,7 @@ from typing import Literal
 from pydantic import Field, ValidationError
 
 from learning.providers.remote import ProviderError
-from learning.tutor import cards, shared
+from learning.tutor import cards
 from server import retrieval
 from server.context import ApiError, Session
 from server.inputs import Input, require_content
@@ -112,10 +112,9 @@ def suggest(chat, context: Context) -> Suggestion:
         raise DecisionFailed(reason) from exc
 
 
-def decide(session: Session, context: Context) -> Decision:
+def decide(session: Session, context: Context, chat) -> Decision:
     if context.restricted:
         return restricted_step(len(context.history))
-    chat = shared.get_chat()
     step = suggest(chat, context)
     if context.needs_help and step.action not in {"REVIEW", "HINT"}:
         # 使用系统决策，避免照搬不符合连错规则的模型动作或文字。

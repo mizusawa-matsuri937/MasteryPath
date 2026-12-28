@@ -217,8 +217,8 @@ def review(report_id: str, session: Current, confirm: Confirm | None = None):
         if row["status"] != "CORRECTED" or not row["correction"]:
             raise ApiError(409, "CORRECTION_REQUIRED", "请先提交修订稿。")
         point = shared.require_point(db, learner, row["scope_id"], row["point_id"])
+        chat = shared.get_chat(db)
     candidate = json.loads(row["correction"])
-    chat = shared.get_chat()
     try:
         answer = cards.independent_answer(chat, point["name"], candidate)
         accepted = (

@@ -235,7 +235,9 @@ def events(session: Session, item: Question) -> Iterator[str]:
     remote = restricted = False
     dependencies: list[str] = []
     try:
-        chat = shared.get_chat()
+        with session.transaction() as (db, learner):
+            item.check(db, learner, session.services.clock())
+            chat = shared.get_chat(db)
         try:
             remote = bool(chat.endpoint.url) and not chat.endpoint.local
         except ProviderError:

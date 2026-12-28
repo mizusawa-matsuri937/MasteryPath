@@ -15,8 +15,11 @@ def assessment():
     return service
 
 
-def get_chat() -> Chat:
-    return Chat.from_env()
+def get_chat(db: Connection) -> Chat:
+    """按本次请求读取部署允许的模型。调用时已释放数据库事务。"""
+    from server import settings
+
+    return settings.chat(db)
 
 
 def consume(db: Connection, learner_id: str, now: int, activity: str) -> None:

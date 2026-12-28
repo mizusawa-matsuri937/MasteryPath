@@ -39,7 +39,10 @@ class Snapshot:
 
 def parameters(db: Connection) -> tuple[float, int]:
     """运行开始时固定目标与上限。后续参数变更不影响已有运行。"""
-    return 0.80, 12
+    from server import settings
+
+    values = settings.values(db)
+    return values["masteryThreshold"], values["coachSteps"]
 
 
 def refresh(db: Connection, run: Row, now: int) -> Snapshot | None:
@@ -236,6 +239,7 @@ def advance(run_id: str, session: Current, data: Advance):
             return views.view(db, run, current.restricted, now)
         shared.consume(db, learner, now, "COACH")
         request = views.context(db, run, current.point, current.restricted, now)
+        chat = None if current.restricted else shared.get_chat(db)
         ticket = identifier()
         # 进程异常退出时允许超时后重新决策，迟到的响应不会写入第二步。
         db.execute(
@@ -243,7 +247,7 @@ def advance(run_id: str, session: Current, data: Advance):
         )
 
     try:
-        result = decision.decide(session, request)
+        result = decision.decide(session, request, chat)
     except decision.DecisionFailed as exc:
         result = str(exc)
     except ProviderError:

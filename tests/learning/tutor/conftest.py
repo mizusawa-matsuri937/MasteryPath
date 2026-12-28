@@ -89,7 +89,7 @@ def lab(tmp_path, monkeypatch):
     state.session = Session(services, "s1")
     state.other = Session(services, "s2")
     monkeypatch.setattr(shared, "assessment", lambda: ReadPort())
-    monkeypatch.setattr(shared, "get_chat", lambda: state.model)
+    monkeypatch.setattr(shared, "get_chat", lambda db: state.model)
     app = FastAPI()
     app.include_router(router)
     install_error_handlers(app)

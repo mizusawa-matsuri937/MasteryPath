@@ -172,8 +172,9 @@ def practice(data: Practice, session: Current):
     with session.transaction() as (db, learner):
         point = shared.require_point(db, learner, data.scopeId, data.pointId)
         shared.authorize(db, learner, data.scopeId, data.pointId, None, None, session.services.clock())
+        chat = shared.get_chat(db)
     try:
-        candidate = generate(shared.get_chat(), point["name"], data.kind)
+        candidate = generate(chat, point["name"], data.kind)
     except ProviderError as exc:
         raise model_error(exc) from None
     with session.transaction(write=True) as (db, learner):
