@@ -179,3 +179,17 @@ for (const leave of ['hide', 'change']) {
     assert.equal(requests.some(r => r.method === 'UPLOAD'), false)
   })
 }
+
+test('the five-second OCR budget includes file metadata latency and prohibits starting a late upload', async () => {
+  let finish
+  const { pageLib, scheduled, requests } = native(null, {
+    platform: { getFileSystemManager: () => ({ getFileInfo: ({ success }) => { finish = success } }) },
+  })
+  const waiting = pageLib('mistakes', 'photo').recognize(scopeId, 'pending.jpg', () => true, () => {})
+  assert.equal(scheduled[0].delay, 5000)
+  scheduled[0].fn()
+  assert.equal((await waiting).code, 'OCR_TIMEOUT')
+  finish({ size: 135 })
+  await resolveTicks()
+  assert.deepEqual(requests, [])
+})

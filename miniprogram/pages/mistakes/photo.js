@@ -71,22 +71,24 @@ function pick(source, success, failure) {
 }
 
 async function recognize(scopeId, path, live, late) {
-  if (!await fits(path)) throw problem('上传前检查未通过，请重选 2 MB 以内的图片。')
-  // Session can change while the local file system is reading metadata.
-  // Check immediately before the upload helper binds the current cookie.
-  if (!live()) throw problem('页面已切换，照片未上传。')
   let expired = false
   let timer
-  const response = api.upload('/mistakes/ocr', path, { scopeId }).then(value => {
-    // A delayed server receipt may restore the attachment but never replace typed corrections.
-    if (expired) late(value.imageId)
-    return value
-  })
+  // The five-second deadline starts at confirmation, including the final local size check.
   const limit = new Promise(resolve => {
     timer = setTimeout(() => {
       expired = true
       resolve({ code: 'OCR_TIMEOUT', text: '', notice: '识别超过 5 秒，请对照原图手动填写。' })
     }, 5000)
+  })
+  const response = fits(path).then(valid => {
+    if (!valid) throw problem('上传前检查未通过，请重选 2 MB 以内的图片。')
+    // Session can change while the local file system is reading metadata.
+    if (expired || !live()) throw problem('页面已切换或识别已超时，照片未上传。')
+    return api.upload('/mistakes/ocr', path, { scopeId })
+  }).then(value => {
+    // Late receipts restore attachments only, never overwrite typed corrections.
+    if (expired) late(value.imageId)
+    return value
   })
   try { return await Promise.race([response, limit]) }
   finally { clearTimeout(timer) }
