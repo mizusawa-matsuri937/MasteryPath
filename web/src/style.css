@@ -316,6 +316,8 @@ textarea.input { resize: vertical; min-height: 70px; height: auto; }
   max-width: 95vw;
   white-space: nowrap;
 }
+.toast.error { background: #973c2c; }
+.toast.info { background: #384e62; }
 .toast .icon-btn { color: white; }
 .toast svg { width: 16px; }
 

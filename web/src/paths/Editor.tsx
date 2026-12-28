@@ -11,9 +11,15 @@ import { blankModule, blankPoint, draftOf, move, payload, summarize, type DraftM
 export type EditMode = 'details' | 'map' | 'libraries'
 const titles = { details: '编辑路径', map: '编辑知识地图', libraries: '关联资料库' }
 
-export function Editor({ path, mode, onClose }: { path: Path; mode: EditMode; onClose: () => void }) {
+export function Editor({ path, mode, addedLibrary, onClose }: { path: Path; mode: EditMode; addedLibrary?: string; onClose: () => void }) {
   const { updatePath, notify, libraries } = useWorkspace()
-  const [draft, setDraft] = useState(() => draftOf(path, mode === 'map'))
+  const [draft, setDraft] = useState(() => {
+    const fields = draftOf(path, mode === 'map')
+    if (addedLibrary && !fields.libraryIds.includes(addedLibrary)) {
+      fields.libraryIds = [...fields.libraryIds, addedLibrary]
+    }
+    return fields
+  })
   const [latest, setLatest] = useState<Path>()
   const [conflict, setConflict] = useState(false)
   const { error, setError, busy, run } = useAction()

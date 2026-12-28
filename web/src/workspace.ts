@@ -10,7 +10,7 @@ type Workspace = WorkspaceData & {
   removeLibrary: (id: string) => void
   newPath: (libraryId?: string) => void
   newLibrary: (onCreated?: (item: Library) => void) => void
-  notify: (message: string) => void
+  notify: (message: string, tone?: 'success' | 'error' | 'info') => void
 }
 
 export const WorkspaceContext = createContext<Workspace | null>(null)

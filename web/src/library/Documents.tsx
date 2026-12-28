@@ -44,7 +44,8 @@ export function Documents({ library, items, reload }: { library: Library; items?
   function updated(version: Version) {
     reload()
     close()
-    notify(version.status === 'READY' ? '已完成索引，新版本已生效' : statuses[version.status])
+    if (version.status === 'READY') notify('已完成索引，新版本已生效')
+    else notify(statuses[version.status], version.status === 'FAILED' ? 'error' : 'info')
   }
   return (
     <>

@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
-  ArrowUpRight, CheckCircle2, ChevronRight, CircleHelp, House, LibraryBig, Map, PanelLeft,
+  AlertCircle, ArrowUpRight, CheckCircle2, Info, ChevronRight, CircleHelp, House, LibraryBig, Map, PanelLeft,
   Plus, Search, UserRound, X,
 } from 'lucide-react'
 import { bootstrap, errorText } from './api'
@@ -30,7 +30,10 @@ export function App() {
   const [generation, setGeneration] = useState(0)
   const [pathForm, setPathForm] = useState<{ libraryId?: string }>()
   const [libraryForm, setLibraryForm] = useState<{ onCreated?: (item: Library) => void }>()
-  const [notice, setNotice] = useState({ message: '' })
+  const [notice, setNotice] = useState<{ message: string; tone: 'success' | 'info' | 'error'; hash: string }>()
+  const NoticeIcon = notice?.tone === 'error' ? AlertCircle : notice?.tone === 'info' ? Info : CheckCircle2
+  const menuButton = useRef<HTMLDivElement>(null)
+  const sidebar = useRef<HTMLElement>(null)
   const [{ page, id }, setRoute] = useState(route)
   const [collapsed, setCollapsed] = useState(false)
   const [openMobile, setOpenMobile] = useState(false)
@@ -50,6 +53,7 @@ export function App() {
   useEffect(() => {
     const changed = () => {
       setRoute(route())
+      setNotice(previous => previous?.hash === location.hash ? previous : undefined)
       setPopup(undefined)
       setOpenMobile(false)
       setPathForm(undefined)
@@ -58,7 +62,7 @@ export function App() {
       document.querySelector<HTMLElement>('main')?.focus()
     }
     const shortcut = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpenMobile(false)
+      if (e.key === 'Escape' && !document.querySelector('dialog[open]')) setOpenMobile(false)
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && !document.querySelector('dialog[open]')) {
         e.preventDefault()
         setPopup('search')
@@ -73,8 +77,20 @@ export function App() {
   }, [])
 
   useEffect(() => {
-    if (!notice.message) return
-    const timer = window.setTimeout(() => setNotice({ message: '' }), 3000)
+    if (!openMobile) return
+    const wide = window.matchMedia('(min-width: 801px)')
+    const dismiss = () => { if (wide.matches) setOpenMobile(false) }
+    sidebar.current?.querySelector<HTMLElement>('nav a[aria-current], button.quick')?.focus()
+    wide.addEventListener('change', dismiss)
+    return () => {
+      wide.removeEventListener('change', dismiss)
+      menuButton.current?.querySelector('button')?.focus()
+    }
+  }, [openMobile])
+
+  useEffect(() => {
+    if (!notice) return
+    const timer = window.setTimeout(() => setNotice(undefined), 3000)
     return () => clearTimeout(timer)
   }, [notice])
 
@@ -102,15 +118,17 @@ export function App() {
       updateLibrary: item => setData(data => data && ({ ...data, libraries: upsert(data.libraries, item) })),
       removeLibrary: id => setData(data => data && ({ ...data, libraries: data.libraries.filter(l => l.id !== id) })),
       newPath, newLibrary: onCreated => setLibraryForm({ onCreated }),
-      notify: message => setNotice({ message }),
+      notify: (message, tone = 'success') => setNotice({ message, tone, hash: location.hash }),
     }}>
       <div className={['app', collapsed ? 'collapsed' : '', openMobile ? 'open-mobile' : ''].join(' ')}>
-        <a className="skip" href="#main" onClick={e => {
+        <a className="skip" inert={openMobile} href="#main" onClick={e => {
           e.preventDefault()
           document.querySelector('main')?.focus()
         }}>跳到主要内容</a>
-        {openMobile && <button className="shade" aria-label="关闭导航" onClick={toggle} />}
-        <aside className="sidebar">
+        {openMobile && <button tabIndex={-1} className="shade" aria-label="关闭导航" onClick={toggle} />}
+        <aside className="sidebar" ref={sidebar} onClick={e => {
+          if ((e.target as HTMLElement).closest('a')) setOpenMobile(false)
+        }}>
           <a className="brand" href="#/"><img src="/mark.svg" alt="" />MasteryPath</a>
           <button type="button" className="quick" onClick={() => setPopup('search')}>
             <Search /> 快速查找 <kbd>{/Mac/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd>
@@ -140,9 +158,9 @@ export function App() {
             <IconButton label="使用帮助" onClick={() => setPopup('help')}><CircleHelp /></IconButton>
           </div>
         </aside>
-        <main id="main" tabIndex={-1}>
+        <main id="main" tabIndex={-1} inert={openMobile}>
           <header className="topbar">
-            <IconButton label="切换导航" onClick={toggle}><PanelLeft /></IconButton>
+            <div ref={menuButton}><IconButton label="切换导航" onClick={toggle}><PanelLeft /></IconButton></div>
             <span className="topbar-divider" />
             {page === 'paths' && <><a href="#/">学习空间</a><ChevronRight /></>}
             <span className="truncate">{title}</span>
@@ -152,9 +170,9 @@ export function App() {
             : page === 'paths' && path ? <PathPage key={id} path={path} />
               : <div className="content"><h1>找不到这个页面</h1><a className="link" href="#/">返回学习空间</a></div>}
         </main>
-        {notice.message && <div className="toast" role="status">
-          <CheckCircle2 />{notice.message}
-          <IconButton label="关闭提示" onClick={() => setNotice({ message: '' })}><X /></IconButton>
+        {notice && <div className={'toast ' + notice.tone} role={notice.tone === 'error' ? 'alert' : 'status'}>
+          <NoticeIcon />{notice.message}
+          <IconButton label="关闭提示" onClick={() => setNotice(undefined)}><X /></IconButton>
         </div>}
         {popup === 'search' && <QuickFind onClose={close} />}
         {popup === 'help' && <Help onClose={close} />}

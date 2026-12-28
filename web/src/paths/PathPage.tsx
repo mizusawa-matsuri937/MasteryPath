@@ -14,6 +14,7 @@ import { Editor, type EditMode } from './Editor'
 const icons = { '概念': Lightbulb, '流程': GitFork, '记忆': BookOpen, '设计': Shapes }
 export function PathPage({ path }: { path: Path }) {
   const [edit, setEdit] = useState<EditMode>()
+  const [addedLibrary, setAddedLibrary] = useState<string>()
   const [selected, setSelected] = useState<string>()
   const [hidden, setHidden] = useState<string[]>([])
   const points = activePoints(path)
@@ -100,15 +101,16 @@ export function PathPage({ path }: { path: Path }) {
           ) : <div className="draft-hint"><Boxes /><div><strong>路径草稿</strong>
             <p>有了可学知识点，就能在这里选点查找资料。</p>
           </div></div>}
-          <Resources key={path.revision + ':' + active?.id} path={path} point={active} link={() => setEdit('libraries')} />
+          <Resources key={path.revision + ':' + active?.id} path={path} point={active} link={id => { setAddedLibrary(id); setEdit('libraries') }} />
         </section>
       </div>
-      {edit && <Editor path={path} mode={edit} onClose={() => setEdit(undefined)} />}
+      {edit && <Editor path={path} mode={edit} addedLibrary={addedLibrary}
+        onClose={() => { setEdit(undefined); setAddedLibrary(undefined) }} />}
     </div>
   )
 }
 
-function Resources({ path, point, link }: { path: Path; point?: Point; link: () => void }) {
+function Resources({ path, point, link }: { path: Path; point?: Point; link: (id?: string) => void }) {
   const { libraries, newLibrary, notify } = useWorkspace()
   const linked = libraries.filter(l => path.libraryIds.includes(l.id))
   const [query, setQuery] = useState(point?.name || '')
@@ -129,10 +131,10 @@ function Resources({ path, point, link }: { path: Path; point?: Point; link: () 
       {!linked.length ? <>
         <p>关联一个资料库，就可以在这条路径里检索讲义和笔记。</p>
         {libraries.length
-          ? <button className="link" onClick={link}><Link2 />选择资料库</button>
-          : <button className="link" onClick={() => newLibrary(() => {
+          ? <button className="link" onClick={() => link()}><Link2 />选择资料库</button>
+          : <button className="link" onClick={() => newLibrary(lib => {
               notify('资料库已创建，请保存关联')
-              link()
+              link(lib.id)
             })}><Plus />新建资料库</button>}
       </> : <>
         <div className="linked-libraries">
