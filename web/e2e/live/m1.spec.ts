@@ -111,7 +111,11 @@ test('从空白空间建图，上传三种资料，按版本回查并验证跨�
   const original = await page.request.get(source!)
   expect(original.status()).toBe(200)
   expect((await original.body()).subarray(0, 4).toString()).toBe('%PDF')
+  // Chrome consumes Escape to clear a non-empty search field before closing the dialog.
   await page.keyboard.press('Escape')
+  await expect(page.getByRole('searchbox', { name: '在本版本中查找' })).toHaveValue('')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await button(page, '删除资料库').click()
   await button(page.getByRole('dialog'), '删除资料库').click()
   await expect(page.getByRole('alert')).toBeVisible()
