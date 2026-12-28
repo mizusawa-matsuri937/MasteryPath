@@ -91,7 +91,7 @@ export function Bank({ id }: { id: string }) {
       ))}
       {visible.length > limit && <button className="link cr-more" onClick={() => setLimit(l => l + 25)}>显示更多题目</button>}
       {editing === 'import'
-        ? <Workbook path={path} close={close} done={done} denied={reload} />
+        ? <Workbook path={path} topics={topics} close={close} done={done} denied={reload} />
         : editing && <QuestionForm path={path} topics={topics} old={editing === 'new' ? undefined : editing}
             close={close} done={done} denied={reload} />}
     </>
@@ -109,7 +109,8 @@ function QuestionBody({ question }: { question: Question }) {
 
 type FormProps = { path: string; close: () => void; done: (message: string) => void; denied: () => void }
 
-function Workbook({ path, close, done, denied }: FormProps) {
+function Workbook({ path, topics, close, done, denied }: FormProps & { topics: ReturnType<typeof activeTopics> }) {
+  const [selected, setSelected] = useState(topics[0]?.id ?? '')
   const [file, setFile] = useState<File>()
   const [preview, setPreview] = useState<Preview>()
   const [limit, setLimit] = useState(25)
@@ -119,6 +120,7 @@ function Workbook({ path, close, done, denied }: FormProps) {
     if (!file?.name.toLowerCase().endsWith('.xlsx') || file.size > 5 * 1024 * 1024 || !file.size) {
       return setError('请选择不超过 5 MiB 的非空 .xlsx 文件。')
     }
+    setPreview(undefined)
     const data = new FormData()
     data.set('file', file)
     void run(() => send<Preview>(path + '/preview', data), setPreview)
@@ -134,10 +136,23 @@ function Workbook({ path, close, done, denied }: FormProps) {
         <div className="modal-body">
           <label className="field">
             <span>Excel 文件</span>
-            <input data-initial className="cr-xlsx" type="file" aria-label="Excel 文件" accept=".xlsx" disabled={busy}
-              onChange={e => { setFile(e.target.files?.[0]); setPreview(undefined); setLimit(25); setError('') }} />
-            <small>使用模板中的“题库”工作表，每批最多 1,000 道题，文件不超过 5 MiB。第一列填写本班知识点名称或标识。</small>
+            <span className="cr-xlsx">
+              <input data-initial type="file" aria-label="Excel 文件" accept=".xlsx" disabled={busy}
+                onClick={e => { e.currentTarget.value = '' }}
+                onChange={e => { setFile(e.target.files?.[0]); setPreview(undefined); setLimit(25); setError('') }} />
+              <span className="btn compact">{file ? '更换文件' : '选择文件'}</span>
+              <small>{file?.name ?? '请选择 .xlsx 文件'}</small>
+            </span>
+            <small>使用模板中的“题库”工作表，每批最多 1,000 道题，文件不超过 5 MiB。将示例“进程调度”替换为本班唯一启用的知识点名称，重名时用知识点标识。</small>
           </label>
+          <details className="cr-lookup">
+            <summary>查询本班知识点标识</summary>
+            <select className="input" aria-label="查找知识点" value={selected} onChange={e => setSelected(e.target.value)}>
+              {topics.map(t => <option key={t.id} value={t.id}>{t.title}</option>)}
+            </select>
+            <input className="input" aria-label="知识点标识" value={selected} readOnly onFocus={e => e.target.select()} />
+            <small>复制标识，粘贴到“知识点”列。</small>
+          </details>
           {preview && (
             <div className="cr-validation">
               {!preview.valid || !!preview.errors.length ? (
