@@ -1,0 +1,4 @@
+@import "../../components/study-kit/style.wxss";
+.turn { padding: 34rpx 0 14rpx; border-bottom: 1rpx solid #dce6e1; }
+.turn .question { margin: 14rpx 0 28rpx 42rpx; color: #163d33; padding: 20rpx 26rpx; background: #edf6f1; border-radius: 18rpx 0 18rpx 18rpx; white-space: pre-wrap; }
+.turn .reference { justify-content: flex-start; font-size: 26rpx; color: #086950; text-decoration: underline; min-height: 76rpx; }
