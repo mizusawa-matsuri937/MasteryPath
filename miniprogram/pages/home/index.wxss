@@ -1,0 +1,25 @@
+.welcome { padding: 8rpx 2rpx 34rpx; }
+.welcome .title { margin-top: 4rpx; }
+.home-mark { width: 78rpx; height: 78rpx; }
+.focus { padding: 32rpx 34rpx; border-radius: 22rpx; background: #e9f4ee; color: #104638; }
+.focus-title { margin: 8rpx 0; font-size: 41rpx; font-weight: 630; line-height: 1.4; }
+.count { font-size: 58rpx; line-height: 1.1; font-weight: 650; }
+.focus-note { font-size: 27rpx; color: #48685c; }
+.focus-go { display: inline-flex; align-items: center; gap: 12rpx; font-size: 28rpx; font-weight: 550; color: #fff; background: #086950; border-radius: 13rpx; padding: 14rpx 22rpx; margin-top: 26rpx; }
+.focus-go .arrow { width: 12rpx; height: 12rpx; border-color: #fff; }
+.review-link { padding: 6rpx 6rpx 0; }
+.actions { display: flex; margin: 26rpx -10rpx; }
+.action { display: flex; align-items: center; flex-direction: column; width: 25%; padding: 16rpx 0; gap: 18rpx; font-size: 26rpx; }
+.symbol { position: relative; width: 42rpx; height: 44rpx; border: 4rpx solid #126954; border-radius: 6rpx; }
+.detail { position: absolute; }
+.course { width: 50rpx; height: 40rpx; margin: 4rpx 0 0; border-radius: 7rpx 7rpx 3rpx 3rpx; }
+.course .detail { top: -3rpx; height: 39rpx; left: 19rpx; width: 4rpx; background: #126954; }
+.assignments .detail { width: 13rpx; height: 21rpx; border-bottom: 4rpx solid #126954; border-right: 4rpx solid #126954; transform: rotate(45deg); top: 3rpx; left: 11rpx; }
+.mistakes { width: 37rpx; border-radius: 4rpx 6rpx 6rpx 4rpx; border-left-width: 8rpx; }
+.mistakes .detail { width: 4rpx; height: 16rpx; background: #126954; left: 11rpx; top: 5rpx; }
+.mistakes .detail::after { content:""; display:block; position:absolute; top:21rpx; width:5rpx; height:5rpx; background:#126954; }
+.study { width: 44rpx; border-radius: 50%; }
+.study .detail { width: 12rpx; height: 16rpx; border-left: 4rpx solid #126954; border-bottom: 4rpx solid #126954; top: 5rpx; left: 16rpx; }
+.path-title { padding-top: 24rpx; border-top: 1px solid #dfe9e2; }
+.progress { width: 88%; height: 7rpx; border-radius: 8rpx; background: #e6ece8; overflow: hidden; margin: 18rpx 0 6rpx; }
+.progress view { height: 100%; background: #218169; }

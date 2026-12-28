@@ -90,3 +90,32 @@
   .sidebar .rail-title { margin-top: 8px; padding-top: 8px; }
   .sidebar .profile { padding-block: 10px; }
 }
+
+/* Keep the password form in place when a scan is cancelled or expires. */
+.wechat-login { width: 100%; color: var(--green-dark); margin-top: 12px; }
+.wechat-challenge { text-align: center; }
+.wechat-challenge > small { display: block; margin-top: 7px; line-height: 1.75; overflow-wrap: anywhere; }
+.wechat-challenge > p[role=status] { font-size: 13px; color: var(--green-dark); }
+.wechat-pairing { letter-spacing: .35em; font-variant-numeric: tabular-nums; }
+.wechat-pairing::placeholder { letter-spacing: normal; }
+.wechat-code {
+  width: min(205px, 100%);
+  margin: 21px auto 12px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.wechat-code svg { display: block; width: 100%; height: auto; }
+.wechat-row { display: flex; align-items: flex-start; gap: 14px; border-bottom: 1px solid var(--line); padding: 22px 0; }
+.wechat-row > svg { margin-top: 3px; color: var(--green); }
+.wechat-row > div { flex: 1; }
+.wechat-row h3 .tag { margin-left: 5px; vertical-align: middle; }
+.wechat-row p { margin-top: 6px; color: var(--muted); }
+.wechat-row .wechat-notice { color: var(--green); }
+.wechat-settings > .link { margin-top: 18px; }
+@media (max-width: 520px) {
+  .wechat-row { flex-wrap: wrap; gap: 10px; }
+  .wechat-row > div { flex-basis: calc(100% - 28px); }
+  .wechat-row > button { margin-left: 28px; }
+  .account-tabs { flex-wrap: wrap; gap: 0 13px; }
+}

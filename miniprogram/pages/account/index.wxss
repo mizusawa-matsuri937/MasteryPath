@@ -1,0 +1,7 @@
+.profile { display: flex; gap: 28rpx; align-items: center; padding: 14rpx 0 36rpx; }
+.account-mark { width: 96rpx; height: 96rpx; }
+.account-heading { margin-bottom: 10rpx; }
+.summary { display: flex; flex-direction: column; gap: 24rpx; margin-top: 28rpx; }
+.signout { color: #9e401e; width: 100%; }
+.menu-row { width: 100%; }
+.menu-row .btn { flex: none; }

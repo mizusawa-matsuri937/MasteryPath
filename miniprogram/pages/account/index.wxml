@@ -1,0 +1,63 @@
+<view class="page">
+  <view class="profile">
+    <image class="account-mark" src="/assets/mark.svg" mode="aspectFit" />
+    <view class="flex"><view class="section-title">{{name}}</view><view class="muted">{{username}}</view></view>
+  </view>
+  <view wx:if="{{error}}" class="error" role="alert">{{error}}</view>
+  <view wx:if="{{notice}}" class="notice">{{notice}}</view>
+  <view class="account-heading row">
+    <view class="section-title">微信账号</view>
+    <button class="link" bindtap="refresh" disabled="{{!!busy}}">{{busy === 'status' ? '更新中' : '刷新状态'}}</button>
+  </view>
+  <view wx:if="{{status}}" class="row menu-row">
+    <view class="flex">
+      <view class="menu-title">{{status.linked ? '已绑定微信' : '绑定当前微信'}}</view>
+      <view class="muted">{{status.loginAvailable ? '使用同一账号同步 Web 与微信学习进度' : '微信登录暂不可用，仍可用账号密码学习'}}</view>
+    </view>
+    <button wx:if="{{!status.linked && status.loginAvailable}}" class="btn compact" data-operation="bind" bindtap="ask" disabled="{{!!busy}}">绑定</button>
+  </view>
+  <view wx:if="{{confirm === 'bind'}}" class="panel stack">
+    <view>请确认将当前微信与账号“{{username}}”绑定。此后使用当前微信即可登录这个账号。</view>
+    <view class="row"><button class="link" disabled="{{!!busy}}" bindtap="cancel">取消</button><button class="btn primary compact" disabled="{{!!busy}}" bindtap="bind">确认绑定</button></view>
+  </view>
+  <navigator wx:if="{{!busy}}" url="{{scanUrl}}" class="menu-row">
+    <view class="flex"><view class="menu-title">扫一扫</view><view class="muted">确认网页登录或绑定请求</view></view>
+    <view class="arrow" />
+  </navigator>
+  <view class="section account-heading"><view class="section-title">复习摘要</view></view>
+  <view class="subtitle">有知识点到期才提醒，每天最多一条。点击旧消息会重新查询当前清单。</view>
+  <view wx:if="{{status}}" class="summary">
+    <view class="row">
+      <text class="tag">{{status.subscribed ? '已订阅' : '未订阅'}}</text>
+      <text class="muted" wx:if="{{status.linked}}">剩余 {{status.remaining}} 次授权</text>
+    </view>
+    <view wx:if="{{!status.linked}}" class="muted">绑定微信后即可申请提醒。</view>
+    <view wx:elif="{{!status.templateId || !status.loginAvailable}}" class="muted">提醒服务尚不可用，请从“待复习”查看到期知识点。</view>
+    <block wx:elif="{{retryGrant}}">
+      <button class="btn" disabled="{{!!busy}}" bindtap="retry">重新保存本次授权</button>
+    </block>
+    <block wx:elif="{{confirm === 'subscribe'}}">
+      <view class="panel stack">
+        <view>每次同意可接收一条摘要。若选择拒绝，将取消已有提醒。</view>
+        <view class="muted">请在 {{grantExpiry}}（北京）前完成授权。</view>
+        <view class="row"><button class="link" disabled="{{!!busy}}" bindtap="cancel">暂不授权</button><button class="btn primary compact" disabled="{{!!busy}}" bindtap="subscribe">向微信申请授权</button></view>
+      </view>
+    </block>
+    <button wx:else class="btn" bindtap="prepare" loading="{{busy === 'prepare'}}" disabled="{{!!busy}}">{{status.subscribed ? '增加一次授权' : '订阅一次提醒'}}</button>
+    <view class="panel stack" wx:if="{{confirm === 'cancel'}}">
+      <view>停止微信提醒并清除剩余授权？站内复习时间保持不变。</view>
+      <view class="row"><button class="link" bindtap="cancel" disabled="{{!!busy}}">保留提醒</button><button class="btn compact" disabled="{{!!busy}}" bindtap="unsubscribe">确认退订</button></view>
+    </view>
+    <button wx:elif="{{status.subscribed || retryGrant}}" class="link" data-operation="cancel" bindtap="ask" disabled="{{!!busy}}">取消订阅</button>
+  </view>
+  <view wx:else class="muted">下拉页面可重新读取微信状态。站内清单不依赖订阅。</view>
+  <view class="divider" />
+  <block wx:if="{{confirm === 'logout'}}">
+    <view>退出当前账号后，本机未提交的内容将清除。</view>
+    <view class="row">
+      <button class="link" bindtap="cancel" disabled="{{!!busy}}">暂不退出</button>
+      <button class="btn compact" bindtap="signOut" disabled="{{!!busy}}">确认退出</button>
+    </view>
+  </block>
+  <button wx:else class="signout" bindtap="ask" data-operation="logout" disabled="{{!!busy}}">退出登录</button>
+</view>

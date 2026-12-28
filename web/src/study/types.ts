@@ -35,6 +35,7 @@ export interface Feedback {
 
 export type Attempt = { card: Card; feedback: Feedback | null }
 export interface CardCallbacks {
+  courseId?: string
   onAnswered: (feedback: Feedback) => void
   onReport: (attemptId: string) => void
 }

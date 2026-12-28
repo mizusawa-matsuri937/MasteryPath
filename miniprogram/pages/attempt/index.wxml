@@ -1,0 +1,61 @@
+<import src="../../components/study-kit/state.wxml"/>
+<view class="page study">
+  <template is="status" data="{{loading, blocked, error}}"/>
+  <block wx:if="{{!loading && !blocked && card}}">
+    <view class="between">
+      <view class="eyebrow">{{source}} · {{kind}}</view>
+      <button class="link" bindtap="refresh" disabled="{{!!busy}}">重新读取</button>
+    </view>
+    <view class="mini-label">{{origin}}</view>
+    <view class="subtitle" wx:if="{{task}}">{{task}} · {{deadline}} 截止（北京）</view>
+    <view wx:if="{{card.status !== 'ACTIVE'}}" class="note">本题已停用或正在核查，暂不可练习。</view>
+    <view wx:elif="{{locked}}" class="note">只读回看，当前不在作答时段。</view>
+    <view wx:elif="{{limited}}" class="note">作业提示模式已开启，截止前只给正误和解题方向。</view>
+    <view class="problem">{{card.stem}}</view>
+    <radio-group wx:if="{{card.kind === 'SINGLE'}}" bindchange="input">
+      <label class="option {{answer === item.label || (result && answer === item.text) ? 'selected' : ''}}" wx:for="{{card.options}}" wx:key="label">
+        <radio value="{{item.label}}" checked="{{answer === item.label || (result && answer === item.text)}}" color="#086950" disabled="{{!!busy || locked || !!recovery || !!result}}"/>
+        <text class="option-label">{{item.label}}</text>
+        <text class="grow">{{item.text}}</text>
+      </label>
+    </radio-group>
+    <view class="field" wx:elif="{{!locked && !result}}">
+      我的答案
+      <textarea class="textarea" aria-label="我的答案" maxlength="4000" value="{{answer}}" disabled="{{!!busy || !!recovery}}" bindinput="input" placeholder="{{card.kind === 'OPEN' ? '写出思路，本题仅保存，不自动判分。' : '填写你的简答'}}"/>
+    </view>
+    <view wx:if="{{result}}" class="section">
+      <view class="between">
+        <view class="section-title {{result.result === 'incorrect' ? 'wrong' : ''}}">{{result.label}}</view>
+        <text class="mini-label">{{result.saved}} 已保存</text>
+      </view>
+      <view class="prompt">我的作答　{{result.answer}}</view>
+      <view class="note" wx:if="{{result.result === 'ungraded'}}">开放题仅保存作答，本次未更新掌握度、复习排期或错题轮次。</view>
+      <view class="note" wx:else>
+        <view>本轮掌握度 {{result.score}} {{result.mastered ? '· 已达标' : ''}}</view>
+        <view wx:if="{{result.due}}">下次复习 {{result.due}}（北京）</view>
+      </view>
+      <view class="step" wx:if="{{result.correct}}">参考答案</view>
+      <view class="prompt" wx:if="{{result.correct}}">{{result.correct}}</view>
+      <view class="step" wx:if="{{result.explanation || result.direction}}">{{result.explanation ? '解析' : '解题方向'}}</view>
+      <view class="prompt">{{result.explanation || result.direction}}</view>
+    </view>
+    <view wx:if="{{error}}" class="error">{{error}}</view>
+    <view class="actions" wx:if="{{!result && !locked}}">
+      <button class="btn" wx:if="{{recovery}}" bindtap="refresh" disabled="{{!!busy}}">取回结果</button>
+      <button class="btn primary" wx:if="{{recovery !== 'conflict'}}" disabled="{{!!busy}}" bindtap="submit">{{busy || (recovery ? '原答重发' : '提交答案')}}</button>
+    </view>
+    <view class="actions" wx:if="{{result}}">
+      <button class="btn" bindtap="reviews">待复习{{dueCount === null ? '' : ' · ' + dueCount}}</button>
+      <button class="btn primary" bindtap="retry" wx:if="{{!locked}}" disabled="{{!!busy}}">再练一次</button>
+    </view>
+    <view class="between space">
+      <button class="link" bindtap="ask" disabled="{{!!busy}}">向导师提问</button>
+      <button class="link" wx:if="{{course && result}}" bindtap="mistake" disabled="{{!!busy}}">整理为错题</button>
+      <button class="link" wx:if="{{card.origin !== 'SELF' && card.status === 'ACTIVE'}}" bindtap="toggleReport" disabled="{{!!busy}}">题目报错</button>
+    </view>
+    <view wx:if="{{report}}">
+      <textarea class="textarea" aria-label="报错原因" placeholder="请说明题干、选项或判分依据的问题。" value="{{reason}}" maxlength="1000" bindinput="reason"/>
+      <button class="btn tight" disabled="{{!!busy}}" bindtap="sendReport">发送报错</button>
+    </view>
+  </block>
+</view>
