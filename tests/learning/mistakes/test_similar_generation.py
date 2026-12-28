@@ -91,3 +91,11 @@ def test_duplicates_open_candidates_and_unsafe_content_never_reach_solver():
         assert verified(model, "调度", 1, {wording(" 原 题? ")}, approve) == [draft()]
         assert len(model.calls) == 3
         assert "选项" not in model.calls[1]
+
+
+def test_explicit_answer_in_stem_or_choice_is_not_an_independent_check():
+    first = draft("错误示例。答 案：Ａ。")
+    second = draft(options=[{"label": "A", "text": "就绪（正确）"}, {"label": "B", "text": "阻塞"}])
+    model = Script(first, second)
+    assert verified(model, "调度", 1, set(), approve) == []
+    assert len(model.calls) == 2 and all("选项" not in turn for turn in model.calls)

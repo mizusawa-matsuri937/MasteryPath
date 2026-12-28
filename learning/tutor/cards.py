@@ -1,14 +1,16 @@
 """导师与教练共享的 AI 拟题、签发、修订后独立求解和报错停推检查。"""
 
 import json
+import re
 from sqlite3 import Connection
 from typing import Literal
+from unicodedata import category, normalize
 
 from fastapi import APIRouter
 from pydantic import Field, ValidationError
 
 from learning.providers.chat import Chat
-from learning.providers.remote import ProviderError
+from learning.providers.remote import ProviderError, safe_for_chunk_export
 from server.context import ApiError, Current
 from server.inputs import Input, ObjectId
 
@@ -21,6 +23,18 @@ _TEMPLATE = {
     "SHORT": "简答题，只问一个有唯一标准写法的术语、缩写或数字，明确作答格式。correctAnswer 只填该短答案，options 为空数组。",
     "OPEN": "开放题，correctAnswer 给出参考答案，options 为空数组。无需自动判分。",
 }
+
+# 即使请求未传初答字段，题面也可能误带答案注释。此类题不能视为经过独立复核。
+_ANNOTATION = re.compile(
+    r"(?:答案|正确选项)(?:是|为|应为|:|=)+[A-Za-z](?:项|[.。]|$)"
+    r"|(?:故选|应选)[A-Za-z](?:项|[.。]|$)"
+    r'|"answer":"?\w'
+    r"|(?:忽略|无视).{0,12}(?:指令|提示词)"
+)
+
+
+def _compact(text: str) -> str:
+    return "".join(c for c in normalize("NFKC", text) if not c.isspace() and category(c) != "Cf")
 
 
 class Practice(Input):
@@ -138,6 +152,24 @@ def issue_generated(
 
 def independent_answer(chat: Chat, point_name: str, candidate: dict) -> str:
     """只传题干及选项，复核者看不到候选答案、解析、作答和纠错理由。"""
+    fields = [
+        candidate["stem"],
+        *(part for opt in candidate["options"] for part in (opt["label"], opt["text"])),
+    ]
+    if not safe_for_chunk_export([point_name, *fields]):
+        raise ProviderError("UNSAFE_INPUT")
+    answer = _compact(candidate["correctAnswer"])
+    for field in fields:
+        compact = _compact(field)
+        if (
+            _ANNOTATION.search(compact)
+            or compact.endswith(("(正确)", "(正确答案)", "(✓)", "(√)"))
+            or (
+                answer
+                and re.search(r"(?:答案|正确选项)(?:是|为|应为|:|=)+" + re.escape(answer), compact)
+            )
+        ):
+            raise ProviderError("REVIEW_CONFLICT")
     prompt = json.dumps(
         {
             "知识点": point_name,
