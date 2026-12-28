@@ -1,0 +1,54 @@
+<import src="../../components/study-kit/state.wxml"/>
+<view class="page study">
+  <template is="status" data="{{loading, blocked, error}}"/>
+  <block wx:if="{{!loading && !blocked}}">
+    <view class="between">
+      <view class="eyebrow">{{course ? course.title : '课程学习'}}</view>
+      <button class="link" bindtap="refresh" disabled="{{!!busy}}">刷新</button>
+    </view>
+    <block wx:if="{{!course}}">
+      <view class="title">选择教学班</view>
+      <template is="class-list" data="{{list:classes}}"/>
+      <button class="link" bindtap="courses">加入课程</button>
+    </block>
+    <block wx:elif="{{!task}}">
+      <view class="title">课程作业</view>
+      <view wx:if="{{!tasks.length}}" class="empty">本班还没有发布作业。</view>
+      <button wx:for="{{tasks}}" wx:key="id" class="item" data-id="{{item.id}}" bindtap="detail">
+        <view class="grow">
+          <view class="subject">{{item.title}}</view>
+          <view class="mini-label tight">{{item.status === 'UPCOMING' ? item.start + ' 开始' : item.end + ' 截止'}}（北京）</view>
+          <view class="mini-label">已答 {{item.answered}} / {{item.count}} · {{item.hint ? '提示模式' : '交后看解析'}}</view>
+        </view>
+        <text class="tag {{item.status === 'CLOSED' ? 'warn' : ''}}">{{item.phase}}</text>
+        <text class="chevron">›</text>
+      </button>
+    </block>
+    <block wx:else>
+      <view class="title">{{task.title}}</view>
+      <view class="subtitle">{{task.start}} 至 {{task.end}}（北京）</view>
+      <view class="note">
+        <view>{{task.phase}} · 已答 {{task.answered}} / {{task.count}}</view>
+        <view>{{task.status === 'CLOSED' ? '仅可回看，不可继续作答。' : task.hint ? '截止前仅显示正误与解题方向。' : '每道题提交后可查看获准解析。'}}</view>
+        <view wx:for="{{extensions}}" wx:key="*this">延期 {{item}}</view>
+      </view>
+      <view wx:if="{{error}}" class="error">{{error}}</view>
+      <view wx:if="{{task.status === 'UPCOMING'}}" class="empty">请在开始后打开题卡。</view>
+      <view wx:for="{{questions}}" wx:key="version" class="section">
+        <view class="between">
+          <view class="subject">{{index + 1}}. {{item.point}}</view>
+          <text class="tag">{{item.result || item.label}}</text>
+        </view>
+        <view class="prompt">{{item.stem}}</view>
+        <view wx:for="{{item.options}}" wx:key="label" wx:for-item="option" class="muted">{{option.label}}　{{option.text}}</view>
+        <view wx:if="{{item.answer}}" class="prompt">我的作答　{{item.answer}}</view>
+        <view wx:if="{{item.reference}}" class="prompt">参考答案　{{item.reference}}</view>
+        <view wx:if="{{item.explanation}}" class="prompt">{{item.explanation}}</view>
+        <view class="actions">
+          <button wx:if="{{task.canSubmit || item.attemptId}}" class="btn primary" disabled="{{!!busy}}" data-index="{{index}}" bindtap="enter">{{item.result || !task.canSubmit ? '回看题卡' : item.attemptId ? '继续作答' : '开始作答'}}</button>
+          <button class="btn" disabled="{{!!busy}}" data-index="{{index}}" bindtap="ask">向导师提问</button>
+        </view>
+      </view>
+    </block>
+  </block>
+</view>

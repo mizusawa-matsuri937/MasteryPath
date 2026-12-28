@@ -19,7 +19,7 @@ export function native(name, options = {}) {
     return handle(method, path, body)
   }
   const api = {
-    requireLogin: () => !!user, learnerId: () => user,
+    updateBadge() {}, requireLogin: () => !!user, learnerId: () => user,
     url: (page, args) => '/pages/' + page + '/index?' + new URLSearchParams(args),
     send: (path, body = {}, method = 'POST') => call(method, path, body),
     request: (path, options = {}) => call(options.method || 'GET', path, options.data),
