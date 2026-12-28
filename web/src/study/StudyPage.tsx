@@ -52,7 +52,7 @@ export function StudyPage({ path, pointId, tab, course = false, source, onProgre
           ))}
         </nav>
       </aside>
-      <section className="study-pane">
+      <section className={tab === 'tutor' ? 'study-pane study-chat' : 'study-pane'}>
         {source && <div className="course-source"><a className="link" href={taskHref(path.id, source.assignmentId)}><ArrowLeft />返回作业</a>
           <span>本次辅导沿用原作业的提示与期限规则。</span></div>}
         <header className="study-head">
