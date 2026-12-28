@@ -107,6 +107,10 @@ M3 联调期间调整了启动与验收流程。默认用无权重词元向量�
 
 [#13](https://github.com/mizusawa-matsuri937/MasteryPath/issues/13)　验证用户端全流程，整理使用手册与三人演示 · [交付条件](tasks.md#dev-013)
 
+2026-12-28 · 以 M4 集成主线 `d343906` 为基线，完成面向交付与评审的[安装与用户操作手册](user-manual.md)、[S1～S7 子系统架构与表约束说明](architecture-s1-s7.md)、[三人答辩演示脚本与截图索引](defense.md)及干净源代码打包校验工具 [package_delivery.py](../tools/package_delivery.py)。所有角色边界、事务原子性与 11 个迁移（`001`～`011`）的表结构约束均直接对照代码与真实 SQL 迁移核对；答辩演示默认采用 `--demo --llm off` 隔离演练班与多浏览器配置防 Cookie 串号，本地受控演示包仅作相对索引不入库。
+
+打包脚本固定基于 `git archive` 导出至仓库外路径，内置防 ZipSlip、路径穿越与符号链接的安全解压，并在临时干净目录自动串联 `tools/check_public.py --archive`、`tools/check.py` 与目录卫生校验，输出的 JSON 报告不含开发机路径。轻量单元测试、公开隐私扫描、链接锚点检查与 Ruff 已在 `feature/dev-013-delivery` 通过；P1 浏览器常规操作计时与干净目录全量解压启动复现按串行验收安排留待 M5 集成阶段实测回填，详见[验证记录草稿](../evidence/M5/DEV-013/verification.md)。
+
 ### DEV-014
 
 [#14](https://github.com/mizusawa-matsuri937/MasteryPath/issues/14)　验证部署、并发交卷、权限与备份恢复 · [交付条件](tasks.md#dev-014)
