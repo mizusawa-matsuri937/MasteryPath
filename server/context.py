@@ -3,7 +3,7 @@
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from sqlite3 import Connection
 from time import time_ns
@@ -19,6 +19,7 @@ from .db import Database
 COOKIE_NAME = "mp_session"
 COOKIE_SECONDS = 365 * 24 * 60 * 60
 Clock = Callable[[], int]
+ObserveHook = Callable[[Connection, dict], object]
 DeactivateHook = Callable[[Connection, str, str, int], None]
 
 
@@ -27,7 +28,8 @@ def system_time() -> int:
 
 
 def timestamp(ms: int) -> str:
-    return datetime.fromtimestamp(ms / 1000, UTC).isoformat(timespec="milliseconds")
+    instant = datetime(1970, 1, 1, tzinfo=UTC) + timedelta(milliseconds=ms)
+    return instant.isoformat(timespec="milliseconds")
 
 
 def identifier() -> str:
@@ -62,6 +64,7 @@ class Services:
     clock: Clock
     # M2 在原事务中撤销停用点的排期。回调不得另行提交。
     on_deactivate: DeactivateHook | None = None
+    observe: ObserveHook | None = None
 
 
 @dataclass(frozen=True)

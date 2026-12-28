@@ -2,6 +2,7 @@
 
 import os
 from contextlib import asynccontextmanager
+from importlib.util import find_spec
 from pathlib import Path
 from secrets import token_urlsafe
 
@@ -13,11 +14,13 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from contracts.materials import LibraryEngine
 
 from . import documents, libraries, workspace
+from .assessment.routes import router as assessment_router
 from .context import (
     COOKIE_NAME,
     COOKIE_SECONDS,
     Clock,
     DeactivateHook,
+    ObserveHook,
     Services,
     find_learner,
     identifier,
@@ -27,6 +30,8 @@ from .context import (
 from .db import ROOT, Database
 from .http import ApiBoundary, install_error_handlers
 from .migrate import MIGRATION_DIRS, migrate
+from .review.routes import router as review_router
+from .review.schedule import deactivate
 
 
 def create_app(
@@ -36,8 +41,30 @@ def create_app(
     clock: Clock | None = None,
     web_dist: str | Path | None = None,
     on_deactivate: DeactivateHook | None = None,
+    observe: ObserveHook | None = None,
+    include_learning: bool = True,
     migration_dirs: tuple[Path, ...] = MIGRATION_DIRS,
 ) -> FastAPI:
+    routers = [workspace.router, libraries.router, documents.router, assessment_router, review_router]
+    hooks = [deactivate]
+    if on_deactivate:
+        hooks.append(on_deactivate)
+    if include_learning and find_spec("learning.tutor"):
+        from learning import tutor
+
+        routers.append(tutor.router)
+    if include_learning and find_spec("learning.coach"):
+        from learning import coach
+
+        routers.append(coach.router)
+        hooks.append(coach.deactivate)
+        if observe is None:
+            observe = coach.observe
+
+    def on_disabled(db, scope, point, now):
+        for callback in hooks:
+            callback(db, scope, point, now)
+
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         db = Database(db_path)
@@ -47,12 +74,12 @@ def create_app(
 
             selected = create_engine()
         migrate(db, migration_dirs)
-        app.state.services = Services(db, selected, clock or system_time, on_deactivate)
+        app.state.services = Services(db, selected, clock or system_time, on_disabled, observe)
         yield
 
     app = FastAPI(
         title="MasteryPath",
-        version="0.2",
+        version="0.3",
         lifespan=lifespan,
         docs_url=None,
         redoc_url=None,
@@ -97,7 +124,7 @@ def create_app(
         )
         return {"learnerId": learner_id}
 
-    for router in (workspace.router, libraries.router, documents.router):
+    for router in routers:
         app.include_router(router, prefix="/api/v1")
 
     dist = Path(web_dist) if web_dist is not None else ROOT / "web/dist"
