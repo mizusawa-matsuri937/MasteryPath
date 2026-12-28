@@ -1,0 +1,132 @@
+<import src="../../components/study-kit/state.wxml"/>
+<view class="page study">
+  <template is="status" data="{{loading, blocked, error}}"/>
+  <block wx:if="{{!loading && !blocked}}">
+    <view class="eyebrow">{{course ? course.title : '错题本'}}</view>
+    <block wx:if="{{mode === 'pick'}}">
+      <view class="title">选择教学班</view>
+      <view class="subtitle">拍照校对，或手动记录一道错题。</view>
+      <template is="class-list" data="{{list:classes}}"/>
+      <button class="link" bindtap="courses">加入课程</button>
+    </block>
+    <block wx:elif="{{mode === 'list'}}">
+      <view class="between tight">
+        <view class="title">我的错题</view>
+        <button class="btn primary compact" bindtap="create">＋ 录入错题</button>
+      </view>
+      <view class="between space">
+        <picker class="grow" mode="selector" range="{{choices}}" range-key="label" value="{{filterPoint}}" data-type="point" bindchange="filter">
+          <view class="select">{{choices[filterPoint].label}} <text>⌄</text></view>
+        </picker>
+        <picker mode="selector" range="{{filters}}" value="{{filterCause}}" data-type="cause" bindchange="filter">
+          <view class="select">{{filters[filterCause]}} <text>⌄</text></view>
+        </picker>
+      </view>
+      <view wx:if="{{!rows.length}}" class="empty">这里还没有符合条件的错题。</view>
+      <button wx:for="{{rows}}" wx:key="id" class="item" bindtap="detail" data-id="{{item.id}}">
+        <view class="grow">
+          <view class="mini-label">{{item.point}} · 第 {{item.round}} 轮 {{item.restricted ? ' · 提示期' : ''}}</view>
+          <view class="prompt clip">{{item.stem}}</view>
+          <view class="between">
+            <text class="tag">{{item.cause}}</text>
+            <text class="mini-label">{{item.date}}</text>
+          </view>
+        </view>
+        <text class="chevron">›</text>
+      </button>
+    </block>
+    <block wx:elif="{{mode === 'detail'}}">
+      <view class="between">
+        <view class="title">{{details.pointName}}</view>
+        <button class="link" bindtap="edit" disabled="{{!!busy}}">更正</button>
+      </view>
+      <view class="subtitle">{{source}} · {{details.cause || '暂不归类'}}</view>
+      <view wx:if="{{details.restricted}}" class="note">当前仅可回看本人输入，相关练习遵循作业提示限制。</view>
+      <view class="step">题干</view>
+      <view class="prompt">{{details.stem}}</view>
+      <button class="link" wx:if="{{details.imageId}}" disabled="{{!!busy}}" bindtap="viewImage">查看原图</button>
+      <view class="step">我的作答</view>
+      <view class="prompt">{{details.answer}}</view>
+      <view class="panel space">
+        <view class="subject">第 {{details.round}} 轮 · 已答对 {{details.understoodCount}} 次</view>
+        <view class="muted tight">答对进入下一轮，答错回到第 1 轮。开放题不改变轮次。</view>
+        <button class="btn primary space" wx:if="{{details.canPractice}}" bindtap="similar" disabled="{{!!busy}}">练习同类题</button>
+        <view class="note" wx:else>知识点已停用，保留历史记录。</view>
+      </view>
+      <view wx:if="{{error}}" class="error">{{error}}</view>
+      <view wx:if="{{attempts.length}}" class="section">
+        <view class="section-title">最近的练习</view>
+        <template is="attempts" data="{{items:attempts}}"/>
+      </view>
+      <view class="between space">
+        <button class="link" bindtap="toggle">{{expanded ? '收起' : '查看'}}修订记录（{{history.length}}）</button>
+        <button class="link danger" disabled="{{!!busy}}" bindtap="remove">删除错题</button>
+      </view>
+      <view wx:if="{{expanded}}">
+        <view wx:for="{{history}}" wx:key="revision" class="revision">
+          <view class="mini-label">版本 {{item.revision}} · {{item.time}}</view>
+          <view class="step">{{item.pointName}} · {{item.cause || '暂不归类'}}</view>
+          <view class="prompt">{{item.stem}}</view>
+          <view class="muted">我的作答　{{item.answer}}</view>
+        </view>
+      </view>
+    </block>
+    <block wx:elif="{{form}}">
+      <view class="title">{{mode === 'edit' ? '更正确认稿' : '录入错题'}}</view>
+      <view wx:if="{{source}}" class="subtitle">已带入{{source}}，请补全题干和自己的作答。</view>
+      <view wx:if="{{restricted}}" class="note">更正内容会保留原始作业来源。</view>
+      <view wx:if="{{mode === 'new'}}">
+        <view class="actions">
+          <button class="btn" disabled="{{!!busy}}" data-source="camera" bindtap="pick">拍照</button>
+          <button class="btn" disabled="{{!!busy}}" data-source="album" bindtap="pick">从相册选择</button>
+        </view>
+        <view class="muted tight">也可直接手动填写。请先裁去姓名、学号等个人信息。</view>
+        <canvas id="photoCanvas" class="photo-canvas" type="2d"></canvas>
+        <block wx:if="{{form.photo}}">
+          <image class="preview" src="{{form.photo}}" mode="aspectFit" bindtap="zoom" aria-label="查看原图"/>
+          <view class="between">
+            <button class="link" bindtap="detach" disabled="{{!!busy}}">移除图片</button>
+            <button class="btn compact" wx:if="{{form.canUpload}}" bindtap="ocr" disabled="{{!!busy}}">{{busy || '确认上传并识别'}}</button>
+            <text wx:elif="{{form.imageId}}" class="mini-status">原图已上传</text>
+          </view>
+          <view wx:if="{{form.notice}}" class="note">{{form.notice}}</view>
+          <view wx:if="{{form.recognized}}" class="panel tight">
+            <view class="mini-label">识别文字 · 未替换已有输入</view>
+            <view class="prompt">{{form.recognized}}</view>
+            <button class="link" bindtap="useText" disabled="{{!!busy}}">采用识别文字替换题干</button>
+          </view>
+        </block>
+      </view>
+      <view class="field space">题干</view>
+      <textarea class="textarea" maxlength="4000" bindinput="field" data-field="stem" disabled="{{!!busy}}" value="{{form.stem}}" aria-label="题干" placeholder="输入原题，或核对识别结果"/>
+      <view class="field space">我的作答</view>
+      <textarea class="textarea" maxlength="4000" bindinput="field" data-field="answer" disabled="{{!!busy}}" value="{{form.answer}}" aria-label="我的作答" placeholder="当时是怎么想、怎么答的？"/>
+      <button class="btn primary space" wx:if="{{!form.ready}}" bindtap="checked" disabled="{{!!busy}}">已校对，选择知识点</button>
+      <block wx:else>
+        <view class="between space">
+          <view class="section-title">知识点与错因</view>
+          <button class="link" wx:if="{{mode === 'new'}}" disabled="{{!!busy}}" bindtap="suggest">{{busy || '获取建议'}}</button>
+        </view>
+        <view class="note" wx:if="{{suggestion}}">
+          <view>建议　{{suggestion.name}} {{suggestion.cause}}</view>
+          <button class="link" bindtap="apply">采用建议</button>
+        </view>
+        <view class="field space">所属知识点</view>
+        <picker class="tight" mode="selector" wx:if="{{points.length}}" range="{{points}}" range-key="label" value="{{index < 0 ? 0 : index}}" bindchange="point" disabled="{{!!busy}}">
+          <view class="select">{{pointName}} <text>⌄</text></view>
+        </picker>
+        <view class="note" wx:else>本班暂无可选知识点，请联系任课教师。</view>
+        <view class="field space">错因（可选）</view>
+        <picker class="tight" mode="selector" range="{{causes}}" value="{{causeIndex}}" bindchange="cause" disabled="{{!!busy}}">
+          <view class="select">{{causes[causeIndex]}} <text>⌄</text></view>
+        </picker>
+        <button class="btn primary space" bindtap="save" disabled="{{!!busy || index < 0 || conflict}}">{{busy || (mode === 'edit' ? '保存更正' : '确认保存并建立第 1 轮')}}</button>
+      </block>
+      <view wx:if="{{conflict}}" class="error">
+        另一端已更改这道错题。此处保留你的草稿，请核对后再编辑。
+        <button class="link" bindtap="reloadEdit">放弃草稿并重新读取</button>
+      </view>
+      <view wx:if="{{error}}" class="error">{{error}}</view>
+    </block>
+  </block>
+</view>
