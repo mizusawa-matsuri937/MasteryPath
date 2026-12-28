@@ -2,4 +2,8 @@
 
 from fastapi import APIRouter
 
+from . import routes, similar
+
 router = APIRouter()
+router.include_router(routes.router)
+router.include_router(similar.router)
