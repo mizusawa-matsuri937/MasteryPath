@@ -189,6 +189,7 @@ def authorize(
     """导师、教练、历史每次读取前恢复真实题源，不允许用另一个班级或作业替代。"""
     access.require_point(db, learner_id, scope_id, point_id, active=active)
     blocked = None
+    item = None
     if attempt_id is not None:
         item = _attempt(db, learner_id, scope_id, point_id, assignment_id, attempt_id)
         assignment_id = item["assignment_id"]
@@ -207,8 +208,26 @@ def authorize(
         blocked = _locked(
             db, learner_id, scope_id, now, point=point_id, assignment=assignment_id, first=True
         ).fetchone()
+    # 同点另一题仍受限时，不能借已解禁的题发自由提问。两份作业使用同一
+    # 题版时按当前绑定独立判断，旧作答和合法历史的读取权限不随新作业改变。
+    guided = False
+    if active and assignment_id is not None and not blocked:
+        allowed = (
+            {item["card_version"]}
+            if item is not None
+            else {
+                row[0]
+                for row in db.execute(
+                    "SELECT card_version FROM assignment_cards WHERE assignment_id=? AND point_id=?",
+                    (assignment_id, point_id),
+                )
+            }
+        )
+        guided = any(
+            row["id"] not in allowed for row in _locked(db, learner_id, scope_id, now, point=point_id)
+        )
     return {
-        "restricted": blocked is not None,
+        "restricted": blocked is not None or guided,
         "assignmentId": assignment_id,
         "hint": safe_hint(blocked) if blocked else None,
     }

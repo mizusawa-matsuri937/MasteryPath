@@ -2,6 +2,7 @@
 
 import json
 from concurrent.futures import ThreadPoolExecutor
+from itertools import pairwise
 from pathlib import Path
 from types import SimpleNamespace
 from uuid import uuid4
@@ -11,6 +12,8 @@ from fastapi.testclient import TestClient
 
 from learning.course import policy
 from learning.course.assignments import point_in_use
+from learning.library import create_engine
+from learning.providers.embedding import LocalEncoder
 from server.assessment.cards import register
 from server.context import COOKIE_NAME, ApiError, session_hash, timestamp
 from server.main import create_app
@@ -90,7 +93,8 @@ def _teacher_card(db, suffix="a", previous=None, **edits):
 @pytest.fixture
 def lab(tmp_path):
     state = SimpleNamespace(now=START - 1, path=tmp_path / "course.sqlite3")
-    with TestClient(create_app(state.path, clock=lambda: state.now)) as api:
+    engine = create_engine(encoder=LocalEncoder())
+    with TestClient(create_app(state.path, engine=engine, clock=lambda: state.now)) as api:
         state.database = api.app.state.services.database
         with state.database.transaction(write=True) as db:
             tokens = _accounts(db, START - 10_000)
@@ -109,13 +113,15 @@ def lab(tmp_path):
                 explanation="解析哨兵：调度器从就绪队列中选择。",
             )
 
-        def call(actor, path, payload=None, status=200):
-            res = api.request(
-                "GET" if payload is None else "POST",
-                API + path,
-                json=payload,
-                headers={"cookie": f"{COOKIE_NAME}={tokens[actor]}"},
+        def request(actor, method, path, **kwargs):
+            return api.request(
+                method, API + path, headers={"cookie": f"{COOKIE_NAME}={tokens[actor]}"}, **kwargs
             )
+
+        state.request = request
+
+        def call(actor, path, payload=None, status=200):
+            res = request(actor, "GET" if payload is None else "POST", path, json=payload)
             assert res.status_code == status, (res.status_code, res.text[:500])
             return res.json()
 
@@ -443,3 +449,86 @@ def test_review_before_extended_deadline_keeps_hint_mode(lab):
     assert not {"correctAnswer", "explanation"}.intersection(saved)
     lab.now = END
     assert answer(lab, card["attemptId"])["correctAnswer"] == "FCFS"
+
+
+def test_direct_documents_and_search_filter_only_protected_versions(lab):
+    course = "/courses/course-a"
+    library = lab.call("teacher", course + "/libraries", {"name": "合成讲义"}, 201)["id"]
+
+    def upload(text, previous=None):
+        r = lab.request(
+            "teacher",
+            "POST",
+            f"/libraries/{library}/documents",
+            files={"file": ("讲义.txt", text.encode("utf-8"), "text/plain")},
+            data={"documentId": previous} if previous else {},
+        )
+        assert r.status_code == 201 and r.json()["status"] == "READY"
+        return r.json()
+
+    restricted = upload("讲" * 798 + "ＦＣ\nＦＳ" + "示例" * 90)
+    original = f"/versions/{restricted['versionId']}"
+    before = lab.call("one", original + "/chunks")["items"]
+    assert len(before) == 2
+    safe = upload("无关的课程资料。页面置换用于虚拟内存管理。")
+    safe_url = f"/versions/{safe['versionId']}"
+    task = publish(lab)["id"]
+    lab.now = EXTENDED_AT
+    lab.call("teacher", f"/assignments/{task}/extend", {"deadline": timestamp(END)})
+    lab.now = INITIAL
+    for endpoint in ["/original", "/chunks", f"/chunks/{before[0]['chunkId']}"]:
+        assert lab.call("one", original + endpoint, status=403)["code"] == "ANSWER_RESTRICTED"
+    assert lab.request("teacher", "GET", original + "/original").status_code == 200
+    assert "页面置换" in lab.request("one", "GET", safe_url + "/original").text
+    query = {"query": "页面置换"}
+    hits = lab.call("one", course + "/search", query)["hits"]
+    assert hits and {h["versionId"] for h in hits} == {safe["versionId"]}
+    assert lab.call("one", course + "/search", {"query": "ＦＣＦＳ"}, 403)["code"] == "ANSWER_RESTRICTED"
+    assert lab.call("other", safe_url + "/original", status=403)["code"] == "ACCESS_DENIED"
+    newer = upload("操作系统调度入门。", restricted["documentId"])
+    assert newer["versionNumber"] == 2
+    assert lab.call("one", original + "/original", status=403)["code"] == "ANSWER_RESTRICTED"
+    lab.now = END
+    assert "ＦＣ" in lab.request("one", "GET", original + "/original").text
+    assert lab.call("one", original + f"/chunks/{before[0]['chunkId']}")["historical"]
+    with lab.database.transaction(write=True) as db:
+        db.execute("DELETE FROM course_members WHERE learner_id='one' AND course_id='course-a'")
+    assert lab.call("one", original + "/original", status=403)["code"] == "ACCESS_DENIED"
+
+
+def test_concurrent_extension_accepts_only_strictly_later_values(lab):
+    task = publish(lab)["id"]
+    lab.now = EXTENDED_AT
+    path = f"/assignments/{task}"
+
+    def extend(value):
+        return lab.request("teacher", "POST", path + "/extend", json={"deadline": timestamp(value)})
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        calls = list(pool.map(extend, [END, END - 60000, END, END]))
+    assert all(r.status_code in (200, 422) for r in calls)
+    assert sum(r.status_code == 200 and r.json()["deadline"] == timestamp(END) for r in calls) == 1
+    details = lab.call("one", path)
+    assert details["deadline"] == timestamp(END)
+    chain = details["extensions"]
+    assert len(chain) == sum(r.status_code == 200 for r in calls)
+    assert chain[0]["previousDeadline"] == timestamp(INITIAL) and chain[-1]["deadline"] == timestamp(END)
+    assert all(a["deadline"] == b["previousDeadline"] for a, b in pairwise(chain))
+    with lab.database.transaction() as db:
+        assert db.execute(
+            "SELECT count(*) FROM audit_events WHERE action='ASSIGNMENT_EXTENDED'"
+        ).fetchone()[0] == len(chain)
+
+
+def test_open_source_cannot_unlock_different_pending_card_on_same_point(lab):
+    lab.now = START
+    open_task = publish(lab, hintMode=False)["id"]
+    original = enter(lab, open_task)["card"]["attemptId"]
+    answer(lab, original)
+    publish(lab, cardVersions=[lab.choice])
+    with lab.database.transaction() as db:
+        key = (db, "one", "course-a", "point-a", open_task, original, lab.now)
+        assert policy.authorize(*key)["restricted"]
+        assert not policy.authorize(*key, active=False)["restricted"]
+    assert lab.call("one", f"/attempts/{original}")["feedback"]["correctAnswer"] == "FCFS"
+    assert lab.call("one", f"/assignments/{open_task}")["cards"][0]["canExplain"]
