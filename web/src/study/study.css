@@ -59,7 +59,7 @@
 .study-navigation nav a:hover { background: var(--paper); }
 .study-navigation nav a[aria-current] { color: var(--green-dark); background: var(--green-bg); font-weight: 600; }
 .study-navigation nav a svg { width: 15px; color: var(--green); }
-.study-mobile { display: none; }
+.input.study-mobile { display: none; }
 .study-pane {
   padding: 29px clamp(22px, 3.3vw, 64px) 26px;
   min-width: 0;
@@ -187,7 +187,7 @@
 @media (max-width: 1050px) {
   .study { display: block; }
   .study-navigation { display: none; }
-  .study-mobile { display: block; margin-top: 12px; }
+  .input.study-mobile { display: block; margin-top: 12px; }
   .study-pane { border: none; }
   .tutor { height: calc(var(--available) - 230px); }
   .review-item { flex-wrap: wrap; }

@@ -13,7 +13,9 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit",
-    "test:e2e:live": "playwright test -c playwright.live.config.ts"
+    "test:e2e:live": "playwright test -c playwright.live.config.ts",
+    "test:e2e:clock": "playwright test -c playwright.clock.config.ts",
+    "test:e2e:models": "playwright test -c playwright.models.config.ts"
   },
   "dependencies": {
     "katex": "^0.16.47",
