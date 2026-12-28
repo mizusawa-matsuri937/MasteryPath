@@ -23,10 +23,9 @@ const groups = [
 ] as const
 
 const endpoint = '/admin/settings'
-const dirtyFields = (draft: Draft, data: SettingsData) => {
-  const current = draftOf(data.values)
-  return parameters.filter(name => draft[name] !== current[name])
-}
+const dirtyFields = (draft: Draft, data: SettingsData) => parameters.filter(name =>
+  name === 'model' ? draft.model !== data.values.model : !draft[name] || Number(draft[name]) !== data.values[name],
+)
 const changed = (next: Values, data: SettingsData) => parameters.filter(name => next[name] !== data.values[name])
 
 export function Settings() {
