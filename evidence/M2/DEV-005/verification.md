@@ -6,16 +6,20 @@
 
 | 受测版本 | 环境与执行 | 结果 |
 | --- | --- | --- |
-| `27dbcc8`，从 M1 `b54dbcb` 开发 | macOS 26.5.1 arm64，uv 0.11.25，Python 3.12.14，SQLite 3.53.4，FastAPI 0.169.1，pytest 9.2.0 | `make check`、`.venv/bin/python -m ruff check server tests/server deploy` 退出 0，`.venv/bin/python -m pytest -q --tb=short` 189 项通过，其中 `tests/server` 单独复跑 93 项通过 |
-| 联调基线 `9a972c6` 覆盖本包 `27dbcc8` 的 server、tests/server、deploy、fixtures/m3 | 独立目录，Python 3.11.15，SQLite 3.53.1，`uv sync --frozen` 后运行相同 pytest 命令 | 260 项通过。真实迁移及教练、导师跨模块装配，测试内部按场景注入模型或故障替身 |
+| `7411094`，从 M1 `b54dbcb` 开发 | macOS 26.5.1 arm64，uv 0.11.25，Python 3.12.14，SQLite 3.53.4，FastAPI 0.169.1，pytest 9.2.0 | `make check`、`.venv/bin/python -m ruff check server tests/server deploy` 退出 0，`.venv/bin/python -m pytest -q --tb=short` 189 项通过，其中 `tests/server` 单独复跑 93 项通过 |
+| 联调基线 `9a972c6` 覆盖本包 `7411094` 的 server、tests/server、deploy、fixtures/m3 | 独立目录，Python 3.11.15，SQLite 3.53.1，`uv sync --frozen` 后运行相同 pytest 命令 | 260 项通过。真实迁移及教练、导师跨模块装配，测试内部按场景注入模型或故障替身 |
+
+在上一行联调组合上另叠加 DEV-006 `3d44875` 的 learning、tests/learning，再跑 263 项全部通过，包含 3 项同题停推与修订测试。
 
 在仓库根目录使用全新空目录复现联调组合。目录中只放这两次导出的受测内容。
 
 ```sh
 candidate=$(mktemp -d)
 git archive 9a972c6 | tar -x -C "$candidate"
-git archive 27dbcc8 server tests/server deploy fixtures/m3 | tar -x -C "$candidate"
+git archive 7411094 server tests/server deploy fixtures/m3 | tar -x -C "$candidate"
 (cd "$candidate" && uv sync --frozen --python 3.11 && .venv/bin/python -m pytest -q --tb=short)
+git archive 3d44875 learning tests/learning | tar -x -C "$candidate"
+(cd "$candidate" && .venv/bin/python -m pytest -q --tb=short)
 ```
 
 ## 实测与反例
@@ -36,4 +40,6 @@ git archive 27dbcc8 server tests/server deploy fixtures/m3 | tar -x -C "$candida
 - 教练开发 Agent 发现主动恢复已观察的作答可能仍有未确认事件。增加同事务幂等确认，原标识补观察恢复后不再重复消费。
 - part3 轮换审查 Agent 复现极端年份带偏移时转 UTC 越界，并指出当天未到期轮次可能提前入分母。`15b04f3` 修正为 422 且改期前后数据不变，统计期间裁到当前毫秒。对方独立复跑 233 项及 HTTP 并发、精确到期、改期后结清和外键复查通过。`3c6db40` 另将首交后的解析可见性按已保存状态重读，双学员策略测试由对方独立复跑通过。
 - 学习模块复查发现题面和判据相同、提示略有差异的多个题版需要同步停推。`27dbcc8` 增加同学习者、同范围、同点的已报错 AI 题版共用一份复核结果。22 项题卡测试通过，覆盖跨人、跨点、错误来源和非活动替换版本拒绝，旧题面不改写。
+- 独立规格审查指出教练题在已答后无法主动重练。`7411094` 对派生轮给出只读 `parentAttemptId`，禁止由提交端指定。以真实 HTTP、数据库和教练状态机，单独控制动作选择，扩展第 12 步连错终止场景。主动重练后保存 5 份答案、4 轮排期，原 12 步和 4 次观察不变，重练未产生旧教练待投递事件。
+- 与 DEV-004 联测时，旧前端在新题渲染后一帧夺取焦点。Chrome 连续输入 FCFS 只保留 F，Vitest 只保留 FC。修正后的 `8be7e53` 以服务端 `7411094` 及 `9a972c6` 的学习模块，独立注入教练题目决策。连续三次通过待答题回到教练、已答独立重练、逐键输入、提交、刷新和原运行不变。50 项前端单测、重复五次各 20 项题卡测试、13 项浏览器样例均通过。
 - 交接见[组合接口、历史统计与个人空间归属](../../../server/assessment/README.md)、[合成角色与作业样例](../../../fixtures/m3/assessment.json)、[备份和恢复](../../../deploy/backup.md)。正式课程及错题权限未在 M2 启用。测试日期由时钟注入，未在本机启用 systemd，未声称连续运行七天。并发样本用于事务一致性验证，P1～P6 另按 M5 条件执行。
