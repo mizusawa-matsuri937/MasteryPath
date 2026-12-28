@@ -8,6 +8,10 @@ const evidence = process.env.MP_E2E_SCREENSHOTS
 async function capture(page: Page, name: string) {
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   if (evidence) {
+    const dismiss = button(page, '关闭提示')
+    if (await dismiss.isVisible() && !await page.getByRole('dialog').count()) {
+      await dismiss.click()
+    }
     mkdirSync(evidence, { recursive: true })
     await page.screenshot({ path: resolve(evidence, name + '.png'), animations: 'disabled' })
   }
@@ -24,6 +28,12 @@ test('从空白空间建图，上传三种资料，按版本回查并验证跨�
   await page.goto('/')
   await expect(page.getByRole('heading', { name: '今天想学什么？' })).toBeVisible()
   await capture(page, '01-start')
+  const existingTab = await page.context().newPage()
+  const mapTab = await page.context().newPage()
+  for (const tab of [existingTab, mapTab]) {
+    await tab.goto('/')
+    await expect(tab.getByRole('heading', { name: '今天想学什么？' })).toBeVisible()
+  }
   const topic = page.getByRole('textbox', { name: '学习主题' })
   await topic.fill('操作系统')
   await page.getByRole('textbox', { name: '学习目标' }).fill('理解进程调度，比较不同算法的适用场景。')
@@ -56,7 +66,23 @@ test('从空白空间建图，上传三种资料，按版本回查并验证跨�
   await save(page)
   await expect(page.getByRole('link', { name: '操作系统讲义' })).toBeVisible()
   await capture(page, '02-map')
+  await button(page, '全图').click()
+  const overview = page.getByRole('region', { name: '知识地图全图' })
+  await expect(overview).toContainText('进程管理')
+  await overview.getByRole('button', { name: /进程调度/ }).press('End')
+  await expect(page.getByRole('heading', { name: '虚拟内存' })).toBeVisible()
+  await capture(page, '02-overview')
+  await button(page, '放大地图').click()
+  await expect(button(page, '重置缩放')).toHaveText('115%')
+  await button(page, '目录').click()
+  await expect(page.getByRole('button', { name: /虚拟内存/ })).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('link', { name: '操作系统讲义' }).click()
+  await existingTab.goto(page.url())
+  await expect(existingTab.getByRole('heading', { name: '操作系统讲义' })).toBeVisible()
+  await existingTab.close()
+  await mapTab.goto(pathURL)
+  await expect(mapTab.getByRole('heading', { name: '知识地图' })).toBeVisible()
+  await mapTab.close()
   async function upload(file: string, target?: Locator) {
     if (target) await button(target, '替换').click()
     else await button(page, '上传资料').click()
@@ -77,6 +103,8 @@ test('从空白空间建图，上传三种资料，按版本回查并验证跨�
   await page.getByRole('button', { name: /版本 1.*历史版本/ }).click()
   await expect(page.getByText('第 8 页', { exact: true })).toBeVisible()
   await expect(page.locator('.excerpt').filter({ hasText: 'scheduler' })).toBeVisible()
+  await page.getByRole('searchbox', { name: '在本版本中查找' }).fill('scheduler')
+  await expect(page.getByText('第 8 页', { exact: true })).toBeInViewport()
   await capture(page, '04-history')
   const source = await page.getByRole('link', { name: '查看原件' }).getAttribute('href')
   expect(source).toContain('/original')

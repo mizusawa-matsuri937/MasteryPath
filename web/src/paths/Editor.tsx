@@ -46,7 +46,10 @@ export function Editor({ path, mode, addedLibrary, onClose }: { path: Path; mode
     })
   }
 
-  const fetchLatest = () => run(async () => setLatest(await request<Path>('/paths/' + key(path.id))))
+  const fetchLatest = () => run(async () => {
+    setLatest(await request<Path>('/paths/' + key(path.id)))
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('.latest')?.scrollIntoView?.({ block: 'start' }))
+  })
   function loadLatest() {
     if (!latest) return
     updatePath(latest)

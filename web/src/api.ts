@@ -41,9 +41,13 @@ export async function bootstrap(signal: AbortSignal) {
   const session = navigator.locks
     ? await navigator.locks.request('masterypath.session', { signal }, start)
     : await start()
+  return { session, ...await directory(signal) }
+}
+
+export async function directory(signal: AbortSignal) {
   const [paths, libraries] = await Promise.all([
     request<List<Path>>('/paths', { signal }),
     request<List<Library>>('/libraries', { signal }),
   ])
-  return { session, paths: paths.items, libraries: libraries.items }
+  return { paths: paths.items, libraries: libraries.items }
 }

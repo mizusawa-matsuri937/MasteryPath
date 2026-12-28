@@ -179,3 +179,16 @@
   .edit-title .input { flex-basis: calc(100% - 45px); }
   .edit-title .reorder { margin-left: auto; }
 }
+
+.map { min-width: 0; }
+.map .section-heading { flex-wrap: wrap; }
+.map-actions, .map-switch, .map-switch button { display: flex; align-items: center; }
+.map-actions { gap: 12px; }
+.map-switch { padding: 3px; border-radius: 8px; background: #f0f3f1; gap: 2px; }
+.map-switch button { min-height: 29px; color: #5b6b64; gap: 6px; border-radius: 5px; font-size: 13px; padding-inline: 10px; }
+.map-switch button svg { width: 16px; height: 16px; }
+.map-switch button[aria-pressed="true"] { color: var(--green-dark); background: white; font-weight: 590; box-shadow: 0 1px 4px #223e321c; }
+.map-switch button:hover { color: var(--green); }
+@media (min-width:1100px) {
+  .map-layout.full-map { grid-template-columns: minmax(0, 1fr) minmax(288px, 31%); gap: 26px; }
+}

@@ -22,6 +22,7 @@
 * { box-sizing: border-box; }
 body, h1, h2, h3, h4, p, fieldset, ol, ul { margin: 0; }
 body:has(dialog[open]) { overflow: hidden; }
+body:has(dialog[open]) .toast { display: none; }
 fieldset { border: 0; padding: 0; min-width: 0; }
 button, input, select, textarea { color: inherit; font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }

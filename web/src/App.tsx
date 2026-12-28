@@ -3,7 +3,7 @@ import {
   AlertCircle, ArrowUpRight, CheckCircle2, Info, ChevronRight, CircleHelp, House, LibraryBig, Map, PanelLeft,
   Plus, Search, UserRound, X,
 } from 'lucide-react'
-import { bootstrap, errorText } from './api'
+import { bootstrap, directory, errorText } from './api'
 import { IconButton, Loading, Modal, Problem } from './components/ui'
 import { LibraryPage, NewLibraryDialog } from './library/LibraryPage'
 import { libraryHref, pathHref, type Library } from './model'
@@ -35,6 +35,7 @@ export function App() {
   const menuButton = useRef<HTMLDivElement>(null)
   const sidebar = useRef<HTMLElement>(null)
   const [{ page, id }, setRoute] = useState(route)
+  const [lookup, setLookup] = useState<{ error?: string }>()
   const [collapsed, setCollapsed] = useState(false)
   const [openMobile, setOpenMobile] = useState(false)
   const [popup, setPopup] = useState<'search' | 'help'>()
@@ -53,6 +54,7 @@ export function App() {
   useEffect(() => {
     const changed = () => {
       setRoute(route())
+      setLookup(undefined)
       setNotice(previous => previous?.hash === location.hash ? previous : undefined)
       setPopup(undefined)
       setOpenMobile(false)
@@ -95,6 +97,21 @@ export function App() {
   }, [notice])
 
   const path = data?.paths.find(p => p.id === id)
+  const unknown = !!data && !!id && ((page === 'paths' && !path)
+    || (page === 'libraries' && !data.libraries.some(lib => lib.id === id)))
+  // Another tab may have created a path or library after bootstrap.
+  useEffect(() => {
+    if (!unknown || lookup) return
+    const controller = new AbortController()
+    directory(controller.signal).then(values => {
+      if (controller.signal.aborted) return
+      setLookup({})
+      setData(current => current && current === data ? { ...current, ...values } : current)
+    }).catch(reason => {
+      if (!controller.signal.aborted) setLookup({ error: errorText(reason) })
+    })
+    return () => controller.abort()
+  }, [unknown, lookup, data, page, id])
   const title = page === 'paths' ? path?.topic || '学习路径'
     : page === 'libraries' ? '资料库' : '学习空间'
   useEffect(() => { document.title = title + ' · MasteryPath' }, [title])
@@ -166,7 +183,9 @@ export function App() {
             <span className="truncate">{title}</span>
             <IconButton label="搜索路径和资料库" className="mobile-search" onClick={() => setPopup('search')}><Search /></IconButton>
           </header>
-          {!page ? <Home /> : page === 'libraries' ? <LibraryPage id={id} />
+          {unknown && !lookup ? <Loading>正在同步学习空间…</Loading>
+            : unknown && lookup?.error ? <div className="content"><Problem message={lookup.error} retry={() => setLookup(undefined)} /></div>
+            : !page ? <Home /> : page === 'libraries' && !unknown ? <LibraryPage id={id} />
             : page === 'paths' && path ? <PathPage key={id} path={path} />
               : <div className="content"><h1>找不到这个页面</h1><a className="link" href="#/">返回学习空间</a></div>}
         </main>

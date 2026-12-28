@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import {
   ArrowDown, ArrowUp, BookOpen, Boxes, ChevronDown, ChevronRight, GitFork,
-  Layers, LibraryBig, Lightbulb, Link2, Pencil, Plus, Search, Shapes, Waypoints,
+  Layers, LibraryBig, Lightbulb, Link2, ListTree, Network, Pencil, Plus, Search, Shapes, Waypoints,
 } from 'lucide-react'
 import { key, send } from '../api'
 import { useAction } from '../components/hooks'
@@ -11,10 +11,13 @@ import { useWorkspace } from '../workspace'
 import { SourceDialog, position } from '../library/Sources'
 import { Editor, type EditMode } from './Editor'
 
+import { MapOverview } from './MapOverview'
+
 const icons = { '概念': Lightbulb, '流程': GitFork, '记忆': BookOpen, '设计': Shapes }
 export function PathPage({ path }: { path: Path }) {
   const [edit, setEdit] = useState<EditMode>()
   const [addedLibrary, setAddedLibrary] = useState<string>()
+  const [overview, setOverview] = useState(false)
   const [selected, setSelected] = useState<string>()
   const [hidden, setHidden] = useState<string[]>([])
   const points = activePoints(path)
@@ -37,14 +40,20 @@ export function PathPage({ path }: { path: Path }) {
         </div>
         <button className="btn" onClick={() => setEdit('libraries')}><Link2 />关联资料库</button>
       </div>
-      <div className="map-layout">
+      <div className={overview ? 'map-layout full-map' : 'map-layout'}>
         <div className="map">
           <div className="section-heading">
             <div>
               <h2>知识地图</h2>
               <span className="map-count">{path.modules.length} 个模块 · {points.length} 个可学知识点</span>
             </div>
-            {!!path.modules.length && <button className="btn compact" onClick={() => setEdit('map')}><Pencil />编辑地图</button>}
+            {!!path.modules.length && <div className="map-actions">
+              <div className="map-switch" role="group" aria-label="知识地图视图">
+                <button aria-pressed={!overview} onClick={() => setOverview(false)}><ListTree />目录</button>
+                <button aria-pressed={overview} onClick={() => setOverview(true)}><Network />全图</button>
+              </div>
+              <button className="btn compact" onClick={() => setEdit('map')}><Pencil />编辑地图</button>
+            </div>}
           </div>
           {!path.modules.length ? (
             <section className="map-start">
@@ -53,7 +62,7 @@ export function PathPage({ path }: { path: Path }) {
               <p>用模块划分学习阶段，再把要掌握的知识点放进模块。</p>
               <button className="btn primary" onClick={() => setEdit('map')}><Plus />添加模块</button>
             </section>
-          ) : (
+          ) : overview ? <MapOverview path={path} selectedId={active?.id} onSelect={select} /> : (
             <ol className="module-list">
               {path.modules.map((module, i) => (
                 <li key={module.id} className="module">
