@@ -122,3 +122,7 @@ part2 实施 Agent 通过 `tests/deploy/test_m5_ops.py`、`tests/server/test_bac
 ### DEV-015
 
 [#15](https://github.com/mizusawa-matsuri937/MasteryPath/issues/15)　评测检索、模型与 OCR 质量，验证服务降级 · [交付条件](tasks.md#dev-015)
+
+默认维持离线运行（`MP_REMOTE_ENABLED=0`）、无权重 512 维词元向量、SQLite FTS5 与系统 Tesseract，不下载或启动本地大模型。M3 获准执行的 DeepSeek 探针仅作为历史功能样本；因本机 `.local/evaluation.sqlite3` 额度锁定在 21/21，M4/M5 未再发起付费调用，P4（20 问）与 P5（教练/地图各 20 次）的真实模型计时诚实记为未验证，同时保留 `--deepseek` 与单账号 ≥7 秒间隔的复跑入口。
+
+严格区分离线技术机制核验与真实教学质量抽检。已在真实 FastAPI 生产装配与临时 SQLite 上补齐 M5 综合质量治理与 V3.3 表 5-1 外部依赖全面降级测试（7/7 通过），并在 `d343906` 上串行完成 P3 全量实测（10,000 份 × 50 段 = 500,000 生效向量，原件首字节 P95 2.028 ms / 最大 2.147 ms，30 问检索 P95 959.849 ms / 最大 966.512 ms，跨班/换版/故障/在途撤权控制项全通过）、P6 真实 Chrome + Tesseract 20 张合成题图实测（P95 214.0 ms / 最大 214.1 ms，零失败零超时）及 P4/P5 离线 `--smoke` 工具自检（均标记 `test-double` 不计达标）。教师确认抽检样本量当前为 0（待教师确认），手写与真实拍照题图及付费模型 P4/P5 20 轮计时仍列为未验证项。见[质量治理与降级说明](ai-quality.md)、[综合降级测试](../tests/integration/test_m5_quality_degradation.py)和[验证记录](../evidence/M5/DEV-015/verification.md)。
