@@ -40,9 +40,10 @@
 
 ## 复验
 
-完成[本机模型配置](../../tools/local_models/README.md)后执行以下命令。模型探针使用全新的临时数据库、合成讲义与本机回环服务，不要求云端密钥。
+以下命令离线复核目录、题库、作业与导师权限，使用模型输出替身及真实临时数据库。
 
 ~~~sh
 .venv/bin/python -m pytest -q tests/learning/course tests/learning/test_restrictions.py tests/integration/test_courses.py
-.venv/bin/python -m tests.learning.course.probe
 ~~~
+
+另行测试真实问答时，按[根目录说明](../../README.md)先完成授权、费用限制与私有配置。仅在获准后运行 `.venv/bin/python -m tests.learning.course.probe --deepseek`。该命令使用临时数据库、合成账号与讲义，向 DeepSeek 发送获准的合成问题和片段，检索使用内置词元向量。探针检查延期前后引用、原件和原答可见性，未通过授权检查时不启动。其他探针见[学习服务说明](../providers/README.md)。
