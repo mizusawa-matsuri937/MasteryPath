@@ -135,3 +135,75 @@ def test_delete_cancels_practice_only(book):
             db.execute("SELECT count(*) FROM mistake_rounds WHERE status='CANCELLED'").fetchone()[0] == 1
         )
         assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+
+
+def test_old_variant_rechecks_issued_point_after_multiple_reclassifications(book):
+    task = publish(book)["id"]
+    item = save(book, pointId="extra")
+    path = BASE + "/" + item["mistakeId"]
+
+    def change(point, revision):
+        return book.call(
+            "one",
+            path,
+            {
+                "pointId": point,
+                "revision": revision,
+                "stem": book.draft["stem"],
+                "answer": "自填答案",
+                "cause": "审题不清",
+            },
+            method="PUT",
+        )
+
+    assert change("point-a", 1)["restricted"]
+    [card] = book.call("one", path + "/similar", {"count": 1}, 201)["items"]
+    assert card["pointId"] == "point-a" and card["cardVersion"] == book.alternative
+    first = answer(book, card["attemptId"], "X")
+    assert "correctAnswer" not in first and "explanation" not in first
+    book.now = EXTENDED_AT
+    book.call("teacher", f"/assignments/{task}/extend", {"deadline": timestamp(END)})
+    book.now = INITIAL
+    changed = change("extra", 2)
+    assert changed["attempts"][0]["feedback"] == first
+    assert answer(book, card["attemptId"], "X") == first
+    book.now = END
+    assert answer(book, card["attemptId"], "X")["correctAnswer"] == "RR"
+
+
+@pytest.mark.parametrize("prior", [True, False])
+def test_deleted_practice_never_reopens_via_personal_due_list(book, prior):
+    from server.assessment import issue
+
+    if prior:
+        with book.database.transaction(write=True) as db:
+            ordinary = issue(
+                db,
+                learner_id="one",
+                scope_id="course-a",
+                point_id="point-a",
+                source="TUTOR",
+                card={"kind": "SHORT", "stem": "独立旧题", "correctAnswer": "有效"},
+                now=book.now,
+            )
+        answer(book, ordinary["attemptId"], "错")
+    item = save(book)
+    path = BASE + "/" + item["mistakeId"]
+    [variant] = book.call("one", path + "/similar", {"count": 1}, 201)["items"]
+    answer(book, variant["attemptId"], "X")
+    book.call("one", path, status=204, method="DELETE")
+    book.now += 600_000
+    [round_] = book.call("one", "/reviews")["items"]
+    practice = f"/reviews/{round_['roundId']}/practice"
+    if prior:
+        card = book.call("one", practice, {}, 201)
+        assert card["source"] == "REVIEW" and "mistakeId" not in card and card["stem"] == "独立旧题"
+        assert card["parentAttemptId"] == ordinary["attemptId"]
+        answer(book, card["attemptId"], "有效")
+        assert not book.call("one", "/reviews")["items"]
+    else:
+        result = book.call("one", practice, {}, 409)
+        assert result["code"] == "CARD_UNAVAILABLE" and "可判分题" in result["message"]
+        assert book.call("one", "/reviews")["items"] == [round_]
+    with book.database.transaction() as db:
+        assert not db.execute("SELECT 1 FROM mistake_rounds WHERE status='ACTIVE'").fetchall()

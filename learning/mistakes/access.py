@@ -60,5 +60,14 @@ def visibility(db: Connection, binding: Row | dict, now: int) -> Visibility:
     if policy.protected_text(db, learner, scope, "\n".join(part for part in parts if part), now):
         raise ApiError(403, "ANSWER_RESTRICTED", "此题与尚未开放的作业相关，暂不可练习。")
     blocked = restricted(db, item, now)
+    # 分类点可多次更正。中途签发的变式仍按当时的知识点复核，防止改回初始点提前开放。
+    if not blocked and point not in (
+        item["point_id"],
+        item["source_point_id"],
+        item["assignment_point_id"],
+    ):
+        blocked = policy.authorize(db, learner, scope, point, None, None, now, active=False)[
+            "restricted"
+        ]
     current = point == item["point_id"] and item["deleted_at"] is None
     return Visibility(current, not blocked)

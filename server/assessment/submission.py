@@ -142,18 +142,38 @@ def practice(db: Connection, learner_id: str, round_id: str, now: int) -> dict:
     if row["due_at"] > now:
         raise ApiError(409, "REVIEW_NOT_DUE", "该轮尚未到期，请刷新清单。")
     first = owned_attempt(db, learner_id, row["opened_by"])
-    # 当前题若暂停推送，仅回退到同一权限范围、同一错题来源的已判分卡。
+    # 错题撤销或更正分类后保留个人排期。此时不再派生原错题练习，只找同一点、
+    # 本人已判分且当前仍可访问的独立普通题，不去除任一已签发题卡的来源。
+    assignment, mistake = first["assignment_id"], first["mistake_id"]
+    withdrawn = False
+    if mistake:
+        from learning.mistakes.access import require_open
+
+        try:
+            require_open(db, first)
+        except ApiError as exc:
+            if exc.code not in ("MISTAKE_DELETED", "POINT_CHANGED"):
+                raise
+            withdrawn = True
+            assignment = mistake = None
+    # 其余情况只回退到同一作业与错题来源的已判分卡。
     candidates = db.execute(
         """SELECT a.id FROM attempts a JOIN answers b ON a.id=b.attempt_id
            WHERE a.learner_id=? AND a.scope_id=? AND a.point_id=? AND b.result!='ungraded'
                AND a.assignment_id IS ? AND a.mistake_id IS ?
            ORDER BY b.sequence DESC""",
-        (learner_id, row["scope_id"], row["point_id"], first["assignment_id"], first["mistake_id"]),
+        (learner_id, row["scope_id"], row["point_id"], assignment, mistake),
     )
     for candidate in candidates:
         try:
             return reissue(db, learner_id, candidate["id"], now, reviewing=True)
         except ApiError as exc:
-            if exc.code != "CARD_UNAVAILABLE":
+            if exc.code != "CARD_UNAVAILABLE" and not (withdrawn and exc.code == "ANSWER_RESTRICTED"):
                 raise
+    if withdrawn:
+        raise ApiError(
+            409,
+            "CARD_UNAVAILABLE",
+            "原错题练习已撤销或更正。请回到该知识点完成一道可判分题，原排期已保留。",
+        )
     raise ApiError(409, "CARD_UNAVAILABLE", "本轮暂无可用题卡，原排期未更改，请先回看资料。")
