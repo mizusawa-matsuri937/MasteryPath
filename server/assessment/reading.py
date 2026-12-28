@@ -76,3 +76,11 @@ def saved_event(db: Connection, attempt_id: str) -> dict | None:
         "dueAt": timestamp(row["due_at"]) if row["due_at"] is not None else None,
         "savedAt": timestamp(row["saved_at"]),
     }
+
+
+def acknowledge(db: Connection, attempt_id: str, now: int) -> None:
+    """主动补读或投递观察均在事务中幂等确认，不改变首次观察的时间。"""
+    db.execute(
+        "UPDATE coach_outbox SET delivered_at=? WHERE attempt_id=? AND delivered_at IS NULL",
+        (now, attempt_id),
+    )

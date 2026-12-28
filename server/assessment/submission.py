@@ -8,7 +8,7 @@ from server.review import schedule, snapshot
 
 from . import access
 from .cards import grade, issue, load_version, require_submission, unavailable
-from .reading import feedback, owned_attempt, saved_event
+from .reading import acknowledge, feedback, owned_attempt, saved_event
 
 
 def _persist(db: Connection, binding: Row, answer: str, result: str, now: int) -> Row:
@@ -89,10 +89,7 @@ def redeliver(session: Session, attempt_id: str) -> bool:
             if not pending:
                 return True
             observe(db, event)
-            db.execute(
-                "UPDATE coach_outbox SET delivered_at=? WHERE attempt_id=?",
-                (session.services.clock(), attempt_id),
-            )
+            acknowledge(db, attempt_id, session.services.clock())
         return True
     except Exception:  # noqa: BLE001 - 外部观察器故障不能让已提交的判分变成失败。
         return False
