@@ -91,7 +91,7 @@ python3 tools/make_handouts.py
 
 含完整 Git 历史时，运行 `.venv/bin/python tools/smoke_upgrade.py` 可在独立数据库上从已发布的 M2 版本升级并验证旧空间归属。
 
-[微信](contracts/m4-wechat.md)、[报告](contracts/m4-reports.md)和[错题](contracts/m4-mistakes.md)提供跨端调用说明。[课程与账号](contracts/m3.md)说明课程角色、作业与教师题库。[学习接口](contracts/m2.md)列出签发、提交、流式问答和教练事件。[备份与恢复](deploy/backup.md)说明每日快照、校验与恢复到新文件的操作。
+[微信](contracts/m4-wechat.md)、[报告](contracts/m4-reports.md)和[错题](contracts/m4-mistakes.md)提供跨端调用说明。[课程与账号](contracts/m3.md)说明课程角色、作业与教师题库。[学习接口](contracts/m2.md)列出签发、提交、流式问答和教练事件。[Linux 部署与运维](deploy/README.md)与[备份与恢复](deploy/backup.md)说明 HTTPS、每分钟可用性探针、容量核对、每日快照与两轮恢复操作。
 
 ## 分工与协作
 
@@ -121,6 +121,11 @@ M1～M2 完成个人学习，M3～M4 增加课程协作、错题与微信端，M
 | --- | --- |
 | [spec.md](docs/spec.md) | 查 V3.3 的 21 个用例、业务规则、10 组验收场景和 P1～P6 指标 |
 | [design.md](docs/design.md) | 确认接口由谁提供、谁接入，数据由谁保存 |
+| [architecture-s1-s7.md](docs/architecture-s1-s7.md) | 查 S1～S7 子系统调用、接口契约、事务边界与 11 个迁移表约束 |
 | [tasks.md](docs/tasks.md) | 查 15 项工作包、独立测试、集成检查及下一阶段输入 |
 | [decisions.md](docs/decisions.md) | 记录各 Issue 的取舍、交接与复核依据 |
+| [user-manual.md](docs/user-manual.md) | 安装、启动、角色可见范围与跨端操作手册 |
+| [defense.md](docs/defense.md) | 三人答辩演示脚本、角色切换顺序、截图索引与未验证清单 |
+| [ai-quality.md](docs/ai-quality.md) | AI 质量治理、21/21 额度边界、教师抽检口径与表 5-1 降级矩阵 |
+| [deploy/README.md](deploy/README.md) | Linux 部署、HTTPS、可用性探针、容量核对与升级恢复手册 |
 | [evidence](evidence/README.md) | 提交可复现的测试记录与阶段结论 |

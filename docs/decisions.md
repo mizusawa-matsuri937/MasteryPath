@@ -107,10 +107,22 @@ M3 联调期间调整了启动与验收流程。默认用无权重词元向量�
 
 [#13](https://github.com/mizusawa-matsuri937/MasteryPath/issues/13)　验证用户端全流程，整理使用手册与三人演示 · [交付条件](tasks.md#dev-013)
 
+2026-12-28 · 以 M4 集成主线 `d343906` 为基线，完成面向交付与评审的[安装与用户操作手册](user-manual.md)、[S1～S7 子系统架构与表约束说明](architecture-s1-s7.md)、[三人答辩演示脚本与截图索引](defense.md)及干净源代码打包校验工具 [package_delivery.py](../tools/package_delivery.py)。所有角色边界、事务原子性与 11 个迁移（`001`～`011`）的表结构约束均直接对照代码与真实 SQL 迁移核对；答辩演示默认采用 `--demo --llm off` 隔离演练班与多浏览器配置防 Cookie 串号，本地受控演示包仅作相对索引不入库。
+
+打包脚本固定基于 `git archive` 导出至仓库外路径，内置防 ZipSlip、路径穿越与符号链接的安全解压，统一由宿主可信代码在临时干净目录执行 `tools/check_public.py --archive`、文档链接与规格静态核查及目录卫生校验（绝不执行归档内未受信任脚本），输出的 JSON 报告不含开发机路径并支持原子写盘。已在 `d343906` 应用与前端构建上串行实测 P1 三项各 30 次（地图 P95 46.9 ms / 最大 46.9 ms、题卡 P95 29.3 ms / 最大 29.6 ms、清单 P95 45.9 ms / 最大 46.0 ms，零失败零超时），并完成打包校验与 15 项单测，详见[验证记录](../evidence/M5/DEV-013/verification.md)。
+
 ### DEV-014
 
 [#14](https://github.com/mizusawa-matsuri937/MasteryPath/issues/14)　验证部署、并发交卷、权限与备份恢复 · [交付条件](tasks.md#dev-014)
 
+交付 Linux 生产部署、HTTPS 反向代理、权限安全、重启迁移升级与回退说明，明确单列当前单写 SQLite WAL 模块化单体与 V3.3 §5.1 双组参考拓扑的差异，不隐瞒承载边界。后端模板 `deploy/masterypath.service` 仅监听 `127.0.0.1:8000` 并开启本机代理头信任，环境文件 `0600` 隔离且默认 `MP_REMOTE_ENABLED=0`；Nginx 模板强制 TLS 1.2/1.3、HSTS、安全头与 21 MiB 请求体上限，并对 `/api/v1/` 及 SSE 问答流关闭缓冲。新增 `deploy/capacity.py` 精确校核 V3.3 表 4-2 十进制容量（试点 13.50/17.55 GB，三年 236.40/307.32 GB，独立全备另计）并支持脱敏数据库体积实测；新增 `deploy/availability.py` 及每分钟 systemd 定时器，以隔离账号闭环探测题卡查看、提交与结果一致性，将漏测与超时全部计为失败并强制输出 `certifiesAnnualTarget: false`，严格区分短期观测窗口与年度 99% 目标。
+
+part2 实施 Agent 通过 `tests/deploy/test_m5_ops.py`、`tests/server/test_backup.py` 与 `tests/server/reports/test_recovery.py`（17/17 通过）完成离线安全、并发去重、事务回滚、容量与两轮恢复自动化核验。随后在 `d343906` 应用与构建上串行实测 P2 两档并发交卷（100/10 试点 100/100 样本，P95 159.4 ms / 最大 161.4 ms；300/30 推广 300/300 样本，P95 625.5 ms / 最大 925.9 ms，均零失败零超时且落库一致）、本机 `TLSv1.3` HTTPS、迭代一/二 CLI 恢复与 FTS5 排旧，以及北京时间 19:08～19:10 连续 3 分钟实时可用性观测（3/3，强制标注 `certifiesAnnualTarget: false`）。真实 Linux 宿主机 systemd/Nginx 公网 CA 部署与年度 99% 连续监测仍列为环境差异未验证项，详见[部署与运维手册](../deploy/README.md)与[验证记录](../evidence/M5/DEV-014/verification.md)。
+
 ### DEV-015
 
 [#15](https://github.com/mizusawa-matsuri937/MasteryPath/issues/15)　评测检索、模型与 OCR 质量，验证服务降级 · [交付条件](tasks.md#dev-015)
+
+默认维持离线运行（`MP_REMOTE_ENABLED=0`）、无权重 512 维词元向量、SQLite FTS5 与系统 Tesseract，不下载或启动本地大模型。M3 获准执行的 DeepSeek 探针仅作为历史功能样本；因本机 `.local/evaluation.sqlite3` 额度锁定在 21/21，M4/M5 未再发起付费调用，P4（20 问）与 P5（教练/地图各 20 次）的真实模型计时诚实记为未验证，同时保留 `--deepseek` 与单账号 ≥7 秒间隔的复跑入口。
+
+严格区分离线技术机制核验与真实教学质量抽检。已在真实 FastAPI 生产装配与临时 SQLite 上补齐 M5 综合质量治理与 V3.3 表 5-1 外部依赖全面降级测试（7/7 通过），并在 `d343906` 上串行完成 P3 全量实测（10,000 份 × 50 段 = 500,000 生效向量，原件首字节 P95 2.028 ms / 最大 2.147 ms，30 问检索 P95 959.849 ms / 最大 966.512 ms，跨班/换版/故障/在途撤权控制项全通过）、P6 真实 Chrome + Tesseract 20 张合成题图实测（P95 214.0 ms / 最大 214.1 ms，零失败零超时）及 P4/P5 离线 `--smoke` 工具自检（均标记 `test-double` 不计达标）。教师确认抽检样本量当前为 0（待教师确认），手写与真实拍照题图及付费模型 P4/P5 20 轮计时仍列为未验证项。见[质量治理与降级说明](ai-quality.md)、[综合降级测试](../tests/integration/test_m5_quality_degradation.py)和[验证记录](../evidence/M5/DEV-015/verification.md)。

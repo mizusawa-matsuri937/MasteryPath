@@ -1,0 +1,12 @@
+[Unit]
+Description=Run MasteryPath isolated availability probe every minute (Beijing time)
+
+[Timer]
+OnCalendar=*-*-* *:*:05 Asia/Shanghai
+AccuracySec=1s
+# 漏掉的分钟不得事后补跑掩盖故障，汇总时漏测分钟按 V3.3 §4.1 计为失败。
+Persistent=false
+Unit=masterypath-probe.service
+
+[Install]
+WantedBy=timers.target

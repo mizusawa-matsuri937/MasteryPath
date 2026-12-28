@@ -1,0 +1,3473 @@
+{
+  "scenario": "scale",
+  "diagnosticOnly": false,
+  "environment": {
+    "startedAt": "2026-12-28T10:55:00.544476+00:00",
+    "commit": "d3439061f2ae92deb7cc850eb009ff3b6aeb2cc7",
+    "distSha256": "3e548a0bcb6fc67adfdffa505cb3938366486ab1ea03c330a01e34ce8a91d3ca",
+    "bankSha256": "70d09dc34d10cecd156c18d2877a093dd936ad989f431c72f3322907b09362f2",
+    "os": "Darwin 25.5.0",
+    "arch": "arm64",
+    "cpuLogical": 12,
+    "memoryBytes": 25769803776,
+    "python": "3.11.15",
+    "sqlite": "3.53.1",
+    "llm": "off",
+    "service": "single-process loopback HTTP, temporary SQLite, synthetic data"
+  },
+  "plan": {
+    "p1": 0,
+    "warmup": 5,
+    "online": 300,
+    "concurrent": 30,
+    "rounds": 10
+  },
+  "ok": true,
+  "client": {
+    "viewport": {
+      "width": 1440,
+      "height": 1000
+    },
+    "chrome": "159.0.8154.113",
+    "node": "v24.22.0",
+    "playwright": "1.66.1"
+  },
+  "transport": {
+    "rttMs": [
+      2.63791599999999,
+      1.7454159999999774,
+      1.80491600000002,
+      2.538749999999993,
+      1.7922910000000059
+    ],
+    "upMbitPerSecond": 4826.790618649718,
+    "downMbitPerSecond": 5996.066580323354,
+    "ok": true
+  },
+  "sessions": {
+    "before": 300,
+    "after": 300,
+    "idle": 270,
+    "pages": 30
+  },
+  "series": [
+    {
+      "name": "submit",
+      "ok": true,
+      "summary": {
+        "expected": 300,
+        "samples": 300,
+        "rendered": 300,
+        "limitMs": 1500,
+        "maxMs": 925.9000000059605,
+        "p95Ms": 625.5,
+        "failed": 0,
+        "timeouts": 0,
+        "late": 0,
+        "noRender": 0,
+        "degraded": 0,
+        "ok": true
+      },
+      "warmupSummary": {
+        "expected": 150,
+        "samples": 150,
+        "rendered": 150,
+        "limitMs": 1500,
+        "maxMs": 825.9000000059605,
+        "p95Ms": 712.9000000059605,
+        "failed": 0,
+        "timeouts": 0,
+        "late": 0,
+        "noRender": 0,
+        "degraded": 0,
+        "ok": true
+      },
+      "warmup": [
+        {
+          "rows": [
+            {
+              "student": 1,
+              "status": "visible",
+              "clickedAt": 1798455335508.1,
+              "visibleMs": 92.69999998807907,
+              "observedMs": 92.69999998807907
+            },
+            {
+              "student": 2,
+              "status": "visible",
+              "clickedAt": 1798455335508.0999,
+              "visibleMs": 205.40000000596046,
+              "observedMs": 205.40000000596046
+            },
+            {
+              "student": 3,
+              "status": "visible",
+              "clickedAt": 1798455335508.0999,
+              "visibleMs": 292.30000001192093,
+              "observedMs": 292.30000001192093
+            },
+            {
+              "student": 4,
+              "status": "visible",
+              "clickedAt": 1798455335508.3,
+              "visibleMs": 76.7999999821186,
+              "observedMs": 76.7999999821186
+            },
+            {
+              "student": 5,
+              "status": "visible",
+              "clickedAt": 1798455335508.7002,
+              "visibleMs": 319.60000002384186,
+              "observedMs": 319.60000002384186
+            },
+            {
+              "student": 6,
+              "status": "visible",
+              "clickedAt": 1798455335511.0999,
+              "visibleMs": 533.2000000178814,
+              "observedMs": 533.2000000178814
+            },
+            {
+              "student": 7,
+              "status": "visible",
+              "clickedAt": 1798455335512.3,
+              "visibleMs": 530.2000000178814,
+              "observedMs": 530.2000000178814
+            },
+            {
+              "student": 8,
+              "status": "visible",
+              "clickedAt": 1798455335512.9001,
+              "visibleMs": 197.60000002384186,
+              "observedMs": 197.60000002384186
+            },
+            {
+              "student": 9,
+              "status": "visible",
+              "clickedAt": 1798455335513.3,
+              "visibleMs": 186.5,
+              "observedMs": 186.5
+            },
+            {
+              "student": 10,
+              "status": "visible",
+              "clickedAt": 1798455335513.8,
+              "visibleMs": 263.30000001192093,
+              "observedMs": 263.30000001192093
+            },
+            {
+              "student": 11,
+              "status": "visible",
+              "clickedAt": 1798455335515.3,
+              "visibleMs": 257.7000000178814,
+              "observedMs": 257.7000000178814
+            },
+            {
+              "student": 12,
+              "status": "visible",
+              "clickedAt": 1798455335515.6,
+              "visibleMs": 535.4000000059605,
+              "observedMs": 535.4000000059605
+            },
+            {
+              "student": 13,
+              "status": "visible",
+              "clickedAt": 1798455335516,
+              "visibleMs": 93.90000000596046,
+              "observedMs": 93.90000000596046
+            },
+            {
+              "student": 14,
+              "status": "visible",
+              "clickedAt": 1798455335520.5,
+              "visibleMs": 431.90000000596046,
+              "observedMs": 431.90000000596046
+            },
+            {
+              "student": 15,
+              "status": "visible",
+              "clickedAt": 1798455335521,
+              "visibleMs": 409.30000001192093,
+              "observedMs": 409.30000001192093
+            },
+            {
+              "student": 16,
+              "status": "visible",
+              "clickedAt": 1798455335523.0999,
+              "visibleMs": 629,
+              "observedMs": 629
+            },
+            {
+              "student": 17,
+              "status": "visible",
+              "clickedAt": 1798455335523.7998,
+              "visibleMs": 110.5,
+              "observedMs": 110.5
+            },
+            {
+              "student": 18,
+              "status": "visible",
+              "clickedAt": 1798455335528.9,
+              "visibleMs": 152.39999997615814,
+              "observedMs": 152.39999997615814
+            },
+            {
+              "student": 19,
+              "status": "visible",
+              "clickedAt": 1798455335529.9001,
+              "visibleMs": 148,
+              "observedMs": 148
+            },
+            {
+              "student": 20,
+              "status": "visible",
+              "clickedAt": 1798455335529.9001,
+              "visibleMs": 825.9000000059605,
+              "observedMs": 825.9000000059605
+            },
+            {
+              "student": 21,
+              "status": "visible",
+              "clickedAt": 1798455335530.6,
+              "visibleMs": 718.8000000119209,
+              "observedMs": 718.8000000119209
+            },
+            {
+              "student": 22,
+              "status": "visible",
+              "clickedAt": 1798455335531.5,
+              "visibleMs": 307.5,
+              "observedMs": 307.5
+            },
+            {
+              "student": 23,
+              "status": "visible",
+              "clickedAt": 1798455335532.8,
+              "visibleMs": 127.2000000178814,
+              "observedMs": 127.2000000178814
+            },
+            {
+              "student": 24,
+              "status": "visible",
+              "clickedAt": 1798455335533.7002,
+              "visibleMs": 406.59999999403954,
+              "observedMs": 406.59999999403954
+            },
+            {
+              "student": 25,
+              "status": "visible",
+              "clickedAt": 1798455335536.6,
+              "visibleMs": 245,
+              "observedMs": 245
+            },
+            {
+              "student": 26,
+              "status": "visible",
+              "clickedAt": 1798455335537.4,
+              "visibleMs": 620.5999999940395,
+              "observedMs": 620.5999999940395
+            },
+            {
+              "student": 27,
+              "status": "visible",
+              "clickedAt": 1798455335538.5999,
+              "visibleMs": 303,
+              "observedMs": 303
+            },
+            {
+              "student": 28,
+              "status": "visible",
+              "clickedAt": 1798455335539,
+              "visibleMs": 813.8000000119209,
+              "observedMs": 813.8000000119209
+            },
+            {
+              "student": 29,
+              "status": "visible",
+              "clickedAt": 1798455335540,
+              "visibleMs": 204.40000000596046,
+              "observedMs": 204.40000000596046
+            },
+            {
+              "student": 30,
+              "status": "visible",
+              "clickedAt": 1798455335542.2998,
+              "visibleMs": 301.80000001192093,
+              "observedMs": 301.80000001192093
+            }
+          ],
+          "concurrent": {
+            "spreadMs": 34.199951171875,
+            "overlapMs": 42.80029296875,
+            "ok": true
+          }
+        },
+        {
+          "rows": [
+            {
+              "student": 1,
+              "status": "visible",
+              "clickedAt": 1798455338033,
+              "visibleMs": 101.09999999403954,
+              "observedMs": 101.09999999403954
+            },
+            {
+              "student": 2,
+              "status": "visible",
+              "clickedAt": 1798455338033,
+              "visibleMs": 429.5,
+              "observedMs": 429.5
+            },
+            {
+              "student": 3,
+              "status": "visible",
+              "clickedAt": 1798455338033,
+              "visibleMs": 117.19999998807907,
+              "observedMs": 117.19999998807907
+            },
+            {
+              "student": 4,
+              "status": "visible",
+              "clickedAt": 1798455338033.1,
+              "visibleMs": 252,
+              "observedMs": 252
+            },
+            {
+              "student": 5,
+              "status": "visible",
+              "clickedAt": 1798455338033.8,
+              "visibleMs": 61.29999998211861,
+              "observedMs": 61.29999998211861
+            },
+            {
+              "student": 6,
+              "status": "visible",
+              "clickedAt": 1798455338034,
+              "visibleMs": 176.40000000596046,
+              "observedMs": 176.40000000596046
+            },
+            {
+              "student": 7,
+              "status": "visible",
+              "clickedAt": 1798455338034.9001,
+              "visibleMs": 206.7999999821186,
+              "observedMs": 206.7999999821186
+            },
+            {
+              "student": 8,
+              "status": "visible",
+              "clickedAt": 1798455338035.5,
+              "visibleMs": 275,
+              "observedMs": 275
+            },
+            {
+              "student": 9,
+              "status": "visible",
+              "clickedAt": 1798455338036.2,
+              "visibleMs": 197.40000000596046,
+              "observedMs": 197.40000000596046
+            },
+            {
+              "student": 10,
+              "status": "visible",
+              "clickedAt": 1798455338036.5,
+              "visibleMs": 140.59999999403954,
+              "observedMs": 140.59999999403954
+            },
+            {
+              "student": 11,
+              "status": "visible",
+              "clickedAt": 1798455338036.8,
+              "visibleMs": 136.10000002384186,
+              "observedMs": 136.10000002384186
+            },
+            {
+              "student": 12,
+              "status": "visible",
+              "clickedAt": 1798455338038.3,
+              "visibleMs": 145.5,
+              "observedMs": 145.5
+            },
+            {
+              "student": 13,
+              "status": "visible",
+              "clickedAt": 1798455338038.7,
+              "visibleMs": 104.40000000596046,
+              "observedMs": 104.40000000596046
+            },
+            {
+              "student": 14,
+              "status": "visible",
+              "clickedAt": 1798455338038.9001,
+              "visibleMs": 113.59999999403954,
+              "observedMs": 113.59999999403954
+            },
+            {
+              "student": 15,
+              "status": "visible",
+              "clickedAt": 1798455338039.4,
+              "visibleMs": 407,
+              "observedMs": 407
+            },
+            {
+              "student": 16,
+              "status": "visible",
+              "clickedAt": 1798455338039.7,
+              "visibleMs": 611.5,
+              "observedMs": 611.5
+            },
+            {
+              "student": 17,
+              "status": "visible",
+              "clickedAt": 1798455338040.0999,
+              "visibleMs": 511.80000001192093,
+              "observedMs": 511.80000001192093
+            },
+            {
+              "student": 18,
+              "status": "visible",
+              "clickedAt": 1798455338042.2,
+              "visibleMs": 304.5,
+              "observedMs": 304.5
+            },
+            {
+              "student": 19,
+              "status": "visible",
+              "clickedAt": 1798455338042.5,
+              "visibleMs": 301.2999999821186,
+              "observedMs": 301.2999999821186
+            },
+            {
+              "student": 20,
+              "status": "visible",
+              "clickedAt": 1798455338042.8,
+              "visibleMs": 313,
+              "observedMs": 313
+            },
+            {
+              "student": 21,
+              "status": "visible",
+              "clickedAt": 1798455338045.1,
+              "visibleMs": 153.59999999403954,
+              "observedMs": 153.59999999403954
+            },
+            {
+              "student": 22,
+              "status": "visible",
+              "clickedAt": 1798455338045.4,
+              "visibleMs": 526.7999999821186,
+              "observedMs": 526.7999999821186
+            },
+            {
+              "student": 23,
+              "status": "visible",
+              "clickedAt": 1798455338045.9001,
+              "visibleMs": 196.59999999403954,
+              "observedMs": 196.59999999403954
+            },
+            {
+              "student": 24,
+              "status": "visible",
+              "clickedAt": 1798455338047.8,
+              "visibleMs": 258.80000001192093,
+              "observedMs": 258.80000001192093
+            },
+            {
+              "student": 25,
+              "status": "visible",
+              "clickedAt": 1798455338048.4,
+              "visibleMs": 49.39999997615814,
+              "observedMs": 49.39999997615814
+            },
+            {
+              "student": 26,
+              "status": "visible",
+              "clickedAt": 1798455338049,
+              "visibleMs": 175.2999999821186,
+              "observedMs": 175.2999999821186
+            },
+            {
+              "student": 27,
+              "status": "visible",
+              "clickedAt": 1798455338050.3,
+              "visibleMs": 508,
+              "observedMs": 508
+            },
+            {
+              "student": 28,
+              "status": "visible",
+              "clickedAt": 1798455338052.7,
+              "visibleMs": 231.80000001192093,
+              "observedMs": 231.80000001192093
+            },
+            {
+              "student": 29,
+              "status": "visible",
+              "clickedAt": 1798455338053,
+              "visibleMs": 408,
+              "observedMs": 408
+            },
+            {
+              "student": 30,
+              "status": "visible",
+              "clickedAt": 1798455338053.4,
+              "visibleMs": 57.5,
+              "observedMs": 57.5
+            }
+          ],
+          "concurrent": {
+            "spreadMs": 20.39990234375,
+            "overlapMs": 41.7001953125,
+            "ok": true
+          }
+        },
+        {
+          "rows": [
+            {
+              "student": 1,
+              "status": "visible",
+              "clickedAt": 1798455340373.7002,
+              "visibleMs": 343.40000000596046,
+              "observedMs": 343.40000000596046
+            },
+            {
+              "student": 2,
+              "status": "visible",
+              "clickedAt": 1798455340373.8,
+              "visibleMs": 155.30000001192093,
+              "observedMs": 155.30000001192093
+            },
+            {
+              "student": 3,
+              "status": "visible",
+              "clickedAt": 1798455340373.8,
+              "visibleMs": 292.89999997615814,
+              "observedMs": 292.89999997615814
+            },
+            {
+              "student": 4,
+              "status": "visible",
+              "clickedAt": 1798455340373.9001,
+              "visibleMs": 194.5,
+              "observedMs": 194.5
+            },
+            {
+              "student": 5,
+              "status": "visible",
+              "clickedAt": 1798455340374.2002,
+              "visibleMs": 220.80000001192093,
+              "observedMs": 220.80000001192093
+            },
+            {
+              "student": 6,
+              "status": "visible",
+              "clickedAt": 1798455340378.5999,
+              "visibleMs": 298.40000000596046,
+              "observedMs": 298.40000000596046
+            },
+            {
+              "student": 7,
+              "status": "visible",
+              "clickedAt": 1798455340379.6,
+              "visibleMs": 395.40000000596046,
+              "observedMs": 395.40000000596046
+            },
+            {
+              "student": 8,
+              "status": "visible",
+              "clickedAt": 1798455340380,
+              "visibleMs": 413.69999998807907,
+              "observedMs": 413.69999998807907
+            },
+            {
+              "student": 9,
+              "status": "visible",
+              "clickedAt": 1798455340381.1,
+              "visibleMs": 502,
+              "observedMs": 502
+            },
+            {
+              "student": 10,
+              "status": "visible",
+              "clickedAt": 1798455340381.6,
+              "visibleMs": 712.9000000059605,
+              "observedMs": 712.9000000059605
+            },
+            {
+              "student": 11,
+              "status": "visible",
+              "clickedAt": 1798455340385.0999,
+              "visibleMs": 154.40000000596046,
+              "observedMs": 154.40000000596046
+            },
+            {
+              "student": 12,
+              "status": "visible",
+              "clickedAt": 1798455340385.7002,
+              "visibleMs": 598,
+              "observedMs": 598
+            },
+            {
+              "student": 13,
+              "status": "visible",
+              "clickedAt": 1798455340385.7,
+              "visibleMs": 207.60000002384186,
+              "observedMs": 207.60000002384186
+            },
+            {
+              "student": 14,
+              "status": "visible",
+              "clickedAt": 1798455340387.9001,
+              "visibleMs": 247.7999999821186,
+              "observedMs": 247.7999999821186
+            },
+            {
+              "student": 15,
+              "status": "visible",
+              "clickedAt": 1798455340389.4,
+              "visibleMs": 723.6999999880791,
+              "observedMs": 723.6999999880791
+            },
+            {
+              "student": 16,
+              "status": "visible",
+              "clickedAt": 1798455340389.5,
+              "visibleMs": 261.5,
+              "observedMs": 261.5
+            },
+            {
+              "student": 17,
+              "status": "visible",
+              "clickedAt": 1798455340395.5,
+              "visibleMs": 488.69999998807907,
+              "observedMs": 488.69999998807907
+            },
+            {
+              "student": 18,
+              "status": "visible",
+              "clickedAt": 1798455340396.0999,
+              "visibleMs": 217.40000000596046,
+              "observedMs": 217.40000000596046
+            },
+            {
+              "student": 19,
+              "status": "visible",
+              "clickedAt": 1798455340398.3,
+              "visibleMs": 328.80000001192093,
+              "observedMs": 328.80000001192093
+            },
+            {
+              "student": 20,
+              "status": "visible",
+              "clickedAt": 1798455340398.2002,
+              "visibleMs": 808,
+              "observedMs": 808
+            },
+            {
+              "student": 21,
+              "status": "visible",
+              "clickedAt": 1798455340399.2,
+              "visibleMs": 683,
+              "observedMs": 683
+            },
+            {
+              "student": 22,
+              "status": "visible",
+              "clickedAt": 1798455340404.0999,
+              "visibleMs": 485.09999999403954,
+              "observedMs": 485.09999999403954
+            },
+            {
+              "student": 23,
+              "status": "visible",
+              "clickedAt": 1798455340406,
+              "visibleMs": 236.7999999821186,
+              "observedMs": 236.7999999821186
+            },
+            {
+              "student": 24,
+              "status": "visible",
+              "clickedAt": 1798455340413.8,
+              "visibleMs": 359.5,
+              "observedMs": 359.5
+            },
+            {
+              "student": 25,
+              "status": "visible",
+              "clickedAt": 1798455340414.2,
+              "visibleMs": 317.30000001192093,
+              "observedMs": 317.30000001192093
+            },
+            {
+              "student": 26,
+              "status": "visible",
+              "clickedAt": 1798455340417,
+              "visibleMs": 590.6999999880791,
+              "observedMs": 590.6999999880791
+            },
+            {
+              "student": 27,
+              "status": "visible",
+              "clickedAt": 1798455340418.8,
+              "visibleMs": 206.09999999403954,
+              "observedMs": 206.09999999403954
+            },
+            {
+              "student": 28,
+              "status": "visible",
+              "clickedAt": 1798455340419.3,
+              "visibleMs": 131.89999997615814,
+              "observedMs": 131.89999997615814
+            },
+            {
+              "student": 29,
+              "status": "visible",
+              "clickedAt": 1798455340419.8,
+              "visibleMs": 257.59999999403954,
+              "observedMs": 257.59999999403954
+            },
+            {
+              "student": 30,
+              "status": "visible",
+              "clickedAt": 1798455340420.5999,
+              "visibleMs": 573.5999999940395,
+              "observedMs": 573.5999999940395
+            }
+          ],
+          "concurrent": {
+            "spreadMs": 46.899658203125,
+            "overlapMs": 108.500244140625,
+            "ok": true
+          }
+        },
+        {
+          "rows": [
+            {
+              "student": 1,
+              "status": "visible",
+              "clickedAt": 1798455342883.4001,
+              "visibleMs": 134.19999998807907,
+              "observedMs": 134.19999998807907
+            },
+            {
+              "student": 2,
+              "status": "visible",
+              "clickedAt": 1798455342883.5,
+              "visibleMs": 112.19999998807907,
+              "observedMs": 112.19999998807907
+            },
+            {
+              "student": 3,
+              "status": "visible",
+              "clickedAt": 1798455342883.5,
+              "visibleMs": 633.0999999940395,
+              "observedMs": 633.0999999940395
+            },
+            {
+              "student": 4,
+              "status": "visible",
+              "clickedAt": 1798455342884.1,
+              "visibleMs": 317.59999999403954,
+              "observedMs": 317.59999999403954
+            },
+            {
+              "student": 5,
+              "status": "visible",
+              "clickedAt": 1798455342885.8,
+              "visibleMs": 426.2999999821186,
+              "observedMs": 426.2999999821186
+            },
+            {
+              "student": 6,
+              "status": "visible",
+              "clickedAt": 1798455342886.0999,
+              "visibleMs": 140.7000000178814,
+              "observedMs": 140.7000000178814
+            },
+            {
+              "student": 7,
+              "status": "visible",
+              "clickedAt": 1798455342886.5,
+              "visibleMs": 88.40000000596046,
+              "observedMs": 88.40000000596046
+            },
+            {
+              "student": 8,
+              "status": "visible",
+              "clickedAt": 1798455342887,
+              "visibleMs": 339.89999997615814,
+              "observedMs": 339.89999997615814
+            },
+            {
+              "student": 9,
+              "status": "visible",
+              "clickedAt": 1798455342888,
+              "visibleMs": 728.9000000059605,
+              "observedMs": 728.9000000059605
+            },
+            {
+              "student": 10,
+              "status": "visible",
+              "clickedAt": 1798455342889.1,
+              "visibleMs": 121.40000000596046,
+              "observedMs": 121.40000000596046
+            },
+            {
+              "student": 11,
+              "status": "visible",
+              "clickedAt": 1798455342889.3,
+              "visibleMs": 66.7000000178814,
+              "observedMs": 66.7000000178814
+            },
+            {
+              "student": 12,
+              "status": "visible",
+              "clickedAt": 1798455342889.4001,
+              "visibleMs": 727.5,
+              "observedMs": 727.5
+            },
+            {
+              "student": 13,
+              "status": "visible",
+              "clickedAt": 1798455342890.3,
+              "visibleMs": 202.89999997615814,
+              "observedMs": 202.89999997615814
+            },
+            {
+              "student": 14,
+              "status": "visible",
+              "clickedAt": 1798455342893.4001,
+              "visibleMs": 275.59999999403954,
+              "observedMs": 275.59999999403954
+            },
+            {
+              "student": 15,
+              "status": "visible",
+              "clickedAt": 1798455342896,
+              "visibleMs": 200.59999999403954,
+              "observedMs": 200.59999999403954
+            },
+            {
+              "student": 16,
+              "status": "visible",
+              "clickedAt": 1798455342896.2998,
+              "visibleMs": 220.89999997615814,
+              "observedMs": 220.89999997615814
+            },
+            {
+              "student": 17,
+              "status": "visible",
+              "clickedAt": 1798455342896.7998,
+              "visibleMs": 254.2000000178814,
+              "observedMs": 254.2000000178814
+            },
+            {
+              "student": 18,
+              "status": "visible",
+              "clickedAt": 1798455342897.7,
+              "visibleMs": 615.8000000119209,
+              "observedMs": 615.8000000119209
+            },
+            {
+              "student": 19,
+              "status": "visible",
+              "clickedAt": 1798455342898.2,
+              "visibleMs": 195,
+              "observedMs": 195
+            },
+            {
+              "student": 20,
+              "status": "visible",
+              "clickedAt": 1798455342898.9001,
+              "visibleMs": 406.90000000596046,
+              "observedMs": 406.90000000596046
+            },
+            {
+              "student": 21,
+              "status": "visible",
+              "clickedAt": 1798455342899,
+              "visibleMs": 516.0999999940395,
+              "observedMs": 516.0999999940395
+            },
+            {
+              "student": 22,
+              "status": "visible",
+              "clickedAt": 1798455342903.5,
+              "visibleMs": 51.69999998807907,
+              "observedMs": 51.69999998807907
+            },
+            {
+              "student": 23,
+              "status": "visible",
+              "clickedAt": 1798455342904.1,
+              "visibleMs": 154.90000000596046,
+              "observedMs": 154.90000000596046
+            },
+            {
+              "student": 24,
+              "status": "visible",
+              "clickedAt": 1798455342906.1,
+              "visibleMs": 416.80000001192093,
+              "observedMs": 416.80000001192093
+            },
+            {
+              "student": 25,
+              "status": "visible",
+              "clickedAt": 1798455342906.3,
+              "visibleMs": 508.60000002384186,
+              "observedMs": 508.60000002384186
+            },
+            {
+              "student": 26,
+              "status": "visible",
+              "clickedAt": 1798455342906.8,
+              "visibleMs": 250.90000000596046,
+              "observedMs": 250.90000000596046
+            },
+            {
+              "student": 27,
+              "status": "visible",
+              "clickedAt": 1798455342907,
+              "visibleMs": 301.19999998807907,
+              "observedMs": 301.19999998807907
+            },
+            {
+              "student": 28,
+              "status": "visible",
+              "clickedAt": 1798455342907.8,
+              "visibleMs": 143.2999999821186,
+              "observedMs": 143.2999999821186
+            },
+            {
+              "student": 29,
+              "status": "visible",
+              "clickedAt": 1798455342911.7002,
+              "visibleMs": 165.60000002384186,
+              "observedMs": 165.60000002384186
+            },
+            {
+              "student": 30,
+              "status": "visible",
+              "clickedAt": 1798455342912.7,
+              "visibleMs": 231.30000001192093,
+              "observedMs": 231.30000001192093
+            }
+          ],
+          "concurrent": {
+            "spreadMs": 29.2998046875,
+            "overlapMs": 42.5,
+            "ok": true
+          }
+        },
+        {
+          "rows": [
+            {
+              "student": 1,
+              "status": "visible",
+              "clickedAt": 1798455345282.2002,
+              "visibleMs": 68.5,
+              "observedMs": 68.5
+            },
+            {
+              "student": 2,
+              "status": "visible",
+              "clickedAt": 1798455345282.3,
+              "visibleMs": 180,
+              "observedMs": 180
+            },
+            {
+              "student": 3,
+              "status": "visible",
+              "clickedAt": 1798455345282.4,
+              "visibleMs": 250.69999998807907,
+              "observedMs": 250.69999998807907
+            },
+            {
+              "student": 4,
+              "status": "visible",
+              "clickedAt": 1798455345282.4001,
+              "visibleMs": 319.19999998807907,
+              "observedMs": 319.19999998807907
+            },
+            {
+              "student": 5,
+              "status": "visible",
+              "clickedAt": 1798455345283.2002,
+              "visibleMs": 311.40000000596046,
+              "observedMs": 311.40000000596046
+            },
+            {
+              "student": 6,
+              "status": "visible",
+              "clickedAt": 1798455345283.7,
+              "visibleMs": 526.7000000178814,
+              "observedMs": 526.7000000178814
+            },
+            {
+              "student": 7,
+              "status": "visible",
+              "clickedAt": 1798455345285.4001,
+              "visibleMs": 256,
+              "observedMs": 256
+            },
+            {
+              "student": 8,
+              "status": "visible",
+              "clickedAt": 1798455345285.8,
+              "visibleMs": 207.80000001192093,
+              "observedMs": 207.80000001192093
+            },
+            {
+              "student": 9,
+              "status": "visible",
+              "clickedAt": 1798455345286,
+              "visibleMs": 514.2999999821186,
+              "observedMs": 514.2999999821186
+            },
+            {
+              "student": 10,
+              "status": "visible",
+              "clickedAt": 1798455345286.4001,
+              "visibleMs": 190.59999999403954,
+              "observedMs": 190.59999999403954
+            },
+            {
+              "student": 11,
+              "status": "visible",
+              "clickedAt": 1798455345286.4,
+              "visibleMs": 620.1999999880791,
+              "observedMs": 620.1999999880791
+            },
+            {
+              "student": 12,
+              "status": "visible",
+              "clickedAt": 1798455345286.9001,
+              "visibleMs": 96.7999999821186,
+              "observedMs": 96.7999999821186
+            },
+            {
+              "student": 13,
+              "status": "visible",
+              "clickedAt": 1798455345288,
+              "visibleMs": 138.40000000596046,
+              "observedMs": 138.40000000596046
+            },
+            {
+              "student": 14,
+              "status": "visible",
+              "clickedAt": 1798455345289.7,
+              "visibleMs": 262.30000001192093,
+              "observedMs": 262.30000001192093
+            },
+            {
+              "student": 15,
+              "status": "visible",
+              "clickedAt": 1798455345289.7998,
+              "visibleMs": 406.69999998807907,
+              "observedMs": 406.69999998807907
+            },
+            {
+              "student": 16,
+              "status": "visible",
+              "clickedAt": 1798455345290.2998,
+              "visibleMs": 110.5,
+              "observedMs": 110.5
+            },
+            {
+              "student": 17,
+              "status": "visible",
+              "clickedAt": 1798455345291.0999,
+              "visibleMs": 309.69999998807907,
+              "observedMs": 309.69999998807907
+            },
+            {
+              "student": 18,
+              "status": "visible",
+              "clickedAt": 1798455345293.0999,
+              "visibleMs": 203.5,
+              "observedMs": 203.5
+            },
+            {
+              "student": 19,
+              "status": "visible",
+              "clickedAt": 1798455345294.8,
+              "visibleMs": 315.80000001192093,
+              "observedMs": 315.80000001192093
+            },
+            {
+              "student": 20,
+              "status": "visible",
+              "clickedAt": 1798455345294.8,
+              "visibleMs": 77.39999997615814,
+              "observedMs": 77.39999997615814
+            },
+            {
+              "student": 21,
+              "status": "visible",
+              "clickedAt": 1798455345295.5,
+              "visibleMs": 102.90000000596046,
+              "observedMs": 102.90000000596046
+            },
+            {
+              "student": 22,
+              "status": "visible",
+              "clickedAt": 1798455345296.7,
+              "visibleMs": 142.09999999403954,
+              "observedMs": 142.09999999403954
+            },
+            {
+              "student": 23,
+              "status": "visible",
+              "clickedAt": 1798455345297.3,
+              "visibleMs": 61.900000005960464,
+              "observedMs": 61.900000005960464
+            },
+            {
+              "student": 24,
+              "status": "visible",
+              "clickedAt": 1798455345297.7002,
+              "visibleMs": 75.2000000178814,
+              "observedMs": 75.2000000178814
+            },
+            {
+              "student": 25,
+              "status": "visible",
+              "clickedAt": 1798455345298,
+              "visibleMs": 166.5,
+              "observedMs": 166.5
+            },
+            {
+              "student": 26,
+              "status": "visible",
+              "clickedAt": 1798455345298.4,
+              "visibleMs": 159.2999999821186,
+              "observedMs": 159.2999999821186
+            },
+            {
+              "student": 27,
+              "status": "visible",
+              "clickedAt": 1798455345300.7,
+              "visibleMs": 140.60000002384186,
+              "observedMs": 140.60000002384186
+            },
+            {
+              "student": 28,
+              "status": "visible",
+              "clickedAt": 1798455345301.5,
+              "visibleMs": 116.5,
+              "observedMs": 116.5
+            },
+            {
+              "student": 29,
+              "status": "visible",
+              "clickedAt": 1798455345303.2002,
+              "visibleMs": 390.60000002384186,
+              "observedMs": 390.60000002384186
+            },
+            {
+              "student": 30,
+              "status": "visible",
+              "clickedAt": 1798455345303.4,
+              "visibleMs": 423.69999998807907,
+              "observedMs": 423.69999998807907
+            }
+          ],
+          "concurrent": {
+            "spreadMs": 21.19970703125,
+            "overlapMs": 47.30029296875,
+            "ok": true
+          }
+        }
+      ],
+      "measured": [
+        {
+          "rows": [
+            {
+              "student": 1,
+              "status": "visible",
+              "clickedAt": 1798455347699.2002,
+              "visibleMs": 184.59999999403954,
+              "observedMs": 184.59999999403954
+            },
+            {
+              "student": 2,
+              "status": "visible",
+              "clickedAt": 1798455347699.4,
+              "visibleMs": 129.5,
+              "observedMs": 129.5
+            },
+            {
+              "student": 3,
+              "status": "visible",
+              "clickedAt": 1798455347699.4,
+              "visibleMs": 100.40000000596046,
+              "observedMs": 100.40000000596046
+            },
+            {
+              "student": 4,
+              "status": "visible",
+              "clickedAt": 1798455347699.8,
+              "visibleMs": 518.7999999821186,
+              "observedMs": 518.7999999821186
+            },
+            {
+              "student": 5,
+              "status": "visible",
+              "clickedAt": 1798455347700.6,
+              "visibleMs": 94,
+              "observedMs": 94
+            },
+            {
+              "student": 6,
+              "status": "visible",
+              "clickedAt": 1798455347700.8,
+              "visibleMs": 75.89999997615814,
+              "observedMs": 75.89999997615814
+            },
+            {
+              "student": 7,
+              "status": "visible",
+              "clickedAt": 1798455347701.1,
+              "visibleMs": 56.5,
+              "observedMs": 56.5
+            },
+            {
+              "student": 8,
+              "status": "visible",
+              "clickedAt": 1798455347705.2002,
+              "visibleMs": 405,
+              "observedMs": 405
+            },
+            {
+              "student": 9,
+              "status": "visible",
+              "clickedAt": 1798455347706.2,
+              "visibleMs": 259.90000000596046,
+              "observedMs": 259.90000000596046
+            },
+            {
+              "student": 10,
+              "status": "visible",
+              "clickedAt": 1798455347706.6,
+              "visibleMs": 53.400000005960464,
+              "observedMs": 53.400000005960464
+            },
+            {
+              "student": 11,
+              "status": "visible",
+              "clickedAt": 1798455347706.9,
+              "visibleMs": 115.59999999403954,
+              "observedMs": 115.59999999403954
+            },
+            {
+              "student": 12,
+              "status": "visible",
+              "clickedAt": 1798455347708.5,
+              "visibleMs": 175.09999999403954,
+              "observedMs": 175.09999999403954
+            },
+            {
+              "student": 13,
+              "status": "visible",
+              "clickedAt": 1798455347709.2,
+              "visibleMs": 250.40000000596046,
+              "observedMs": 250.40000000596046
+            },
+            {
+              "student": 14,
+              "status": "visible",
+              "clickedAt": 1798455347711.7,
+              "visibleMs": 207.09999999403954,
+              "observedMs": 207.09999999403954
+            },
+            {
+              "student": 15,
+              "status": "visible",
+              "clickedAt": 1798455347712.4,
+              "visibleMs": 167.19999998807907,
+              "observedMs": 167.19999998807907
+            },
+            {
+              "student": 16,
+              "status": "visible",
+              "clickedAt": 1798455347712.9,
+              "visibleMs": 405,
+              "observedMs": 405
+            },
+            {
+              "student": 17,
+              "status": "visible",
+              "clickedAt": 1798455347713.5999,
+              "visibleMs": 303.5,
+              "observedMs": 303.5
+            },
+            {
+              "student": 18,
+              "status": "visible",
+              "clickedAt": 1798455347714.2998,
+              "visibleMs": 199,
+              "observedMs": 199
+            },
+            {
+              "student": 19,
+              "status": "visible",
+              "clickedAt": 1798455347714.8,
+              "visibleMs": 111.80000001192093,
+              "observedMs": 111.80000001192093
+            },
+            {
+              "student": 20,
+              "status": "visible",
+              "clickedAt": 1798455347715.1,
+              "visibleMs": 256.59999999403954,
+              "observedMs": 256.59999999403954
+            },
+            {
+              "student": 21,
+              "status": "visible",
+              "clickedAt": 1798455347715.2,
+              "visibleMs": 300.7000000178814,
+              "observedMs": 300.7000000178814
+            },
+            {
+              "student": 22,
+              "status": "visible",
+              "clickedAt": 1798455347715.8,
+              "visibleMs": 306.2000000178814,
+              "observedMs": 306.2000000178814
+            },
+            {
+              "student": 23,
+              "status": "visible",
+              "clickedAt": 1798455347717.7,
+              "visibleMs": 408,
+              "observedMs": 408
+            },
+            {
+              "student": 24,
+              "status": "visible",
+              "clickedAt": 1798455347718.9001,
+              "visibleMs": 153.89999997615814,
+              "observedMs": 153.89999997615814
+            },
+            {
+              "student": 25,
+              "status": "visible",
+              "clickedAt": 1798455347719.5,
+              "visibleMs": 178.19999998807907,
+              "observedMs": 178.19999998807907
+            },
+            {
+              "student": 26,
+              "status": "visible",
+              "clickedAt": 1798455347720.1,
+              "visibleMs": 603.9000000059605,
+              "observedMs": 603.9000000059605
+            },
+            {
+              "student": 27,
+              "status": "visible",
+              "clickedAt": 1798455347720.2,
+              "visibleMs": 137.80000001192093,
+              "observedMs": 137.80000001192093
+            },
+            {
+              "student": 28,
+              "status": "visible",
+              "clickedAt": 1798455347720.7,
+              "visibleMs": 514.3000000119209,
+              "observedMs": 514.3000000119209
+            },
+            {
+              "student": 29,
+              "status": "visible",
+              "clickedAt": 1798455347721.2002,
+              "visibleMs": 606.2000000178814,
+              "observedMs": 606.2000000178814
+            },
+            {
+              "student": 30,
+              "status": "visible",
+              "clickedAt": 1798455347723.4,
+              "visibleMs": 120.09999999403954,
+              "observedMs": 120.09999999403954
+            }
+          ],
+          "concurrent": {
+            "spreadMs": 24.19970703125,
+            "overlapMs": 34.2001953125,
+            "ok": true
+          }
+        },
+        {
+          "rows": [
+            {
+              "student": 1,
+              "status": "visible",
+              "clickedAt": 1798455350015.6,
+              "visibleMs": 217.90000000596046,
+              "observedMs": 217.90000000596046
+            },
+            {
+              "student": 2,
+              "status": "visible",
+              "clickedAt": 1798455350015.5999,
+              "visibleMs": 63.099999994039536,
+              "observedMs": 63.099999994039536
+            },
+            {
+              "student": 3,
+              "status": "visible",
+              "clickedAt": 1798455350015.5999,
+              "visibleMs": 167.30000001192093,
+              "observedMs": 167.30000001192093
+            },
+            {
+              "student": 4,
+              "status": "visible",
+              "clickedAt": 1798455350015.8,
+              "visibleMs": 302.19999998807907,
+              "observedMs": 302.19999998807907
+            },
+            {
+              "student": 5,
+              "status": "visible",
+              "clickedAt": 1798455350016.3,
+              "visibleMs": 161.59999999403954,
+              "observedMs": 161.59999999403954
+            },
+            {
+              "student": 6,
+              "status": "visible",
+              "clickedAt": 1798455350017.2,
+              "visibleMs": 259.30000001192093,
+              "observedMs": 259.30000001192093
+            },
+            {
+              "student": 7,
+              "status": "visible",
+              "clickedAt": 1798455350017.9001,
+              "visibleMs": 139.89999997615814,
+              "observedMs": 139.89999997615814
+            },
+            {
+              "student": 8,
+              "status": "visible",
+              "clickedAt": 1798455350018.7002,
+              "visibleMs": 174.59999999403954,
+              "observedMs": 174.59999999403954
+            },
+            {
+              "student": 9,
+              "status": "visible",
+              "clickedAt": 1798455350018.9001,
+              "visibleMs": 130.19999998807907,
+              "observedMs": 130.19999998807907
+            },
+            {
+              "student": 10,
+              "status": "visible",
+              "clickedAt": 1798455350019.2002,
+              "visibleMs": 190.59999999403954,
+              "observedMs": 190.59999999403954
+            },
+            {
+              "student": 11,
+              "status": "visible",
+              "clickedAt": 1798455350020.5,
+              "visibleMs": 252,
+              "observedMs": 252
+            },
+            {
+              "student": 12,
+              "status": "visible",
+              "clickedAt": 1798455350020.8,
+              "visibleMs": 79.2000000178814,
+              "observedMs": 79.2000000178814
+            },
+            {
+              "student": 13,
+              "status": "visible",
+              "clickedAt": 1798455350021.7,
+              "visibleMs": 137.80000001192093,
+              "observedMs": 137.80000001192093
+            },
+            {
+              "student": 14,
+              "status": "visible",
+              "clickedAt": 1798455350022.2,
+              "visibleMs": 63.20000001788139,
+              "observedMs": 63.20000001788139
+            },
+            {
+              "student": 15,
+              "status": "visible",
+              "clickedAt": 1798455350023,
+              "visibleMs": 407,
+              "observedMs": 407
+            },
+            {
+              "student": 16,
+              "status": "visible",
+              "clickedAt": 1798455350023.4,
+              "visibleMs": 310.59999999403954,
+              "observedMs": 310.59999999403954
+            },
+            {
+              "student": 17,
+              "status": "visible",
+              "clickedAt": 1798455350025.2998,
+              "visibleMs": 925.9000000059605,
+              "observedMs": 925.9000000059605
+            },
+            {
+              "student": 18,
+              "status": "visible",
+              "clickedAt": 1798455350025.4,
+              "visibleMs": 87.5,
+              "observedMs": 87.5
+            },
+            {
+              "student": 19,
+              "status": "visible",
+              "clickedAt": 1798455350026.1,
+              "visibleMs": 100.40000000596046,
+              "observedMs": 100.40000000596046
+            },
+            {
+              "student": 20,
+              "status": "visible",
+              "clickedAt": 1798455350028.5,
+              "visibleMs": 193.59999999403954,
+              "observedMs": 193.59999999403954
+            },
+            {
+              "student": 21,
+              "status": "visible",
+              "clickedAt": 1798455350028.8,
+              "visibleMs": 419.39999997615814,
+              "observedMs": 419.39999997615814
+            },
+            {
+              "student": 22,
+              "status": "visible",
+              "clickedAt": 1798455350030.2,
+              "visibleMs": 291.5,
+              "observedMs": 291.5
+            },
+            {
+              "student": 23,
+              "status": "visible",
+              "clickedAt": 1798455350030.9001,
+              "visibleMs": 711.5,
+              "observedMs": 711.5
+            },
+            {
+              "student": 24,
+              "status": "visible",
+              "clickedAt": 1798455350031.4001,
+              "visibleMs": 391.59999999403954,
+              "observedMs": 391.59999999403954
+            },
+            {
+              "student": 25,
+              "status": "visible",
+              "clickedAt": 1798455350032.9,
+              "visibleMs": 815.5,
+              "observedMs": 815.5
+            },
+            {
+              "student": 26,
+              "status": "visible",
+              "clickedAt": 1798455350034.7,
+              "visibleMs": 606.0999999940395,
+              "observedMs": 606.0999999940395
+            },
+            {
+              "student": 27,
+              "status": "visible",
+              "clickedAt": 1798455350035.2,
+              "visibleMs": 505.80000001192093,
+              "observedMs": 505.80000001192093
+            },
+            {
+              "student": 28,
+              "status": "visible",
+              "clickedAt": 1798455350035.8,
+              "visibleMs": 81.89999997615814,
+              "observedMs": 81.89999997615814
+            },
+            {
+              "student": 29,
+              "status": "visible",
+              "clickedAt": 1798455350036.2002,
+              "visibleMs": 174,
+              "observedMs": 174
+            },
+            {
+              "student": 30,
+              "status": "visible",
+              "clickedAt": 1798455350036.9,
+              "visibleMs": 240,
+              "observedMs": 240
+            }
+          ],
+          "concurrent": {
+            "spreadMs": 21.300048828125,
+            "overlapMs": 41.800048828125,
+            "ok": true
+          }
+        },
+        {
+          "rows": [
+            {
+              "student": 1,
+              "status": "visible",
+              "clickedAt": 1798455352581.6,
+              "visibleMs": 535.3000000119209,
+              "observedMs": 535.3000000119209
+            },
+            {
+              "student": 2,
+              "status": "visible",
+              "clickedAt": 1798455352581.7,
+              "visibleMs": 80.5,
+              "observedMs": 80.5
+            },
+            {
+              "student": 3,
+              "status": "visible",
+              "clickedAt": 1798455352581.7,
+              "visibleMs": 851.8000000119209,
+              "observedMs": 851.8000000119209
+            },
+            {
+              "student": 4,
+              "status": "visible",
+              "clickedAt": 1798455352581.8,
+              "visibleMs": 202.69999998807907,
+              "observedMs": 202.69999998807907
+            },
+            {
+              "student": 5,
+              "status": "visible",
+              "clickedAt": 1798455352582.2002,
+              "visibleMs": 112.30000001192093,
+              "observedMs": 112.30000001192093
+            },
+            {
+              "student": 6,
+              "status": "visible",
+              "clickedAt": 1798455352582.7,
+              "visibleMs": 443.7000000178814,
+              "observedMs": 443.7000000178814
+            },
+            {
+              "student": 7,
+              "status": "visible",
+              "clickedAt": 1798455352583.4001,
+              "visibleMs": 141.09999999403954,
+              "observedMs": 141.09999999403954
+            },
+            {
+              "student": 8,
+              "status": "visible",
+              "clickedAt": 1798455352584.2002,
+              "visibleMs": 108.69999998807907,
+              "observedMs": 108.69999998807907
+            },
+            {
+              "student": 9,
+              "status": "visible",
+              "clickedAt": 1798455352584.5,
+              "visibleMs": 198.09999999403954,
+              "observedMs": 198.09999999403954
+            },
+            {
+              "student": 10,
+              "status": "visible",
+              "clickedAt": 1798455352585,
+              "visibleMs": 275,
+              "observedMs": 275
+            },
+            {
+              "student": 11,
+              "status": "visible",
+              "clickedAt": 1798455352585.2,
+              "visibleMs": 220.90000000596046,
+              "observedMs": 220.90000000596046
+            },
+            {
+              "student": 12,
+              "status": "visible",
+              "clickedAt": 1798455352585.9001,
+              "visibleMs": 280.59999999403954,
+              "observedMs": 280.59999999403954
+            },
+            {
+              "student": 13,
+              "status": "visible",
+              "clickedAt": 1798455352586.6,
+              "visibleMs": 740.5,
+              "observedMs": 740.5
+            },
+            {
+              "student": 14,
+              "status": "visible",
+              "clickedAt": 1798455352587.4001,
+              "visibleMs": 81.19999998807907,
+              "observedMs": 81.19999998807907
+            },
+            {
+              "student": 15,
+              "status": "visible",
+              "clickedAt": 1798455352587.7,
+              "visibleMs": 225.2000000178814,
+              "observedMs": 225.2000000178814
+            },
+            {
+              "student": 16,
+              "status": "visible",
+              "clickedAt": 1798455352587.9,
+              "visibleMs": 95.59999999403954,
+              "observedMs": 95.59999999403954
+            },
+            {
+              "student": 17,
+              "status": "visible",
+              "clickedAt": 1798455352588.5,
+              "visibleMs": 228.19999998807907,
+              "observedMs": 228.19999998807907
+            },
+            {
+              "student": 18,
+              "status": "visible",
+              "clickedAt": 1798455352588.7,
+              "visibleMs": 324.40000000596046,
+              "observedMs": 324.40000000596046
+            },
+            {
+              "student": 19,
+              "status": "visible",
+              "clickedAt": 1798455352589.1,
+              "visibleMs": 203.69999998807907,
+              "observedMs": 203.69999998807907
+            },
+            {
+              "student": 20,
+              "status": "visible",
+              "clickedAt": 1798455352589.5,
+              "visibleMs": 165.59999999403954,
+              "observedMs": 165.59999999403954
+            },
+            {
+              "student": 21,
+              "status": "visible",
+              "clickedAt": 1798455352591.1,
+              "visibleMs": 157.2000000178814,
+              "observedMs": 157.2000000178814
+            },
+            {
+              "student": 22,
+              "status": "visible",
+              "clickedAt": 1798455352591.7,
+              "visibleMs": 630.5,
+              "observedMs": 630.5
+            },
+            {
+              "student": 23,
+              "status": "visible",
+              "clickedAt": 1798455352592.1,
+              "visibleMs": 149.80000001192093,
+              "observedMs": 149.80000001192093
+            },
+            {
+              "student": 24,
+              "status": "visible",
+              "clickedAt": 1798455352594.5,
+              "visibleMs": 444.7999999821186,
+              "observedMs": 444.7999999821186
+            },
+            {
+              "student": 25,
+              "status": "visible",
+              "clickedAt": 1798455352594.7,
+              "visibleMs": 269.59999999403954,
+              "observedMs": 269.59999999403954
+            },
+            {
+              "student": 26,
+              "status": "visible",
+              "clickedAt": 1798455352596.8,
+              "visibleMs": 110.40000000596046,
+              "observedMs": 110.40000000596046
+            },
+            {
+              "student": 27,
+              "status": "visible",
+              "clickedAt": 1798455352596.7,
+              "visibleMs": 311.10000002384186,
+              "observedMs": 311.10000002384186
+            },
+            {
+              "student": 28,
+              "status": "visible",
+              "clickedAt": 1798455352597.5,
+              "visibleMs": 420.19999998807907,
+              "observedMs": 420.19999998807907
+            },
+            {
+              "student": 29,
+              "status": "visible",
+              "clickedAt": 1798455352598.3,
+              "visibleMs": 328.39999997615814,
+              "observedMs": 328.39999997615814
+            },
+            {
+              "student": 30,
+              "status": "visible",
+              "clickedAt": 1798455352599.2998,
+              "visibleMs": 111,
+              "observedMs": 111
+            }
+          ],
+          "concurrent": {
+            "spreadMs": 17.69970703125,
+            "overlapMs": 62.900146484375,
+            "ok": true
+          }
+        },
+        {
+          "rows": [
+            {
+              "student": 1,
+              "status": "visible",
+              "clickedAt": 1798455355081.6,
+              "visibleMs": 201.90000000596046,
+              "observedMs": 201.90000000596046
+            },
+            {
+              "student": 2,
+              "status": "visible",
+              "clickedAt": 1798455355081.7,
+              "visibleMs": 97,
+              "observedMs": 97
+            },
+            {
+              "student": 3,
+              "status": "visible",
+              "clickedAt": 1798455355081.5999,
+              "visibleMs": 50.900000005960464,
+              "observedMs": 50.900000005960464
+            },
+            {
+              "student": 4,
+              "status": "visible",
+              "clickedAt": 1798455355081.7,
+              "visibleMs": 519.2000000178814,
+              "observedMs": 519.2000000178814
+            },
+            {
+              "student": 5,
+              "status": "visible",
+              "clickedAt": 1798455355082.1,
+              "visibleMs": 112.2000000178814,
+              "observedMs": 112.2000000178814
+            },
+            {
+              "student": 6,
+              "status": "visible",
+              "clickedAt": 1798455355082.5,
+              "visibleMs": 77.19999998807907,
+              "observedMs": 77.19999998807907
+            },
+            {
+              "student": 7,
+              "status": "visible",
+              "clickedAt": 1798455355083.9001,
+              "visibleMs": 173.5,
+              "observedMs": 173.5
+            },
+            {
+              "student": 8,
+              "status": "visible",
+              "clickedAt": 1798455355085.5,
+              "visibleMs": 257.2999999821186,
+              "observedMs": 257.2999999821186
+            },
+            {
+              "student": 9,
+              "status": "visible",
+              "clickedAt": 1798455355085.5,
+              "visibleMs": 263.40000000596046,
+              "observedMs": 263.40000000596046
+            },
+            {
+              "student": 10,
+              "status": "visible",
+              "clickedAt": 1798455355086,
+              "visibleMs": 524.1999999880791,
+              "observedMs": 524.1999999880791
+            },
+            {
+              "student": 11,
+              "status": "visible",
+              "clickedAt": 1798455355086.3,
+              "visibleMs": 119.5,
+              "observedMs": 119.5
+            },
+            {
+              "student": 12,
+              "status": "visible",
+              "clickedAt": 1798455355088.2002,
+              "visibleMs": 244.7000000178814,
+              "observedMs": 244.7000000178814
+            },
+            {
+              "student": 13,
+              "status": "visible",
+              "clickedAt": 1798455355088.6,
+              "visibleMs": 304,
+              "observedMs": 304
+            },
+            {
+              "student": 14,
+              "status": "visible",
+              "clickedAt": 1798455355089.5,
+              "visibleMs": 295.59999999403954,
+              "observedMs": 295.59999999403954
+            },
+            {
+              "student": 15,
+              "status": "visible",
+              "clickedAt": 1798455355089.9,
+              "visibleMs": 623.5,
+              "observedMs": 623.5
+            },
+            {
+              "student": 16,
+              "status": "visible",
+              "clickedAt": 1798455355090.2998,
+              "visibleMs": 193.19999998807907,
+              "observedMs": 193.19999998807907
+            },
+            {
+              "student": 17,
+              "status": "visible",
+              "clickedAt": 1798455355091.0999,
+              "visibleMs": 710.1999999880791,
+              "observedMs": 710.1999999880791
+            },
+            {
+              "student": 18,
+              "status": "visible",
+              "clickedAt": 1798455355091.7998,
+              "visibleMs": 604.9000000059605,
+              "observedMs": 604.9000000059605
+            },
+            {
+              "student": 19,
+              "status": "visible",
+              "clickedAt": 1798455355092.1,
+              "visibleMs": 200.5,
+              "observedMs": 200.5
+            },
+            {
+              "student": 20,
+              "status": "visible",
+              "clickedAt": 1798455355092.5,
+              "visibleMs": 812.5,
+              "observedMs": 812.5
+            },
+            {
+              "student": 21,
+              "status": "visible",
+              "clickedAt": 1798455355094.3,
+              "visibleMs": 53.89999997615814,
+              "observedMs": 53.89999997615814
+            },
+            {
+              "student": 22,
+              "status": "visible",
+              "clickedAt": 1798455355095.5,
+              "visibleMs": 292.90000000596046,
+              "observedMs": 292.90000000596046
+            },
+            {
+              "student": 23,
+              "status": "visible",
+              "clickedAt": 1798455355096.3,
+              "visibleMs": 412.40000000596046,
+              "observedMs": 412.40000000596046
+            },
+            {
+              "student": 24,
+              "status": "visible",
+              "clickedAt": 1798455355097.2002,
+              "visibleMs": 392.30000001192093,
+              "observedMs": 392.30000001192093
+            },
+            {
+              "student": 25,
+              "status": "visible",
+              "clickedAt": 1798455355098.7,
+              "visibleMs": 48.900000005960464,
+              "observedMs": 48.900000005960464
+            },
+            {
+              "student": 26,
+              "status": "visible",
+              "clickedAt": 1798455355099,
+              "visibleMs": 141.19999998807907,
+              "observedMs": 141.19999998807907
+            },
+            {
+              "student": 27,
+              "status": "visible",
+              "clickedAt": 1798455355100.2,
+              "visibleMs": 90.40000000596046,
+              "observedMs": 90.40000000596046
+            },
+            {
+              "student": 28,
+              "status": "visible",
+              "clickedAt": 1798455355100.8,
+              "visibleMs": 116.59999999403954,
+              "observedMs": 116.59999999403954
+            },
+            {
+              "student": 29,
+              "status": "visible",
+              "clickedAt": 1798455355101,
+              "visibleMs": 159,
+              "observedMs": 159
+            },
+            {
+              "student": 30,
+              "status": "visible",
+              "clickedAt": 1798455355101.9,
+              "visibleMs": 108.19999998807907,
+              "observedMs": 108.19999998807907
+            }
+          ],
+          "concurrent": {
+            "spreadMs": 20.300048828125,
+            "overlapMs": 30.599853515625,
+            "ok": true
+          }
+        },
+        {
+          "rows": [
+            {
+              "student": 1,
+              "status": "visible",
+              "clickedAt": 1798455357565.2002,
+              "visibleMs": 151.59999999403954,
+              "observedMs": 151.59999999403954
+            },
+            {
+              "student": 2,
+              "status": "visible",
+              "clickedAt": 1798455357565.3,
+              "visibleMs": 413.30000001192093,
+              "observedMs": 413.30000001192093
+            },
+            {
+              "student": 3,
+              "status": "visible",
+              "clickedAt": 1798455357565.4,
+              "visibleMs": 83.59999999403954,
+              "observedMs": 83.59999999403954
+            },
+            {
+              "student": 4,
+              "status": "visible",
+              "clickedAt": 1798455357565.4001,
+              "visibleMs": 318.7999999821186,
+              "observedMs": 318.7999999821186
+            },
+            {
+              "student": 5,
+              "status": "visible",
+              "clickedAt": 1798455357565.7002,
+              "visibleMs": 195.30000001192093,
+              "observedMs": 195.30000001192093
+            },
+            {
+              "student": 6,
+              "status": "visible",
+              "clickedAt": 1798455357567.2,
+              "visibleMs": 142.40000000596046,
+              "observedMs": 142.40000000596046
+            },
+            {
+              "student": 7,
+              "status": "visible",
+              "clickedAt": 1798455357567.4001,
+              "visibleMs": 90.19999998807907,
+              "observedMs": 90.19999998807907
+            },
+            {
+              "student": 8,
+              "status": "visible",
+              "clickedAt": 1798455357568.1,
+              "visibleMs": 191.59999999403954,
+              "observedMs": 191.59999999403954
+            },
+            {
+              "student": 9,
+              "status": "visible",
+              "clickedAt": 1798455357568.2,
+              "visibleMs": 63.80000001192093,
+              "observedMs": 63.80000001192093
+            },
+            {
+              "student": 10,
+              "status": "visible",
+              "clickedAt": 1798455357568.5,
+              "visibleMs": 258,
+              "observedMs": 258
+            },
+            {
+              "student": 11,
+              "status": "visible",
+              "clickedAt": 1798455357569.2,
+              "visibleMs": 620.8000000119209,
+              "observedMs": 620.8000000119209
+            },
+            {
+              "student": 12,
+              "status": "visible",
+              "clickedAt": 1798455357570.7002,
+              "visibleMs": 245.90000000596046,
+              "observedMs": 245.90000000596046
+            },
+            {
+              "student": 13,
+              "status": "visible",
+              "clickedAt": 1798455357570.9001,
+              "visibleMs": 305.19999998807907,
+              "observedMs": 305.19999998807907
+            },
+            {
+              "student": 14,
+              "status": "visible",
+              "clickedAt": 1798455357571.4001,
+              "visibleMs": 63.79999998211861,
+              "observedMs": 63.79999998211861
+            },
+            {
+              "student": 15,
+              "status": "visible",
+              "clickedAt": 1798455357571.5999,
+              "visibleMs": 407.5,
+              "observedMs": 407.5
+            },
+            {
+              "student": 16,
+              "status": "visible",
+              "clickedAt": 1798455357572.7,
+              "visibleMs": 244,
+              "observedMs": 244
+            },
+            {
+              "student": 17,
+              "status": "visible",
+              "clickedAt": 1798455357574.0999,
+              "visibleMs": 510.19999998807907,
+              "observedMs": 510.19999998807907
+            },
+            {
+              "student": 18,
+              "status": "visible",
+              "clickedAt": 1798455357574.5,
+              "visibleMs": 154.5,
+              "observedMs": 154.5
+            },
+            {
+              "student": 19,
+              "status": "visible",
+              "clickedAt": 1798455357574.8,
+              "visibleMs": 68.10000002384186,
+              "observedMs": 68.10000002384186
+            },
+            {
+              "student": 20,
+              "status": "visible",
+              "clickedAt": 1798455357575.3,
+              "visibleMs": 112.59999999403954,
+              "observedMs": 112.59999999403954
+            },
+            {
+              "student": 21,
+              "status": "visible",
+              "clickedAt": 1798455357577.6,
+              "visibleMs": 153.80000001192093,
+              "observedMs": 153.80000001192093
+            },
+            {
+              "student": 22,
+              "status": "visible",
+              "clickedAt": 1798455357578.2,
+              "visibleMs": 410,
+              "observedMs": 410
+            },
+            {
+              "student": 23,
+              "status": "visible",
+              "clickedAt": 1798455357579,
+              "visibleMs": 79.59999999403954,
+              "observedMs": 79.59999999403954
+            },
+            {
+              "student": 24,
+              "status": "visible",
+              "clickedAt": 1798455357580.7002,
+              "visibleMs": 609.0999999940395,
+              "observedMs": 609.0999999940395
+            },
+            {
+              "student": 25,
+              "status": "visible",
+              "clickedAt": 1798455357582.2,
+              "visibleMs": 281.90000000596046,
+              "observedMs": 281.90000000596046
+            },
+            {
+              "student": 26,
+              "status": "visible",
+              "clickedAt": 1798455357582.3,
+              "visibleMs": 191.30000001192093,
+              "observedMs": 191.30000001192093
+            },
+            {
+              "student": 27,
+              "status": "visible",
+              "clickedAt": 1798455357582.8,
+              "visibleMs": 124.5,
+              "observedMs": 124.5
+            },
+            {
+              "student": 28,
+              "status": "visible",
+              "clickedAt": 1798455357584.3,
+              "visibleMs": 100,
+              "observedMs": 100
+            },
+            {
+              "student": 29,
+              "status": "visible",
+              "clickedAt": 1798455357585.1,
+              "visibleMs": 492.40000000596046,
+              "observedMs": 492.40000000596046
+            },
+            {
+              "student": 30,
+              "status": "visible",
+              "clickedAt": 1798455357585.4,
+              "visibleMs": 157.89999997615814,
+              "observedMs": 157.89999997615814
+            }
+          ],
+          "concurrent": {
+            "spreadMs": 20.19970703125,
+            "overlapMs": 46.60009765625,
+            "ok": true
+          }
+        },
+        {
+          "rows": [
+            {
+              "student": 1,
+              "status": "visible",
+              "clickedAt": 1798455359848.5,
+              "visibleMs": 84.90000000596046,
+              "observedMs": 84.90000000596046
+            },
+            {
+              "student": 2,
+              "status": "visible",
+              "clickedAt": 1798455359848.7,
+              "visibleMs": 613.3000000119209,
+              "observedMs": 613.3000000119209
+            },
+            {
+              "student": 3,
+              "status": "visible",
+              "clickedAt": 1798455359848.7,
+              "visibleMs": 317.40000000596046,
+              "observedMs": 317.40000000596046
+            },
+            {
+              "student": 4,
+              "status": "visible",
+              "clickedAt": 1798455359848.7,
+              "visibleMs": 419,
+              "observedMs": 419
+            },
+            {
+              "student": 5,
+              "status": "visible",
+              "clickedAt": 1798455359848.8,
+              "visibleMs": 178.69999998807907,
+              "observedMs": 178.69999998807907
+            },
+            {
+              "student": 6,
+              "status": "visible",
+              "clickedAt": 1798455359849.5,
+              "visibleMs": 60,
+              "observedMs": 60
+            },
+            {
+              "student": 7,
+              "status": "visible",
+              "clickedAt": 1798455359850.6,
+              "visibleMs": 190.19999998807907,
+              "observedMs": 190.19999998807907
+            },
+            {
+              "student": 8,
+              "status": "visible",
+              "clickedAt": 1798455359851.7002,
+              "visibleMs": 257.59999999403954,
+              "observedMs": 257.59999999403954
+            },
+            {
+              "student": 9,
+              "status": "visible",
+              "clickedAt": 1798455359851.8,
+              "visibleMs": 247.10000002384186,
+              "observedMs": 247.10000002384186
+            },
+            {
+              "student": 10,
+              "status": "visible",
+              "clickedAt": 1798455359852.2002,
+              "visibleMs": 408,
+              "observedMs": 408
+            },
+            {
+              "student": 11,
+              "status": "visible",
+              "clickedAt": 1798455359852.8,
+              "visibleMs": 136.10000002384186,
+              "observedMs": 136.10000002384186
+            },
+            {
+              "student": 12,
+              "status": "visible",
+              "clickedAt": 1798455359854.4001,
+              "visibleMs": 312.09999999403954,
+              "observedMs": 312.09999999403954
+            },
+            {
+              "student": 13,
+              "status": "visible",
+              "clickedAt": 1798455359854.5,
+              "visibleMs": 54.69999998807907,
+              "observedMs": 54.69999998807907
+            },
+            {
+              "student": 14,
+              "status": "visible",
+              "clickedAt": 1798455359855.1,
+              "visibleMs": 113.19999998807907,
+              "observedMs": 113.19999998807907
+            },
+            {
+              "student": 15,
+              "status": "visible",
+              "clickedAt": 1798455359855.5,
+              "visibleMs": 406.90000000596046,
+              "observedMs": 406.90000000596046
+            },
+            {
+              "student": 16,
+              "status": "visible",
+              "clickedAt": 1798455359856.2998,
+              "visibleMs": 110.39999997615814,
+              "observedMs": 110.39999997615814
+            },
+            {
+              "student": 17,
+              "status": "visible",
+              "clickedAt": 1798455359856.7998,
+              "visibleMs": 126.5,
+              "observedMs": 126.5
+            },
+            {
+              "student": 18,
+              "status": "visible",
+              "clickedAt": 1798455359857.2,
+              "visibleMs": 172,
+              "observedMs": 172
+            },
+            {
+              "student": 19,
+              "status": "visible",
+              "clickedAt": 1798455359857.6,
+              "visibleMs": 719.1999999880791,
+              "observedMs": 719.1999999880791
+            },
+            {
+              "student": 20,
+              "status": "visible",
+              "clickedAt": 1798455359858.2002,
+              "visibleMs": 63.400000005960464,
+              "observedMs": 63.400000005960464
+            },
+            {
+              "student": 21,
+              "status": "visible",
+              "clickedAt": 1798455359858.7,
+              "visibleMs": 189.30000001192093,
+              "observedMs": 189.30000001192093
+            },
+            {
+              "student": 22,
+              "status": "visible",
+              "clickedAt": 1798455359860.4,
+              "visibleMs": 511.59999999403954,
+              "observedMs": 511.59999999403954
+            },
+            {
+              "student": 23,
+              "status": "visible",
+              "clickedAt": 1798455359861.3,
+              "visibleMs": 163.80000001192093,
+              "observedMs": 163.80000001192093
+            },
+            {
+              "student": 24,
+              "status": "visible",
+              "clickedAt": 1798455359861.6,
+              "visibleMs": 144,
+              "observedMs": 144
+            },
+            {
+              "student": 25,
+              "status": "visible",
+              "clickedAt": 1798455359862.5,
+              "visibleMs": 201.19999998807907,
+              "observedMs": 201.19999998807907
+            },
+            {
+              "student": 26,
+              "status": "visible",
+              "clickedAt": 1798455359863.6,
+              "visibleMs": 76.59999999403954,
+              "observedMs": 76.59999999403954
+            },
+            {
+              "student": 27,
+              "status": "visible",
+              "clickedAt": 1798455359863.9,
+              "visibleMs": 126.7999999821186,
+              "observedMs": 126.7999999821186
+            },
+            {
+              "student": 28,
+              "status": "visible",
+              "clickedAt": 1798455359864.4001,
+              "visibleMs": 236.09999999403954,
+              "observedMs": 236.09999999403954
+            },
+            {
+              "student": 29,
+              "status": "visible",
+              "clickedAt": 1798455359865.9001,
+              "visibleMs": 294.19999998807907,
+              "observedMs": 294.19999998807907
+            },
+            {
+              "student": 30,
+              "status": "visible",
+              "clickedAt": 1798455359866.4,
+              "visibleMs": 509.89999997615814,
+              "observedMs": 509.89999997615814
+            }
+          ],
+          "concurrent": {
+            "spreadMs": 17.89990234375,
+            "overlapMs": 42.800048828125,
+            "ok": true
+          }
+        },
+        {
+          "rows": [
+            {
+              "student": 1,
+              "status": "visible",
+              "clickedAt": 1798455362215.1,
+              "visibleMs": 535,
+              "observedMs": 535
+            },
+            {
+              "student": 2,
+              "status": "visible",
+              "clickedAt": 1798455362215.2,
+              "visibleMs": 646.2000000178814,
+              "observedMs": 646.2000000178814
+            },
+            {
+              "student": 3,
+              "status": "visible",
+              "clickedAt": 1798455362215.0999,
+              "visibleMs": 84.09999999403954,
+              "observedMs": 84.09999999403954
+            },
+            {
+              "student": 4,
+              "status": "visible",
+              "clickedAt": 1798455362215.5,
+              "visibleMs": 68.80000001192093,
+              "observedMs": 68.80000001192093
+            },
+            {
+              "student": 5,
+              "status": "visible",
+              "clickedAt": 1798455362215.6,
+              "visibleMs": 95.2000000178814,
+              "observedMs": 95.2000000178814
+            },
+            {
+              "student": 6,
+              "status": "visible",
+              "clickedAt": 1798455362215.8,
+              "visibleMs": 177,
+              "observedMs": 177
+            },
+            {
+              "student": 7,
+              "status": "visible",
+              "clickedAt": 1798455362216.5,
+              "visibleMs": 624.4000000059605,
+              "observedMs": 624.4000000059605
+            },
+            {
+              "student": 8,
+              "status": "visible",
+              "clickedAt": 1798455362218.7002,
+              "visibleMs": 307.40000000596046,
+              "observedMs": 307.40000000596046
+            },
+            {
+              "student": 9,
+              "status": "visible",
+              "clickedAt": 1798455362218.8,
+              "visibleMs": 96.60000002384186,
+              "observedMs": 96.60000002384186
+            },
+            {
+              "student": 10,
+              "status": "visible",
+              "clickedAt": 1798455362219.1,
+              "visibleMs": 423.90000000596046,
+              "observedMs": 423.90000000596046
+            },
+            {
+              "student": 11,
+              "status": "visible",
+              "clickedAt": 1798455362219.2,
+              "visibleMs": 269.59999999403954,
+              "observedMs": 269.59999999403954
+            },
+            {
+              "student": 12,
+              "status": "visible",
+              "clickedAt": 1798455362219.8,
+              "visibleMs": 313.60000002384186,
+              "observedMs": 313.60000002384186
+            },
+            {
+              "student": 13,
+              "status": "visible",
+              "clickedAt": 1798455362220.8,
+              "visibleMs": 321.5,
+              "observedMs": 321.5
+            },
+            {
+              "student": 14,
+              "status": "visible",
+              "clickedAt": 1798455362225.5,
+              "visibleMs": 126,
+              "observedMs": 126
+            },
+            {
+              "student": 15,
+              "status": "visible",
+              "clickedAt": 1798455362227.2,
+              "visibleMs": 168.7000000178814,
+              "observedMs": 168.7000000178814
+            },
+            {
+              "student": 16,
+              "status": "visible",
+              "clickedAt": 1798455362228.7,
+              "visibleMs": 254.40000000596046,
+              "observedMs": 254.40000000596046
+            },
+            {
+              "student": 17,
+              "status": "visible",
+              "clickedAt": 1798455362229.5,
+              "visibleMs": 720.7999999821186,
+              "observedMs": 720.7999999821186
+            },
+            {
+              "student": 18,
+              "status": "visible",
+              "clickedAt": 1798455362229.7998,
+              "visibleMs": 199.30000001192093,
+              "observedMs": 199.30000001192093
+            },
+            {
+              "student": 19,
+              "status": "visible",
+              "clickedAt": 1798455362230.3,
+              "visibleMs": 179.2000000178814,
+              "observedMs": 179.2000000178814
+            },
+            {
+              "student": 20,
+              "status": "visible",
+              "clickedAt": 1798455362231.1,
+              "visibleMs": 507.09999999403954,
+              "observedMs": 507.09999999403954
+            },
+            {
+              "student": 21,
+              "status": "visible",
+              "clickedAt": 1798455362231.2,
+              "visibleMs": 49.900000005960464,
+              "observedMs": 49.900000005960464
+            },
+            {
+              "student": 22,
+              "status": "visible",
+              "clickedAt": 1798455362235,
+              "visibleMs": 103.19999998807907,
+              "observedMs": 103.19999998807907
+            },
+            {
+              "student": 23,
+              "status": "visible",
+              "clickedAt": 1798455362235.4001,
+              "visibleMs": 239.69999998807907,
+              "observedMs": 239.69999998807907
+            },
+            {
+              "student": 24,
+              "status": "visible",
+              "clickedAt": 1798455362235.7002,
+              "visibleMs": 503.40000000596046,
+              "observedMs": 503.40000000596046
+            },
+            {
+              "student": 25,
+              "status": "visible",
+              "clickedAt": 1798455362235.9,
+              "visibleMs": 211.09999999403954,
+              "observedMs": 211.09999999403954
+            },
+            {
+              "student": 26,
+              "status": "visible",
+              "clickedAt": 1798455362237.3,
+              "visibleMs": 119.7000000178814,
+              "observedMs": 119.7000000178814
+            },
+            {
+              "student": 27,
+              "status": "visible",
+              "clickedAt": 1798455362238.7,
+              "visibleMs": 401.80000001192093,
+              "observedMs": 401.80000001192093
+            },
+            {
+              "student": 28,
+              "status": "visible",
+              "clickedAt": 1798455362240.2,
+              "visibleMs": 610.1000000238419,
+              "observedMs": 610.1000000238419
+            },
+            {
+              "student": 29,
+              "status": "visible",
+              "clickedAt": 1798455362240.6,
+              "visibleMs": 186.09999999403954,
+              "observedMs": 186.09999999403954
+            },
+            {
+              "student": 30,
+              "status": "visible",
+              "clickedAt": 1798455362241.7,
+              "visibleMs": 134.59999999403954,
+              "observedMs": 134.59999999403954
+            }
+          ],
+          "concurrent": {
+            "spreadMs": 26.60009765625,
+            "overlapMs": 39.39990234375,
+            "ok": true
+          }
+        },
+        {
+          "rows": [
+            {
+              "student": 1,
+              "status": "visible",
+              "clickedAt": 1798455364648.7002,
+              "visibleMs": 318.09999999403954,
+              "observedMs": 318.09999999403954
+            },
+            {
+              "student": 2,
+              "status": "visible",
+              "clickedAt": 1798455364648.7,
+              "visibleMs": 646.0999999940395,
+              "observedMs": 646.0999999940395
+            },
+            {
+              "student": 3,
+              "status": "visible",
+              "clickedAt": 1798455364648.5999,
+              "visibleMs": 417.2000000178814,
+              "observedMs": 417.2000000178814
+            },
+            {
+              "student": 4,
+              "status": "visible",
+              "clickedAt": 1798455364648.9001,
+              "visibleMs": 152,
+              "observedMs": 152
+            },
+            {
+              "student": 5,
+              "status": "visible",
+              "clickedAt": 1798455364650.1,
+              "visibleMs": 60.599999994039536,
+              "observedMs": 60.599999994039536
+            },
+            {
+              "student": 6,
+              "status": "visible",
+              "clickedAt": 1798455364651.4,
+              "visibleMs": 307.59999999403954,
+              "observedMs": 307.59999999403954
+            },
+            {
+              "student": 7,
+              "status": "visible",
+              "clickedAt": 1798455364651.6,
+              "visibleMs": 422.5,
+              "observedMs": 422.5
+            },
+            {
+              "student": 8,
+              "status": "visible",
+              "clickedAt": 1798455364652.5,
+              "visibleMs": 506.89999997615814,
+              "observedMs": 506.89999997615814
+            },
+            {
+              "student": 9,
+              "status": "visible",
+              "clickedAt": 1798455364652.6,
+              "visibleMs": 79.5,
+              "observedMs": 79.5
+            },
+            {
+              "student": 10,
+              "status": "visible",
+              "clickedAt": 1798455364653,
+              "visibleMs": 123.09999999403954,
+              "observedMs": 123.09999999403954
+            },
+            {
+              "student": 11,
+              "status": "visible",
+              "clickedAt": 1798455364653,
+              "visibleMs": 519.6999999880791,
+              "observedMs": 519.6999999880791
+            },
+            {
+              "student": 12,
+              "status": "visible",
+              "clickedAt": 1798455364653.2002,
+              "visibleMs": 262.90000000596046,
+              "observedMs": 262.90000000596046
+            },
+            {
+              "student": 13,
+              "status": "visible",
+              "clickedAt": 1798455364654.2,
+              "visibleMs": 621.5,
+              "observedMs": 621.5
+            },
+            {
+              "student": 14,
+              "status": "visible",
+              "clickedAt": 1798455364655.3,
+              "visibleMs": 146.10000002384186,
+              "observedMs": 146.10000002384186
+            },
+            {
+              "student": 15,
+              "status": "visible",
+              "clickedAt": 1798455364655.5999,
+              "visibleMs": 173.30000001192093,
+              "observedMs": 173.30000001192093
+            },
+            {
+              "student": 16,
+              "status": "visible",
+              "clickedAt": 1798455364658.5,
+              "visibleMs": 208.19999998807907,
+              "observedMs": 208.19999998807907
+            },
+            {
+              "student": 17,
+              "status": "visible",
+              "clickedAt": 1798455364658.5999,
+              "visibleMs": 708.8000000119209,
+              "observedMs": 708.8000000119209
+            },
+            {
+              "student": 18,
+              "status": "visible",
+              "clickedAt": 1798455364658.7998,
+              "visibleMs": 187,
+              "observedMs": 187
+            },
+            {
+              "student": 19,
+              "status": "visible",
+              "clickedAt": 1798455364661.7,
+              "visibleMs": 114.2000000178814,
+              "observedMs": 114.2000000178814
+            },
+            {
+              "student": 20,
+              "status": "visible",
+              "clickedAt": 1798455364662.9001,
+              "visibleMs": 191.69999998807907,
+              "observedMs": 191.69999998807907
+            },
+            {
+              "student": 21,
+              "status": "visible",
+              "clickedAt": 1798455364663.2,
+              "visibleMs": 168.30000001192093,
+              "observedMs": 168.30000001192093
+            },
+            {
+              "student": 22,
+              "status": "visible",
+              "clickedAt": 1798455364663.7,
+              "visibleMs": 91,
+              "observedMs": 91
+            },
+            {
+              "student": 23,
+              "status": "visible",
+              "clickedAt": 1798455364664,
+              "visibleMs": 60.69999998807907,
+              "observedMs": 60.69999998807907
+            },
+            {
+              "student": 24,
+              "status": "visible",
+              "clickedAt": 1798455364664.4001,
+              "visibleMs": 324.89999997615814,
+              "observedMs": 324.89999997615814
+            },
+            {
+              "student": 25,
+              "status": "visible",
+              "clickedAt": 1798455364665.1,
+              "visibleMs": 82.09999999403954,
+              "observedMs": 82.09999999403954
+            },
+            {
+              "student": 26,
+              "status": "visible",
+              "clickedAt": 1798455364667.1,
+              "visibleMs": 606.5999999940395,
+              "observedMs": 606.5999999940395
+            },
+            {
+              "student": 27,
+              "status": "visible",
+              "clickedAt": 1798455364667.5,
+              "visibleMs": 72.80000001192093,
+              "observedMs": 72.80000001192093
+            },
+            {
+              "student": 28,
+              "status": "visible",
+              "clickedAt": 1798455364668,
+              "visibleMs": 249.30000001192093,
+              "observedMs": 249.30000001192093
+            },
+            {
+              "student": 29,
+              "status": "visible",
+              "clickedAt": 1798455364668.2002,
+              "visibleMs": 125.10000002384186,
+              "observedMs": 125.10000002384186
+            },
+            {
+              "student": 30,
+              "status": "visible",
+              "clickedAt": 1798455364668.7,
+              "visibleMs": 391.09999999403954,
+              "observedMs": 391.09999999403954
+            }
+          ],
+          "concurrent": {
+            "spreadMs": 20.10009765625,
+            "overlapMs": 42.000244140625,
+            "ok": true
+          }
+        },
+        {
+          "rows": [
+            {
+              "student": 1,
+              "status": "visible",
+              "clickedAt": 1798455367065.7002,
+              "visibleMs": 67.30000001192093,
+              "observedMs": 67.30000001192093
+            },
+            {
+              "student": 2,
+              "status": "visible",
+              "clickedAt": 1798455367065.8,
+              "visibleMs": 228.90000000596046,
+              "observedMs": 228.90000000596046
+            },
+            {
+              "student": 3,
+              "status": "visible",
+              "clickedAt": 1798455367065.7,
+              "visibleMs": 333.2000000178814,
+              "observedMs": 333.2000000178814
+            },
+            {
+              "student": 4,
+              "status": "visible",
+              "clickedAt": 1798455367065.9001,
+              "visibleMs": 218.09999999403954,
+              "observedMs": 218.09999999403954
+            },
+            {
+              "student": 5,
+              "status": "visible",
+              "clickedAt": 1798455367066.3,
+              "visibleMs": 177.39999997615814,
+              "observedMs": 177.39999997615814
+            },
+            {
+              "student": 6,
+              "status": "visible",
+              "clickedAt": 1798455367066.7,
+              "visibleMs": 309.2000000178814,
+              "observedMs": 309.2000000178814
+            },
+            {
+              "student": 7,
+              "status": "visible",
+              "clickedAt": 1798455367068.2,
+              "visibleMs": 88.90000000596046,
+              "observedMs": 88.90000000596046
+            },
+            {
+              "student": 8,
+              "status": "visible",
+              "clickedAt": 1798455367068.4001,
+              "visibleMs": 107.5,
+              "observedMs": 107.5
+            },
+            {
+              "student": 9,
+              "status": "visible",
+              "clickedAt": 1798455367068.9001,
+              "visibleMs": 530.1999999880791,
+              "observedMs": 530.1999999880791
+            },
+            {
+              "student": 10,
+              "status": "visible",
+              "clickedAt": 1798455367069.5,
+              "visibleMs": 123.19999998807907,
+              "observedMs": 123.19999998807907
+            },
+            {
+              "student": 11,
+              "status": "visible",
+              "clickedAt": 1798455367070,
+              "visibleMs": 185.19999998807907,
+              "observedMs": 185.19999998807907
+            },
+            {
+              "student": 12,
+              "status": "visible",
+              "clickedAt": 1798455367071.1,
+              "visibleMs": 411.5,
+              "observedMs": 411.5
+            },
+            {
+              "student": 13,
+              "status": "visible",
+              "clickedAt": 1798455367071.8,
+              "visibleMs": 521,
+              "observedMs": 521
+            },
+            {
+              "student": 14,
+              "status": "visible",
+              "clickedAt": 1798455367072.5,
+              "visibleMs": 261.90000000596046,
+              "observedMs": 261.90000000596046
+            },
+            {
+              "student": 15,
+              "status": "visible",
+              "clickedAt": 1798455367073.5999,
+              "visibleMs": 171.90000000596046,
+              "observedMs": 171.90000000596046
+            },
+            {
+              "student": 16,
+              "status": "visible",
+              "clickedAt": 1798455367074.7,
+              "visibleMs": 125,
+              "observedMs": 125
+            },
+            {
+              "student": 17,
+              "status": "visible",
+              "clickedAt": 1798455367075.0999,
+              "visibleMs": 625.5,
+              "observedMs": 625.5
+            },
+            {
+              "student": 18,
+              "status": "visible",
+              "clickedAt": 1798455367077,
+              "visibleMs": 151.90000000596046,
+              "observedMs": 151.90000000596046
+            },
+            {
+              "student": 19,
+              "status": "visible",
+              "clickedAt": 1798455367078.1,
+              "visibleMs": 181,
+              "observedMs": 181
+            },
+            {
+              "student": 20,
+              "status": "visible",
+              "clickedAt": 1798455367079.2002,
+              "visibleMs": 308.90000000596046,
+              "observedMs": 308.90000000596046
+            },
+            {
+              "student": 21,
+              "status": "visible",
+              "clickedAt": 1798455367080.3,
+              "visibleMs": 201,
+              "observedMs": 201
+            },
+            {
+              "student": 22,
+              "status": "visible",
+              "clickedAt": 1798455367083.9,
+              "visibleMs": 404.19999998807907,
+              "observedMs": 404.19999998807907
+            },
+            {
+              "student": 23,
+              "status": "visible",
+              "clickedAt": 1798455367085.5,
+              "visibleMs": 139.40000000596046,
+              "observedMs": 139.40000000596046
+            },
+            {
+              "student": 24,
+              "status": "visible",
+              "clickedAt": 1798455367085.7002,
+              "visibleMs": 419.7000000178814,
+              "observedMs": 419.7000000178814
+            },
+            {
+              "student": 25,
+              "status": "visible",
+              "clickedAt": 1798455367086.3,
+              "visibleMs": 60.80000001192093,
+              "observedMs": 60.80000001192093
+            },
+            {
+              "student": 26,
+              "status": "visible",
+              "clickedAt": 1798455367087.5,
+              "visibleMs": 85.69999998807907,
+              "observedMs": 85.69999998807907
+            },
+            {
+              "student": 27,
+              "status": "visible",
+              "clickedAt": 1798455367088.3,
+              "visibleMs": 102.19999998807907,
+              "observedMs": 102.19999998807907
+            },
+            {
+              "student": 28,
+              "status": "visible",
+              "clickedAt": 1798455367089,
+              "visibleMs": 244.40000000596046,
+              "observedMs": 244.40000000596046
+            },
+            {
+              "student": 29,
+              "status": "visible",
+              "clickedAt": 1798455367089.7002,
+              "visibleMs": 253.10000002384186,
+              "observedMs": 253.10000002384186
+            },
+            {
+              "student": 30,
+              "status": "visible",
+              "clickedAt": 1798455367090.2,
+              "visibleMs": 502.5,
+              "observedMs": 502.5
+            }
+          ],
+          "concurrent": {
+            "spreadMs": 24.5,
+            "overlapMs": 42.80029296875,
+            "ok": true
+          }
+        },
+        {
+          "rows": [
+            {
+              "student": 1,
+              "status": "visible",
+              "clickedAt": 1798455369398.1,
+              "visibleMs": 518.1999999880791,
+              "observedMs": 518.1999999880791
+            },
+            {
+              "student": 2,
+              "status": "visible",
+              "clickedAt": 1798455369398.3,
+              "visibleMs": 62.80000001192093,
+              "observedMs": 62.80000001192093
+            },
+            {
+              "student": 3,
+              "status": "visible",
+              "clickedAt": 1798455369398.2,
+              "visibleMs": 316.90000000596046,
+              "observedMs": 316.90000000596046
+            },
+            {
+              "student": 4,
+              "status": "visible",
+              "clickedAt": 1798455369398.4001,
+              "visibleMs": 69,
+              "observedMs": 69
+            },
+            {
+              "student": 5,
+              "status": "visible",
+              "clickedAt": 1798455369398.4001,
+              "visibleMs": 211.7999999821186,
+              "observedMs": 211.7999999821186
+            },
+            {
+              "student": 6,
+              "status": "visible",
+              "clickedAt": 1798455369398.8,
+              "visibleMs": 210.09999999403954,
+              "observedMs": 210.09999999403954
+            },
+            {
+              "student": 7,
+              "status": "visible",
+              "clickedAt": 1798455369399.7,
+              "visibleMs": 407.80000001192093,
+              "observedMs": 407.80000001192093
+            },
+            {
+              "student": 8,
+              "status": "visible",
+              "clickedAt": 1798455369400.7002,
+              "visibleMs": 191.69999998807907,
+              "observedMs": 191.69999998807907
+            },
+            {
+              "student": 9,
+              "status": "visible",
+              "clickedAt": 1798455369402,
+              "visibleMs": 830.2999999821186,
+              "observedMs": 830.2999999821186
+            },
+            {
+              "student": 10,
+              "status": "visible",
+              "clickedAt": 1798455369402.5,
+              "visibleMs": 257,
+              "observedMs": 257
+            },
+            {
+              "student": 11,
+              "status": "visible",
+              "clickedAt": 1798455369403.0999,
+              "visibleMs": 135.40000000596046,
+              "observedMs": 135.40000000596046
+            },
+            {
+              "student": 12,
+              "status": "visible",
+              "clickedAt": 1798455369404.2002,
+              "visibleMs": 94.7000000178814,
+              "observedMs": 94.7000000178814
+            },
+            {
+              "student": 13,
+              "status": "visible",
+              "clickedAt": 1798455369404.7,
+              "visibleMs": 103.80000001192093,
+              "observedMs": 103.80000001192093
+            },
+            {
+              "student": 14,
+              "status": "visible",
+              "clickedAt": 1798455369405.1,
+              "visibleMs": 246.30000001192093,
+              "observedMs": 246.30000001192093
+            },
+            {
+              "student": 15,
+              "status": "visible",
+              "clickedAt": 1798455369405.7998,
+              "visibleMs": 172.69999998807907,
+              "observedMs": 172.69999998807907
+            },
+            {
+              "student": 16,
+              "status": "visible",
+              "clickedAt": 1798455369407.7998,
+              "visibleMs": 408.59999999403954,
+              "observedMs": 408.59999999403954
+            },
+            {
+              "student": 17,
+              "status": "visible",
+              "clickedAt": 1798455369408,
+              "visibleMs": 141.59999999403954,
+              "observedMs": 141.59999999403954
+            },
+            {
+              "student": 18,
+              "status": "visible",
+              "clickedAt": 1798455369408.2,
+              "visibleMs": 720.7000000178814,
+              "observedMs": 720.7000000178814
+            },
+            {
+              "student": 19,
+              "status": "visible",
+              "clickedAt": 1798455369410.3,
+              "visibleMs": 115.40000000596046,
+              "observedMs": 115.40000000596046
+            },
+            {
+              "student": 20,
+              "status": "visible",
+              "clickedAt": 1798455369410.6,
+              "visibleMs": 243.7000000178814,
+              "observedMs": 243.7000000178814
+            },
+            {
+              "student": 21,
+              "status": "visible",
+              "clickedAt": 1798455369411.3,
+              "visibleMs": 519.3999999761581,
+              "observedMs": 519.3999999761581
+            },
+            {
+              "student": 22,
+              "status": "visible",
+              "clickedAt": 1798455369411.7,
+              "visibleMs": 259.40000000596046,
+              "observedMs": 259.40000000596046
+            },
+            {
+              "student": 23,
+              "status": "visible",
+              "clickedAt": 1798455369413.2,
+              "visibleMs": 611.8000000119209,
+              "observedMs": 611.8000000119209
+            },
+            {
+              "student": 24,
+              "status": "visible",
+              "clickedAt": 1798455369414.2002,
+              "visibleMs": 58,
+              "observedMs": 58
+            },
+            {
+              "student": 25,
+              "status": "visible",
+              "clickedAt": 1798455369415.1,
+              "visibleMs": 498.5,
+              "observedMs": 498.5
+            },
+            {
+              "student": 26,
+              "status": "visible",
+              "clickedAt": 1798455369415.5,
+              "visibleMs": 107.69999998807907,
+              "observedMs": 107.69999998807907
+            },
+            {
+              "student": 27,
+              "status": "visible",
+              "clickedAt": 1798455369417.3,
+              "visibleMs": 306.39999997615814,
+              "observedMs": 306.39999997615814
+            },
+            {
+              "student": 28,
+              "status": "visible",
+              "clickedAt": 1798455369417.7,
+              "visibleMs": 99.10000002384186,
+              "observedMs": 99.10000002384186
+            },
+            {
+              "student": 29,
+              "status": "visible",
+              "clickedAt": 1798455369418.4001,
+              "visibleMs": 191.2999999821186,
+              "observedMs": 191.2999999821186
+            },
+            {
+              "student": 30,
+              "status": "visible",
+              "clickedAt": 1798455369418.7998,
+              "visibleMs": 157.30000001192093,
+              "observedMs": 157.30000001192093
+            }
+          ],
+          "concurrent": {
+            "spreadMs": 20.69970703125,
+            "overlapMs": 42.30029296875,
+            "ok": true
+          }
+        }
+      ]
+    }
+  ],
+  "database": {
+    "online": 300,
+    "rounds": [
+      {
+        "phase": "warmup",
+        "issued": 30,
+        "saved": 30,
+        "checked": 30
+      },
+      {
+        "phase": "warmup",
+        "issued": 30,
+        "saved": 30,
+        "checked": 30
+      },
+      {
+        "phase": "warmup",
+        "issued": 30,
+        "saved": 30,
+        "checked": 30
+      },
+      {
+        "phase": "warmup",
+        "issued": 30,
+        "saved": 30,
+        "checked": 30
+      },
+      {
+        "phase": "warmup",
+        "issued": 30,
+        "saved": 30,
+        "checked": 30
+      },
+      {
+        "phase": "measured",
+        "issued": 30,
+        "saved": 30,
+        "checked": 30
+      },
+      {
+        "phase": "measured",
+        "issued": 30,
+        "saved": 30,
+        "checked": 30
+      },
+      {
+        "phase": "measured",
+        "issued": 30,
+        "saved": 30,
+        "checked": 30
+      },
+      {
+        "phase": "measured",
+        "issued": 30,
+        "saved": 30,
+        "checked": 30
+      },
+      {
+        "phase": "measured",
+        "issued": 30,
+        "saved": 30,
+        "checked": 30
+      },
+      {
+        "phase": "measured",
+        "issued": 30,
+        "saved": 30,
+        "checked": 30
+      },
+      {
+        "phase": "measured",
+        "issued": 30,
+        "saved": 30,
+        "checked": 30
+      },
+      {
+        "phase": "measured",
+        "issued": 30,
+        "saved": 30,
+        "checked": 30
+      },
+      {
+        "phase": "measured",
+        "issued": 30,
+        "saved": 30,
+        "checked": 30
+      },
+      {
+        "phase": "measured",
+        "issued": 30,
+        "saved": 30,
+        "checked": 30
+      }
+    ],
+    "latestSchedules": 30,
+    "ok": true
+  }
+}

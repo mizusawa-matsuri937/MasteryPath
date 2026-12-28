@@ -1,0 +1,28 @@
+[Unit]
+Description=MasteryPath per-minute isolated availability probe
+After=network-online.target masterypath.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# 使用独立无特权探针用户，与主应用用户及数据库/备份目录彻底隔离
+User=masterypath-probe
+Group=masterypath-probe
+WorkingDirectory=/opt/masterypath
+UMask=0077
+# root:root 0600 权限文件（systemd 降权前读取），保存 MP_PROBE_BASE_URL、MP_PROBE_USERNAME、MP_PROBE_PASSWORD、MP_PROBE_LEDGER、MP_PROBE_TIMEOUT。
+EnvironmentFile=/etc/masterypath/probe.env
+ExecStart=/opt/masterypath/.venv/bin/python -m deploy.availability probe
+TimeoutStartSec=15
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+LockPersonality=true
+InaccessiblePaths=/var/lib/masterypath /var/backups/masterypath /etc/masterypath
+ReadOnlyPaths=/opt/masterypath
+ReadWritePaths=/var/lib/masterypath-probe

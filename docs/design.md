@@ -60,7 +60,7 @@
 - **M1 → M2**　对齐地图草稿、流式回答、题卡签发、作答提交与已保存事件。作答绑定 `attemptId, learnerId, scopeId, pointId, cardVersion, source`，后续允许带 `assignmentId, mistakeId, runId`。客户端仅提交 `attemptId, answer`。
 - **M2 → M3**　明确个人空间的原归属、升级后的认领方式及拒绝样例。将提交权、解析可见性与当前期限分开判断。为有效作业预留停用检查。
 - **M3 → M4**　确定微信账号关联、订阅结果、错题确认和修订事件、班级历史样本、报告建议输入及子页面接入方式。错题轮次更新必须加入原作答事务。
-- **M4 → M5**　固定候选提交、构建与造数命令、受控测试环境及适用版本，三组验证可并行开展。复核具体负载和计时边界见 [P1～P6](spec.md#performance)。
+- **M4 → M5**　固定候选提交、构建与造数命令、受控测试环境及适用版本，三组验证可并行开展。复核具体负载和计时边界见 [P1～P6](spec.md#performance)。S1～S7 子系统调用、提供方接口、关键写事务边界及 11 个迁移表约束的逐项核对见 [architecture-s1-s7.md](architecture-s1-s7.md)；Linux/HTTPS 部署、容量核算与每分钟可用性监测见 [deploy/README.md](../deploy/README.md)；AI 质量治理与表 5-1 降级边界见 [ai-quality.md](ai-quality.md)。
 
 ## evidence
 

@@ -1,0 +1,1207 @@
+{
+  "scenario": "p1",
+  "diagnosticOnly": false,
+  "environment": {
+    "startedAt": "2026-12-28T10:53:51.595956+00:00",
+    "commit": "d3439061f2ae92deb7cc850eb009ff3b6aeb2cc7",
+    "distSha256": "3e548a0bcb6fc67adfdffa505cb3938366486ab1ea03c330a01e34ce8a91d3ca",
+    "bankSha256": "70d09dc34d10cecd156c18d2877a093dd936ad989f431c72f3322907b09362f2",
+    "os": "Darwin 25.5.0",
+    "arch": "arm64",
+    "cpuLogical": 12,
+    "memoryBytes": 25769803776,
+    "python": "3.11.15",
+    "sqlite": "3.53.1",
+    "llm": "off",
+    "service": "single-process loopback HTTP, temporary SQLite, synthetic data"
+  },
+  "plan": {
+    "p1": 30,
+    "warmup": 5,
+    "online": 0,
+    "concurrent": 0,
+    "rounds": 0
+  },
+  "ok": true,
+  "client": {
+    "viewport": {
+      "width": 1440,
+      "height": 1000
+    },
+    "chrome": "159.0.8154.113",
+    "node": "v24.22.0",
+    "playwright": "1.66.1"
+  },
+  "transport": {
+    "rttMs": [
+      3.1525000000000034,
+      2.149957999999998,
+      2.036750000000012,
+      1.7753749999999968,
+      2.061875000000015
+    ],
+    "upMbitPerSecond": 4197.179285661105,
+    "downMbitPerSecond": 6679.653025423619,
+    "ok": true
+  },
+  "series": [
+    {
+      "name": "map",
+      "ok": true,
+      "summary": {
+        "expected": 30,
+        "samples": 30,
+        "rendered": 30,
+        "limitMs": 1500,
+        "maxMs": 46.900000005960464,
+        "p95Ms": 46.89999997615814,
+        "failed": 0,
+        "timeouts": 0,
+        "late": 0,
+        "noRender": 0,
+        "degraded": 0,
+        "ok": true
+      },
+      "warmupSummary": {
+        "expected": 5,
+        "samples": 5,
+        "rendered": 5,
+        "limitMs": 1500,
+        "maxMs": 51.900000005960464,
+        "p95Ms": 51.900000005960464,
+        "failed": 0,
+        "timeouts": 0,
+        "late": 0,
+        "noRender": 0,
+        "degraded": 0,
+        "ok": true
+      },
+      "warmup": [
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455233641.4001,
+              "visibleMs": 51.900000005960464,
+              "observedMs": 51.900000005960464
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455233727.3,
+              "visibleMs": 44.69999998807907,
+              "observedMs": 44.69999998807907
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455233810.9001,
+              "visibleMs": 44.5,
+              "observedMs": 44.5
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455233893.9001,
+              "visibleMs": 45.599999994039536,
+              "observedMs": 45.599999994039536
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455233976.5,
+              "visibleMs": 46.30000001192093,
+              "observedMs": 46.30000001192093
+            }
+          ]
+        }
+      ],
+      "measured": [
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455234061.9001,
+              "visibleMs": 44.400000005960464,
+              "observedMs": 44.400000005960464
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455234144.2002,
+              "visibleMs": 45.400000005960464,
+              "observedMs": 45.400000005960464
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455234227.2002,
+              "visibleMs": 45.599999994039536,
+              "observedMs": 45.599999994039536
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455234310.3,
+              "visibleMs": 45.19999998807907,
+              "observedMs": 45.19999998807907
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455234393.8,
+              "visibleMs": 44.900000005960464,
+              "observedMs": 44.900000005960464
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455234479.4001,
+              "visibleMs": 42.70000001788139,
+              "observedMs": 42.70000001788139
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455234559.9001,
+              "visibleMs": 45.599999994039536,
+              "observedMs": 45.599999994039536
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455234642.9001,
+              "visibleMs": 46.599999994039536,
+              "observedMs": 46.599999994039536
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455234727.2002,
+              "visibleMs": 45.69999998807907,
+              "observedMs": 45.69999998807907
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455234810.7002,
+              "visibleMs": 45.400000005960464,
+              "observedMs": 45.400000005960464
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455234895.8,
+              "visibleMs": 43.80000001192093,
+              "observedMs": 43.80000001192093
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455234977.3,
+              "visibleMs": 45.19999998807907,
+              "observedMs": 45.19999998807907
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455235060.6,
+              "visibleMs": 44.79999998211861,
+              "observedMs": 44.79999998211861
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455235143.3,
+              "visibleMs": 45.5,
+              "observedMs": 45.5
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455235226.3,
+              "visibleMs": 45.80000001192093,
+              "observedMs": 45.80000001192093
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455235311,
+              "visibleMs": 45.10000002384186,
+              "observedMs": 45.10000002384186
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455235392.6,
+              "visibleMs": 46.89999997615814,
+              "observedMs": 46.89999997615814
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455235476,
+              "visibleMs": 46.900000005960464,
+              "observedMs": 46.900000005960464
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455235560.2002,
+              "visibleMs": 46,
+              "observedMs": 46
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455235643.4001,
+              "visibleMs": 45.400000005960464,
+              "observedMs": 45.400000005960464
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455235728.6,
+              "visibleMs": 43.39999997615814,
+              "observedMs": 43.39999997615814
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455235809.9001,
+              "visibleMs": 45.5,
+              "observedMs": 45.5
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455235893.8,
+              "visibleMs": 45,
+              "observedMs": 45
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455235976.8,
+              "visibleMs": 45.30000001192093,
+              "observedMs": 45.30000001192093
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455236060.4001,
+              "visibleMs": 45,
+              "observedMs": 45
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455236145,
+              "visibleMs": 43.80000001192093,
+              "observedMs": 43.80000001192093
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455236226.9001,
+              "visibleMs": 45.30000001192093,
+              "observedMs": 45.30000001192093
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455236310.6,
+              "visibleMs": 45.29999998211861,
+              "observedMs": 45.29999998211861
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455236393.1,
+              "visibleMs": 45.599999994039536,
+              "observedMs": 45.599999994039536
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455236477.2002,
+              "visibleMs": 45.599999994039536,
+              "observedMs": 45.599999994039536
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "card",
+      "ok": true,
+      "summary": {
+        "expected": 30,
+        "samples": 30,
+        "rendered": 30,
+        "limitMs": 1500,
+        "maxMs": 29.599999994039536,
+        "p95Ms": 29.30000001192093,
+        "failed": 0,
+        "timeouts": 0,
+        "late": 0,
+        "noRender": 0,
+        "degraded": 0,
+        "ok": true
+      },
+      "warmupSummary": {
+        "expected": 5,
+        "samples": 5,
+        "rendered": 5,
+        "limitMs": 1500,
+        "maxMs": 28.900000005960464,
+        "p95Ms": 28.900000005960464,
+        "failed": 0,
+        "timeouts": 0,
+        "late": 0,
+        "noRender": 0,
+        "degraded": 0,
+        "ok": true
+      },
+      "warmup": [
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455236628,
+              "visibleMs": 28.30000001192093,
+              "observedMs": 28.30000001192093
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455236761.5,
+              "visibleMs": 28.100000023841858,
+              "observedMs": 28.100000023841858
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455236876.7002,
+              "visibleMs": 28.900000005960464,
+              "observedMs": 28.900000005960464
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455236995.5,
+              "visibleMs": 27.200000017881393,
+              "observedMs": 27.200000017881393
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455237110.7002,
+              "visibleMs": 28.900000005960464,
+              "observedMs": 28.900000005960464
+            }
+          ]
+        }
+      ],
+      "measured": [
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455237243.5,
+              "visibleMs": 28.700000017881393,
+              "observedMs": 28.700000017881393
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455237376.7002,
+              "visibleMs": 28.799999982118607,
+              "observedMs": 28.799999982118607
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455237493.5,
+              "visibleMs": 28.700000017881393,
+              "observedMs": 28.700000017881393
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455237626.4001,
+              "visibleMs": 29.200000017881393,
+              "observedMs": 29.200000017881393
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455237743.5,
+              "visibleMs": 28.600000023841858,
+              "observedMs": 28.600000023841858
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455237860.5,
+              "visibleMs": 28.400000005960464,
+              "observedMs": 28.400000005960464
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455237978,
+              "visibleMs": 28.200000017881393,
+              "observedMs": 28.200000017881393
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455238094,
+              "visibleMs": 28.900000005960464,
+              "observedMs": 28.900000005960464
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455238212.3,
+              "visibleMs": 27.30000001192093,
+              "observedMs": 27.30000001192093
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455238327.3,
+              "visibleMs": 28.19999998807907,
+              "observedMs": 28.19999998807907
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455238445.3,
+              "visibleMs": 26.900000005960464,
+              "observedMs": 26.900000005960464
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455238559.9001,
+              "visibleMs": 29.599999994039536,
+              "observedMs": 29.599999994039536
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455238678.5,
+              "visibleMs": 27.700000017881393,
+              "observedMs": 27.700000017881393
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455238809.9001,
+              "visibleMs": 28.900000005960464,
+              "observedMs": 28.900000005960464
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455238944.2002,
+              "visibleMs": 27.799999982118607,
+              "observedMs": 27.799999982118607
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455239060.7002,
+              "visibleMs": 28.299999982118607,
+              "observedMs": 28.299999982118607
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455239177.9001,
+              "visibleMs": 27.700000017881393,
+              "observedMs": 27.700000017881393
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455239293.2002,
+              "visibleMs": 29.099999994039536,
+              "observedMs": 29.099999994039536
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455239411.6,
+              "visibleMs": 27.299999982118607,
+              "observedMs": 27.299999982118607
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455239527.2002,
+              "visibleMs": 28.400000005960464,
+              "observedMs": 28.400000005960464
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455239644.9001,
+              "visibleMs": 27.400000005960464,
+              "observedMs": 27.400000005960464
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455239759.9001,
+              "visibleMs": 28.700000017881393,
+              "observedMs": 28.700000017881393
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455239878,
+              "visibleMs": 27.5,
+              "observedMs": 27.5
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455239993.3,
+              "visibleMs": 28.900000005960464,
+              "observedMs": 28.900000005960464
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455240111.5,
+              "visibleMs": 27.5,
+              "observedMs": 27.5
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455240226.7002,
+              "visibleMs": 29.299999982118607,
+              "observedMs": 29.299999982118607
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455240344.8,
+              "visibleMs": 27.30000001192093,
+              "observedMs": 27.30000001192093
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455240477.6,
+              "visibleMs": 27.899999976158142,
+              "observedMs": 27.899999976158142
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455240610.3,
+              "visibleMs": 29.30000001192093,
+              "observedMs": 29.30000001192093
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455240744.1,
+              "visibleMs": 27.899999976158142,
+              "observedMs": 27.899999976158142
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "reviews",
+      "ok": true,
+      "summary": {
+        "expected": 30,
+        "samples": 30,
+        "rendered": 30,
+        "limitMs": 1500,
+        "maxMs": 46,
+        "p95Ms": 45.900000005960464,
+        "failed": 0,
+        "timeouts": 0,
+        "late": 0,
+        "noRender": 0,
+        "degraded": 0,
+        "ok": true
+      },
+      "warmupSummary": {
+        "expected": 5,
+        "samples": 5,
+        "rendered": 5,
+        "limitMs": 1500,
+        "maxMs": 46,
+        "p95Ms": 46,
+        "failed": 0,
+        "timeouts": 0,
+        "late": 0,
+        "noRender": 0,
+        "degraded": 0,
+        "ok": true
+      },
+      "warmup": [
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455240827.1,
+              "visibleMs": 45.099999994039536,
+              "observedMs": 45.099999994039536
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455240910,
+              "visibleMs": 45.5,
+              "observedMs": 45.5
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455240993.6,
+              "visibleMs": 45.29999998211861,
+              "observedMs": 45.29999998211861
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455241076.9001,
+              "visibleMs": 46,
+              "observedMs": 46
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455241160.4001,
+              "visibleMs": 45.80000001192093,
+              "observedMs": 45.80000001192093
+            }
+          ]
+        }
+      ],
+      "measured": [
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455241244.1,
+              "visibleMs": 44.69999998807907,
+              "observedMs": 44.69999998807907
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455241327.3,
+              "visibleMs": 44.80000001192093,
+              "observedMs": 44.80000001192093
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455241409.9001,
+              "visibleMs": 45.900000005960464,
+              "observedMs": 45.900000005960464
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455241493.8,
+              "visibleMs": 45.599999994039536,
+              "observedMs": 45.599999994039536
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455241576.8,
+              "visibleMs": 45.400000005960464,
+              "observedMs": 45.400000005960464
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455241660.9001,
+              "visibleMs": 44.599999994039536,
+              "observedMs": 44.599999994039536
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455241743.5,
+              "visibleMs": 46,
+              "observedMs": 46
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455241826.8,
+              "visibleMs": 45.400000005960464,
+              "observedMs": 45.400000005960464
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455241909.9001,
+              "visibleMs": 45.599999994039536,
+              "observedMs": 45.599999994039536
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455241993.6,
+              "visibleMs": 45.19999998807907,
+              "observedMs": 45.19999998807907
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455242077.4001,
+              "visibleMs": 44.900000005960464,
+              "observedMs": 44.900000005960464
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455242160.7002,
+              "visibleMs": 44.900000005960464,
+              "observedMs": 44.900000005960464
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455242243.8,
+              "visibleMs": 45.099999994039536,
+              "observedMs": 45.099999994039536
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455242327,
+              "visibleMs": 45.10000002384186,
+              "observedMs": 45.10000002384186
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455242410.2002,
+              "visibleMs": 45.400000005960464,
+              "observedMs": 45.400000005960464
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455242494,
+              "visibleMs": 44.900000005960464,
+              "observedMs": 44.900000005960464
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455242577.8,
+              "visibleMs": 44.5,
+              "observedMs": 44.5
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455242660.4001,
+              "visibleMs": 45.099999994039536,
+              "observedMs": 45.099999994039536
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455242743.9001,
+              "visibleMs": 45,
+              "observedMs": 45
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455242827.4001,
+              "visibleMs": 44.900000005960464,
+              "observedMs": 44.900000005960464
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455242910.6,
+              "visibleMs": 44.89999997615814,
+              "observedMs": 44.89999997615814
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455242994.2002,
+              "visibleMs": 44.599999994039536,
+              "observedMs": 44.599999994039536
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455243077,
+              "visibleMs": 45.30000001192093,
+              "observedMs": 45.30000001192093
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455243160.3,
+              "visibleMs": 45.19999998807907,
+              "observedMs": 45.19999998807907
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455243243.5,
+              "visibleMs": 45.400000005960464,
+              "observedMs": 45.400000005960464
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455243327.4001,
+              "visibleMs": 44.80000001192093,
+              "observedMs": 44.80000001192093
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455243410.8,
+              "visibleMs": 44.80000001192093,
+              "observedMs": 44.80000001192093
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455243493.8,
+              "visibleMs": 45.099999994039536,
+              "observedMs": 45.099999994039536
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455243576.4001,
+              "visibleMs": 45.80000001192093,
+              "observedMs": 45.80000001192093
+            }
+          ]
+        },
+        {
+          "rows": [
+            {
+              "status": "visible",
+              "clickedAt": 1798455243659.6,
+              "visibleMs": 45.79999998211861,
+              "observedMs": 45.79999998211861
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
