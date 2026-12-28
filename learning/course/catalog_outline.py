@@ -9,6 +9,8 @@ from server.context import ApiError, denied
 from server.inputs import Input, ObjectId
 from server.versions import original_bytes, require_source, unavailable
 
+from .protection import overlap
+
 MAX_TEXT = 100_000
 _TYPE = re.compile(r"\s*[\[【](记忆|流程|概念|设计)[\]】]$")
 _CHAPTER = re.compile(r"第\s*[一二三四五六七八九十百零〇\d]+\s*章|\d+[、.]\s+\S")
@@ -40,17 +42,20 @@ def course_outline(db: Connection, learner: str, course: str, version_id: str) -
         raise unavailable()
 
     if version["media_type"] == "application/pdf":
-        # 复用已获授权且识别成功的页面。分段重叠带来的重复目录项在合并时去重。
+        # 同页用实际相邻内容去除重叠，保留跨段标题。不同页不拼接成同一标题。
         rows = db.execute(
-            "SELECT text FROM chunks WHERE version_id=? AND live=1 ORDER BY ordinal", (version_id,)
+            "SELECT text,page FROM chunks WHERE version_id=? AND live=1 ORDER BY ordinal", (version_id,)
         )
         parts, length = [], 0
-        for row in rows:
-            parts.append(row["text"])
-            length += len(row["text"]) + 1
+        previous, page = "", None
+        for chunk, number in rows:
+            part = chunk[overlap(previous, chunk) :] if number == page else "\n" + chunk
+            parts.append(part)
+            length += len(part)
             if length >= MAX_TEXT:
                 break
-        return "\n".join(parts)[:MAX_TEXT]
+            previous, page = chunk, number
+        return "".join(parts)[:MAX_TEXT]
     content = original_bytes(db, version_id)
     encoding = "utf-16" if content.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8-sig"
     try:

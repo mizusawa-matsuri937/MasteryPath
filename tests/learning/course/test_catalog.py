@@ -144,3 +144,19 @@ def test_outline_requires_active_version_in_this_course(lab):
     draft = lab.client.post(PREVIEW, json={"versionId": new["versionId"]}).json()
     assert first_point(draft)["name"] == "进程调度"
     assert lab.client.get(URL).json()["revision"] == 0
+
+
+def test_pdf_uses_current_extracted_text_without_model_or_new_ocr(lab):
+    from tools.make_handouts import make_pdf
+
+    with lab.store.transaction(write=True) as db:
+        db.execute("INSERT INTO libraries VALUES ('slides','teacher','课件',1)")
+        db.execute("INSERT INTO course_libraries VALUES ('c1','slides')")
+        db.execute("INSERT INTO scope_libraries VALUES ('c1','slides',1)")
+    session = Session(lab.client.app.state.services, session_hash(lab.sessions["teacher"]))
+    data = make_pdf(2, "OS/Processes/Scheduling")
+    source = upload(session, "slides", None, "slides.pdf", data, False)
+    assert source["status"] == "READY"
+    draft = lab.client.post(PREVIEW, json={"versionId": source["versionId"]})
+    assert draft.status_code == 200 and first_point(draft.json())["name"] == "Scheduling"
+    assert lab.client.get(URL).json()["chapters"] == []
