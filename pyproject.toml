@@ -38,3 +38,6 @@ addopts = "-ra"
 [tool.ruff]
 line-length = 105
 target-version = "py311"
+
+[tool.ruff.lint.isort]
+known-first-party = ["contracts", "deploy", "learning", "server", "tests", "tools"]

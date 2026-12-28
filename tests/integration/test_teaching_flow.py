@@ -5,8 +5,8 @@ import sqlite3
 from datetime import timedelta
 
 from fastapi.testclient import TestClient
-from learning.tutor import shared
 
+from learning.tutor import shared
 from server.main import create_app
 
 from .test_personal import CORRECT, EVENING, Clock, build_path, self_card, submit

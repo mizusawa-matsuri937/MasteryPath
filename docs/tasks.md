@@ -80,6 +80,8 @@
 
 **下一阶段输入**　交给 M3 已持久化的个人空间、旧记录归属迁移方案、角色与拒绝响应样例、题库模板及作业限制接口。用固定输入输出样例重放延期前后结果。列出需同教学角色核实的期限、助教权限与恢复依据。
 
+**可执行交接**　[课程接口](../contracts/m3.md)说明身份与作业边界。[浏览器联合验证](../tools/check_browser.py)覆盖无模型、固定时间与真实模型的不同入口。[作答与历史](../server/assessment/README.md)、[角色显示样例](../fixtures/m3/web.json)与[课程题库](../fixtures/m3/README.md)分别提供服务端、Web 和课程内容的独立输入。
+
 ### M3
 
 **[账号、课程与作业权限](https://github.com/mizusawa-matsuri937/MasteryPath/milestone/3)**

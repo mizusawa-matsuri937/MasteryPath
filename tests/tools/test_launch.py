@@ -20,13 +20,14 @@ def test_skips_model_when_uninstalled_without_downloading(monkeypatch, tmp_path)
     with models("auto", threading.Event()) as handle:
         assert handle is None
     assert not list(tmp_path.iterdir())
-    with pytest.raises(RuntimeError, match="下载"):
-        with models("local", threading.Event()):
-            pass
+    with pytest.raises(RuntimeError, match="下载"), models("local", threading.Event()):
+        pass
 
 
 def test_launcher_closes_only_its_own_process_when_startup_fails():
-    with pytest.raises(RuntimeError, match="超时"):
-        with process([sys.executable, "-c", "import time\ntime.sleep(30)"]) as child:
-            wait_until(child, lambda: False, threading.Event(), time.monotonic())
+    with (
+        pytest.raises(RuntimeError, match="超时"),
+        process([sys.executable, "-c", "import time\ntime.sleep(30)"]) as child,
+    ):
+        wait_until(child, lambda: False, threading.Event(), time.monotonic())
     assert child.poll() is not None
