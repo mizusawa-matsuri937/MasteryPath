@@ -114,7 +114,7 @@ export function NewLibraryDialog({ onClose, onCreated, courseId }: {
       <form onSubmit={submit}>
         <div className="modal-body">
           <label className="field"><span>资料库名称</span>
-            <input type="text" className="input" data-initial aria-required="true" maxLength={120}
+            <input type="text" className="input" data-initial aria-required="true" aria-label="资料库名称" maxLength={120}
               value={name} onChange={e => setName(e.target.value)} placeholder="例如，操作系统讲义" disabled={busy} />
             <small>{courseId ? '课程资料库仅本班成员可读。' : '个人资料库仅自己可见，可关联多条学习路径。'}</small>
           </label>
