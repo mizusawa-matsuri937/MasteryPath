@@ -7,6 +7,13 @@ import { StudyCard, kindLabels, resultLabels, sourceLabels } from './Card'
 import { MathText } from './MathText'
 import { formatTime, type Attempt, type Card, type CardKind, type PracticeProps } from './types'
 
+// Only an unanswered original belongs to the coach's observation loop.
+// A retry has its own attempt ID even when its source remains COACH.
+function waitingForCoach({ card, feedback }: Attempt) {
+  return card.source === 'COACH' && !card.parentAttemptId && !feedback
+    && card.status !== 'RETIRED' && card.status !== 'REPORTED'
+}
+
 export function Practice(props: PracticeProps) {
   const identity = JSON.stringify([props.scopeId, props.pointId, props.canCreateSelf, props.readOnly])
   return <PointPractice key={identity} {...props} />
@@ -24,7 +31,7 @@ function PointPractice({ scopeId, pointId, pointName, canCreateSelf, readOnly, o
   const [historyError, setHistoryError] = useState('')
   const [generation, setGeneration] = useState(0)
   const historyRequest = useRef<AbortController | null>(null)
-  const coach = selected?.card.source === 'COACH'
+  const coach = !!selected && waitingForCoach(selected)
   function reload() {
     historyRequest.current?.abort()
     setHistoryError('')
@@ -106,18 +113,18 @@ function PointPractice({ scopeId, pointId, pointName, canCreateSelf, readOnly, o
       {selected && (
         <div ref={focus} tabIndex={-1} className="mp-practice-current">
           <StudyCard card={selected.card} feedback={selected.feedback} allowRetry={!readOnly && !coach}
-            readOnly={readOnly || (coach && !selected.feedback)} onIssued={issued} onDenied={clearRestricted}
+            readOnly={readOnly || coach} onIssued={issued} onDenied={clearRestricted}
             onAnswered={feedback => {
               setCurrent({ card: selected.card, feedback })
               reload()
               onAnswered(feedback)
             }}
             onReport={onReport}
-            footer={!readOnly && coach && !selected.feedback && (
+            footer={!readOnly && coach && (
               <p className="mp-card-status">请回到学习教练，查看这次练习并继续作答。</p>
             )}
           />
-          {!readOnly && !coach && selected.card.status === 'RETIRED' &&
+          {!readOnly && selected.card.status === 'RETIRED' &&
             <div className="mp-practice-revised">
               <span>旧版记录已保留，可以使用复核通过的版本重新练习。</span>
               <button type="button" className="btn compact" disabled={busy}
@@ -145,7 +152,7 @@ function PointPractice({ scopeId, pointId, pointName, canCreateSelf, readOnly, o
               const { card, feedback } = item
               const paused = card.status === 'REPORTED' || card.status === 'RETIRED'
               const status = paused ? (card.status === 'REPORTED' ? '已报错' : '已停用')
-                : feedback ? resultLabels[feedback.result] : readOnly ? '未作答' : card.source === 'COACH' ? '回到教练' : '待作答'
+                : feedback ? resultLabels[feedback.result] : readOnly ? '未作答' : waitingForCoach(item) ? '回到教练' : '待作答'
               return (
                 <li key={card.attemptId}>
                   <button type="button" disabled={busy} aria-pressed={item.card.attemptId === selected?.card.attemptId}

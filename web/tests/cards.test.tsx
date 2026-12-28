@@ -294,3 +294,30 @@ it('keeps the retired original locked while offering only the newly verified ver
   expect(screen.queryByText('本轮保存时')).toBeNull()
   expect(screen.queryByText('练习修订版')).toBeNull()
 })
+
+it.each(['ACTIVE', 'RETIRED'] as const)('allows %s coach history to issue a separate graded retry without advancing the old run', async status => {
+  const user = userEvent.setup()
+  const original: Card = { ...short, source: 'COACH', runId: 'old-run', status }
+  const old = { card: original, feedback: status === 'ACTIVE' ? saved : null }
+  const fresh: Card = { ...original, status: 'ACTIVE', attemptId: 'separate', parentAttemptId: original.attemptId,
+    cardVersion: status === 'ACTIVE' ? original.cardVersion : 'fixed-v2' }
+  const feedback: Feedback = { ...saved, attemptId: fresh.attemptId, answer: 'FCFS', result: 'correct' }
+  fetchMock.mockResolvedValueOnce(response({ items: [old] }))
+    .mockResolvedValueOnce(response(fresh, 201))
+    .mockResolvedValueOnce(response({ items: [{ card: fresh, feedback: null }, old] }))
+    .mockResolvedValueOnce(response(feedback))
+    .mockResolvedValueOnce(response({ items: [{ card: fresh, feedback }, old] }))
+  render(<Practice {...practice} />)
+  await user.click(await screen.findByRole('button', { name: /先到先服务/ }))
+  expect(screen.queryByRole('button', { name: '提交答案' })).toBeNull()
+  await user.click(button(status === 'ACTIVE' ? '再练一次' : '练习修订版'))
+  await user.type(field('我的答案'), 'FCFS')
+  await user.click(button('提交答案'))
+  expect(callbacks.onAnswered).toHaveBeenCalledExactlyOnceWith(feedback)
+  expect(body(3)).toEqual({ attemptId: 'separate', answer: 'FCFS' })
+  expect(fetchMock.mock.calls.map(call => call[0])).toEqual([
+    '/api/v1/attempts?scopeId=path-a&pointId=point-a', '/api/v1/attempts/attempt-1/retry',
+    '/api/v1/attempts?scopeId=path-a&pointId=point-a', '/api/v1/attempts/submit',
+    '/api/v1/attempts?scopeId=path-a&pointId=point-a',
+  ])
+})

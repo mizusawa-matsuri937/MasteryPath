@@ -16,6 +16,7 @@ export interface Card {
   assignmentId?: string
   mistakeId?: string
   runId?: string
+  parentAttemptId?: string
   status?: 'ACTIVE' | 'REPORTED' | 'RETIRED'
 }
 
