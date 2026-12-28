@@ -98,6 +98,8 @@
 
 **下一阶段输入**　交给 M4 微信身份、订阅和投递回执样例，含四人和五人的班级历史、复习轮次与已确认错因样例，带原作业来源的错题保存及判分接口样例。核实小程序测试环境、可用服务和去标识输入。
 
+**可执行交接**　[身份与订阅](../fixtures/m4/identity.json)、[统计输入](../fixtures/m4/report-history.json)、[错题来源](../fixtures/m4/learning-origin.json)与[跨端重发](../fixtures/m4/web.json)可分别独测。[交接断言](../tests/integration/test_cross_device_contract.py)核对身份、来源与跨端样例的关联字段。
+
 ### M4
 
 **[错题强化、学情报告与微信小程序](https://github.com/mizusawa-matsuri937/MasteryPath/milestone/4)**
