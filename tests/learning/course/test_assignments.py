@@ -1,0 +1,325 @@
+"""真实 SQLite 课程及题版，冻结服务时钟重放提示开启、关闭、延期和提交边界。"""
+
+import json
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from types import SimpleNamespace
+from uuid import uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+
+from learning.course import policy
+from learning.course.assignments import point_in_use
+from server.assessment.cards import register
+from server.context import COOKIE_NAME, ApiError, session_hash, timestamp
+from server.main import create_app
+from server.review.schedule import parse_instant
+
+EXAMPLES = json.loads((Path(__file__).resolve().parents[3] / "fixtures/m3/assessment.json").read_text())
+API = "/api/v1"
+LIST = "/courses/course-a/assignments"
+T = EXAMPLES["lesson"]
+START, INITIAL, EXTENDED_AT, END = (
+    parse_instant(T[key]) for key in ("startsAt", "originalDeadline", "extendedAt", "extendedDeadline")
+)
+
+
+def _accounts(db, now):
+    tokens = {}
+    for actor in ["teacher", "assistant", "one", "two", "other", "admin"]:
+        tokens[actor] = uuid4().hex
+        db.execute("INSERT INTO learners VALUES(?,?)", (actor, now))
+        db.execute(
+            """INSERT INTO accounts(id,learner_id,username,display_name,is_admin,qualification,created_at)
+               VALUES(?,?,?,?,?,?,?)""",
+            (
+                actor,
+                actor,
+                actor,
+                actor,
+                actor == "admin",
+                "APPROVED" if actor == "teacher" else "NONE",
+                now,
+            ),
+        )
+        db.execute(
+            "INSERT INTO account_sessions(token_hash,account_id,created_at,expires_at) VALUES(?,?,?,?)",
+            (session_hash(tokens[actor]), actor, now, END + 30 * 86_400_000),
+        )
+    for suffix in "ab":
+        scope = "course-" + suffix
+        db.execute("INSERT INTO scopes VALUES (?,'COURSE')", (scope,))
+        db.execute(
+            "INSERT INTO courses(id,name,term,teacher_id,created_at) VALUES(?,'课程','冬季','teacher',?)",
+            (scope, now),
+        )
+        for actor, role in [
+            ("teacher", "TEACHER"),
+            ("assistant", "ASSISTANT"),
+            ("one" if suffix == "a" else "other", "STUDENT"),
+            ("two", "STUDENT"),
+        ]:
+            db.execute("INSERT INTO course_members VALUES (?,?,?,?)", (scope, actor, role, now))
+        db.execute(
+            "INSERT INTO points VALUES (?,?,NULL,'进程调度','概念',1,1)", ("point-" + suffix, scope)
+        )
+    db.execute("INSERT INTO points VALUES ('extra','course-a',NULL,'内存','概念',1,2)")
+    db.execute("INSERT INTO scopes VALUES ('mine','PATH')")
+    db.execute(
+        "INSERT INTO paths(id,owner_id,topic,goal,revision,created_at) VALUES('mine','one','自学','',1,1)"
+    )
+    db.execute("INSERT INTO points VALUES ('personal','mine',NULL,'进程调度','概念',1,1)")
+    return tokens
+
+
+def _teacher_card(db, suffix="a", previous=None, **edits):
+    version = register(
+        db,
+        learner_id="teacher",
+        scope_id="course-" + suffix,
+        point_id="point-" + suffix,
+        card=EXAMPLES["versionData"] | edits,
+        origin="TEACHER",
+        now=START - 10_000,
+    )
+    db.execute("INSERT INTO bank_versions VALUES (?,?)", (version, previous))
+    return version
+
+
+@pytest.fixture
+def lab(tmp_path):
+    state = SimpleNamespace(now=START - 1, path=tmp_path / "course.sqlite3")
+    with TestClient(create_app(state.path, clock=lambda: state.now)) as api:
+        state.database = api.app.state.services.database
+        with state.database.transaction(write=True) as db:
+            tokens = _accounts(db, START - 10_000)
+            state.version = _teacher_card(db)
+            state.other = _teacher_card(db, "b")
+            state.choice = _teacher_card(
+                db,
+                kind="SINGLE",
+                stem="请选择正确的队列。",
+                options=[
+                    {"label": "A", "text": "等待队列"},
+                    {"label": "B", "text": "就绪队列"},
+                ],
+                correctAnswer="B",
+                direction="参考答案是Ｂ，对应就绪队列。",
+                explanation="解析哨兵：调度器从就绪队列中选择。",
+            )
+
+        def call(actor, path, payload=None, status=200):
+            res = api.request(
+                "GET" if payload is None else "POST",
+                API + path,
+                json=payload,
+                headers={"cookie": f"{COOKIE_NAME}={tokens[actor]}"},
+            )
+            assert res.status_code == status, (res.status_code, res.text[:500])
+            return res.json()
+
+        state.call = call
+        state.payload = {
+            "title": "第 1 次练习",
+            "startsAt": T["startsAt"],
+            "deadline": T["originalDeadline"],
+            "cardVersions": [state.version],
+        }
+        yield state
+
+
+def publish(lab, **edits):
+    return lab.call("teacher", LIST, lab.payload | edits, status=201)
+
+
+def enter(lab, task, actor="one", version=None, status=201):
+    return lab.call(
+        actor, f"/assignments/{task}/attempts", {"cardVersion": version or lab.version}, status
+    )
+
+
+def answer(lab, attempt, text="RR", actor="one", status=200):
+    return lab.call(actor, "/attempts/submit", {"attemptId": attempt, "answer": text}, status)
+
+
+def test_deadline_extension_feedback_and_recovery(lab):
+    task = publish(lab)["id"]
+    path = f"/assignments/{task}"
+    assert lab.call("one", path)["cards"] == []
+    assert enter(lab, task, status=409)["code"] == "SUBMISSION_CLOSED"
+    with lab.database.transaction() as db:
+        assert point_in_use(db, "course-a", "point-a", lab.now)
+    lab.now = START
+    first = enter(lab, task)
+    assert first["feedback"] is None and first["card"]["assignmentId"] == task
+    attempt = first["card"]["attemptId"]
+    assert lab.call("one", path)["canSubmit"]
+    assert not lab.call("one", path)["cards"][0]["canExplain"]
+    lab.now = parse_instant(EXAMPLES["issuedAt"])
+    feedback = answer(lab, attempt)
+    assert feedback["direction"] == EXAMPLES["versionData"]["direction"]
+    assert feedback["result"] == "incorrect" and feedback["mastery"] == 0
+    assert parse_instant(feedback["dueAt"]) == lab.now + 600_000
+    assert "correctAnswer" not in feedback and "explanation" not in feedback
+    assert enter(lab, task) == {"card": first["card"], "feedback": feedback}
+    assert answer(lab, attempt, actor="two", status=403)["code"] == "ACCESS_DENIED"
+    assert answer(lab, attempt, "FCFS", status=409)["code"] == "ATTEMPT_CONFLICT"
+    second = enter(lab, task, "two")["card"]["attemptId"]
+    assert answer(lab, second, "FCFS", "two")["mastery"] == 0.2
+    assert lab.call("one", LIST)["items"][0]["answeredCount"] == 1
+    lab.now = EXTENDED_AT
+    detail = lab.call("teacher", path + "/extend", {"deadline": T["extendedDeadline"]})
+    assert detail["extensions"] == [
+        {
+            "previousDeadline": timestamp(INITIAL),
+            "deadline": timestamp(END),
+            "changedAt": timestamp(EXTENDED_AT),
+        }
+    ]
+    lab.now = INITIAL
+    assert answer(lab, attempt) == feedback
+    assert lab.call("one", path)["cards"][0]["feedback"] == feedback
+    assert lab.call("one", f"/attempts/{attempt}")["feedback"] == feedback
+    retry = lab.call("one", f"/attempts/{attempt}/retry", {}, 201)
+    assert retry["parentAttemptId"] == attempt and retry["attemptId"] != attempt
+    assert enter(lab, task)["card"] == retry
+    assert retry["assignmentId"] == task
+    lab.now = END
+    assert enter(lab, task, status=409)["code"] == "SUBMISSION_CLOSED"
+    assert answer(lab, retry["attemptId"], status=409)["code"] == "SUBMISSION_CLOSED"
+    final = lab.call("one", path)
+    assert final["status"] == "CLOSED" and not final["canSubmit"]
+    assert final["cards"][0]["correctAnswer"] == "FCFS" and final["cards"][0]["feedback"] is None
+    assert answer(lab, attempt)["correctAnswer"] == "FCFS"
+    assert (
+        lab.call("teacher", path + "/extend", {"deadline": timestamp(END + 60000)}, 409)["code"]
+        == "ASSIGNMENT_CLOSED"
+    )
+    with lab.database.transaction() as db:
+        assert not point_in_use(db, "course-a", "point-a", lab.now)
+        assert db.execute("SELECT count(*) FROM answers").fetchone()[0] == 2
+        assert db.execute("SELECT changed_by FROM assignment_extensions").fetchone()[0] == "teacher"
+        assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+
+
+@pytest.mark.parametrize("actor", ["other", "assistant", "admin", "one"])
+def test_publish_and_extend_only_by_this_teacher(lab, actor):
+    task = publish(lab)["id"]
+    path = f"/assignments/{task}"
+    assert lab.call(actor, LIST, lab.payload, 403)["code"] == "ACCESS_DENIED"
+    assert (
+        lab.call(actor, path + "/extend", {"deadline": timestamp(END)}, 403)["code"] == "ACCESS_DENIED"
+    )
+    if actor != "one":
+        assert lab.call(actor, path, status=403)["code"] == "ACCESS_DENIED"
+        assert lab.call(actor, LIST, status=403)["code"] == "ACCESS_DENIED"
+    lab.now = START
+    assert enter(lab, task, "teacher", status=403)["code"] == "ACCESS_DENIED"
+    assert enter(lab, task, "one", lab.other, status=403)["code"] == "ACCESS_DENIED"
+
+
+def test_two_assignments_same_card_do_not_share_explanation(lab):
+    restricted = publish(lab)["id"]
+    immediate = publish(lab, hintMode=False)["id"]
+    lab.now = START
+    a, b = [enter(lab, id_)["card"]["attemptId"] for id_ in (restricted, immediate)]
+    assert a != b
+    assert not lab.call("one", f"/assignments/{immediate}")["cards"][0]["canExplain"]
+    assert answer(lab, b)["correctAnswer"] == "FCFS"
+    assert "correctAnswer" not in answer(lab, a)
+    assert not lab.call("two", f"/assignments/{immediate}")["cards"][0]["canExplain"]
+    assert lab.call("one", f"/assignments/{immediate}")["cards"][0]["canExplain"]
+    with lab.database.transaction() as db:
+
+        def check(assignment, attempt):
+            return policy.authorize(db, "one", "course-a", "point-a", assignment, attempt, lab.now)
+
+        assert check(None, a)["assignmentId"] == restricted
+        assert check(None, a)["restricted"] and check(None, None)["restricted"]
+        assert check(restricted, None)["restricted"]
+        assert not check(immediate, b)["restricted"]
+        with pytest.raises(ApiError):
+            check(restricted, b)
+        with pytest.raises(ApiError):
+            policy.authorize(db, "two", "course-a", "point-a", immediate, b, lab.now)
+        assert not policy.authorize(db, "one", "mine", "personal", None, None, lab.now)["restricted"]
+        assert not policy.authorize(db, "one", "course-a", "extra", None, None, lab.now)["restricted"]
+        assert policy.protected_text(db, "one", "course-a", "这道题的ＦＣＦＳ对吗？", lab.now)
+        assert not policy.protected_text(
+            db, "one", "course-a", "ＦＣＦＳ", lab.now, assignment_id=immediate, attempt_id=b
+        )
+        assert not policy.protected_text(db, "one", "mine", "ＦＣＦＳ", lab.now)
+    new = lab.call("one", f"/attempts/{b}/retry", {}, 201)
+    assert not lab.call("one", f"/assignments/{immediate}")["cards"][0]["canExplain"]
+    assert answer(lab, new["attemptId"])["correctAnswer"] == "FCFS"
+
+
+def test_choice_direction_and_gate_after_role_revocation(lab):
+    lab.now = START
+    task = publish(lab, cardVersions=[lab.choice])["id"]
+    card = enter(lab, task, version=lab.choice)["card"]
+    assert card["origin"] == "TEACHER" and "correctAnswer" not in card
+    feedback = answer(lab, card["attemptId"], "A")
+    assert feedback["result"] == "incorrect" and feedback["direction"]
+    assert "Ｂ" not in feedback["direction"] and "就绪队列" not in feedback["direction"]
+    assert "解析哨兵" not in str(lab.call("one", f"/assignments/{task}"))
+    with lab.database.transaction(write=True) as db:
+        db.execute("DELETE FROM course_members WHERE learner_id='one'")
+    lab.now = END
+    answer(lab, card["attemptId"], "A", status=403)
+    lab.call("one", f"/attempts/{card['attemptId']}", status=403)
+    lab.call("one", f"/assignments/{task}", status=403)
+
+
+def test_validation_and_failed_extension_roll_back(lab):
+    for value in [
+        timestamp(START),
+        timestamp(START - 5000),
+        "2026-12-30T20:00",
+        "0001-01-01T00:00:00+01:00",
+    ]:
+        assert (
+            lab.call("teacher", LIST, lab.payload | {"deadline": value}, 422)["code"]
+            == "INVALID_DEADLINE"
+        )
+    assert (
+        lab.call("teacher", LIST, lab.payload | {"cardVersions": [lab.version] * 2}, 422)["code"]
+        == "INVALID_ASSIGNMENT"
+    )
+    assert (
+        lab.call("teacher", LIST, lab.payload | {"cardVersions": [lab.version, lab.other]}, 403)["code"]
+        == "ACCESS_DENIED"
+    )
+    assert lab.call("teacher", LIST)["items"] == []
+    task = publish(lab)["id"]
+    path = f"/assignments/{task}"
+    assert (
+        lab.call("teacher", path + "/extend", {"deadline": timestamp(INITIAL)}, 422)["code"]
+        == "INVALID_DEADLINE"
+    )
+    with lab.database.transaction(write=True) as db:
+        db.execute("""CREATE TRIGGER reject_extension_audit BEFORE INSERT ON audit_events
+            WHEN NEW.action='ASSIGNMENT_EXTENDED' BEGIN SELECT RAISE(ABORT,'injected'); END""")
+    lab.now = EXTENDED_AT
+    assert (
+        lab.call("teacher", path + "/extend", {"deadline": timestamp(END)}, 503)["code"]
+        == "STORAGE_UNAVAILABLE"
+    )
+    lab.now = INITIAL
+    data = lab.call("one", path)
+    assert data["extensions"] == [] and data["deadline"] == timestamp(INITIAL)
+    assert data["cards"][0]["canExplain"] and not data["canSubmit"]
+
+
+def test_simultaneous_enter_and_pinned_old_version(lab):
+    task = publish(lab)["id"]
+    with lab.database.transaction(write=True) as db:
+        _teacher_card(db, previous=lab.version, stem="新版本题目")
+    lab.now = START
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        cards = list(pool.map(lambda _: enter(lab, task)["card"], range(12)))
+    assert all(card == cards[0] for card in cards)
+    assert cards[0]["stem"] == EXAMPLES["versionData"]["stem"]
+    with lab.database.transaction() as db:
+        assert db.execute("SELECT count(*) FROM attempts").fetchone()[0] == 1
