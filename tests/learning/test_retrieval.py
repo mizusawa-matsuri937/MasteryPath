@@ -283,3 +283,14 @@ def test_large_semantic_collection_uses_buckets_and_limits_candidates(db):
     register(db, source, engine.prepare(source))
     hits = engine.search(db, "scheduled", ["v1"])
     assert hits["method"] == "VECTOR" and [h["text"] for h in hits["hits"]] == ["调度"]
+
+
+def test_single_chunk_cannot_exceed_query_budget(db):
+    content = ("进程调度，" + "甲" * 4200).encode()
+    too_long = replace(BASE, content=content, chunk_size=5000)
+    rejected = ENGINE.prepare(too_long)
+    assert rejected.status == "FAILED" and rejected.code == "INVALID_CHUNK_CONFIG"
+    exact = replace(too_long, chunk_size=4000)
+    register(db, exact, ENGINE.prepare(exact))
+    hits = ENGINE.search(db, "进程调度", ["v1"])["hits"]
+    assert len(hits) == 1 and len(hits[0]["text"]) == 4000

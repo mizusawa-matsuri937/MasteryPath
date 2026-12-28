@@ -25,6 +25,9 @@ def test_handoff_map_stream_and_pending_last_step():
     for key in ["runId", "cardVersion", "scopeId", "pointId", "attemptId"]:
         assert run["pendingCard"][key] == coach["savedEvent"][key]
     assert coach["savedEvent"]["result"] == "incorrect"
-    assert coach["afterObservation"] == dict(
-        status="STOPPED", reason="THREE_WRONG", stepCount=12, consecutiveWrong=3
-    )
+    assert coach["afterObservation"] == {
+        "status": "STOPPED",
+        "reason": "THREE_WRONG",
+        "stepCount": 12,
+        "consecutiveWrong": 3,
+    }

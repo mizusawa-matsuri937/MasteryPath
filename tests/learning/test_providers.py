@@ -178,3 +178,36 @@ def test_ocr_review_gate_and_scrubbed_metadata(tmp_path):
     assert ocr.read(image) == "示例题目"
     with pytest.raises(ProviderError, match="OCR_NOT_REVIEWED"):
         ocr.read(image + b"2")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "微信ID：TEST_SYNTH_ALIAS",
+        "QQ号：TEST_SYNTH_ALIAS",
+        "联系QQ 1234567",
+        "学   号:TEST_SYNTH_ALIAS",
+        "微 信 I D:TEST_SYNTH_ALIAS",
+        "Q\u200bQ 号 1234567",
+        "ＱＱ：TEST_SYNTH_ALIAS",
+        "微信账号:TEST_SYNTH_ALIAS",
+        "wechat id TEST_SYNTH_ALIAS",
+        "学 籍 号 TEST_SYNTH_ALIAS",
+    ],
+)
+def test_direct_and_full_document_identity_variants(text):
+    from learning.providers.remote import safe_for_chunk_export
+
+    assert not safe_for_chunk_export([text])
+    captured = []
+
+    def transport(request):
+        captured.append(request.read().decode())
+        return httpx.Response(200, json={"choices": [{"message": {"content": "ok"}}]})
+
+    chat = Chat(service(transport, "https://example.invalid/chat", remote=True), "test")
+    try:
+        chat.complete([{"role": "user", "content": text}])
+    except ProviderError as exc:
+        assert exc.code == "UNSAFE_INPUT"
+    assert not any("TEST_SYNTH_ALIAS" in body or "1234567" in body for body in captured)

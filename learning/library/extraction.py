@@ -150,8 +150,8 @@ def _pdf_pages(original: Original, ocr: Ocr | None) -> list[str]:
 
 
 def extract(original: Original, ocr: Ocr | None) -> list[Chunk]:
-    if not 0 <= original.overlap < original.chunk_size:
-        raise ParseFailure("INVALID_CHUNK_CONFIG", "重叠字符数必须小于分段长度。")
+    if not 0 <= original.overlap < original.chunk_size <= 4000:
+        raise ParseFailure("INVALID_CHUNK_CONFIG", "分段长度须为 1～4,000 字符，重叠须非负且小于段长。")
     if not original.content or len(original.content) > _MAX_CHARS:
         raise ParseFailure("INVALID_SIZE", "请选择非空且不超过 20 MiB 的资料。")
     suffix = Path(original.filename).suffix.lower()

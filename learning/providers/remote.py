@@ -26,13 +26,15 @@ _CONTACT = re.compile(
     r"|(?<!\d)\d{17}[\dXx](?!\d)|(?<!\d)\d{8,}(?!\d)"
 )
 _LABELED = re.compile(
-    r"(?:学生姓名|姓名|学号|工号|班级|身份证号?|微信号?|电话|手机|邮箱|姓名拼音|QQ|"
+    r"(?:学生姓名|姓名|学号|工号|班级|身份证号?|微信(?:号|ID|账号|昵称)?|电话|手机|邮箱|姓名拼音|QQ号?|"
     r"student[_ ]?id|full[_ ]?name)\s*[:：=]\s*[^,，。;；\n]+",
     re.IGNORECASE,
 )
 _UNRESOLVED = re.compile(
     r"(?:我叫|我是[\u4e00-\u9fff]{2,4}(?:同学|老师)|(?:学生|老师|教师)姓名|"
-    r"姓名|学号|工号|身份证|微信号|手机号|联系地址|家庭地址|收件人|"
+    r"姓名|学号|工号|学籍号|准考证号|身份证|微信(?:号|ID|账号|昵称)|手机号|联系电话|"
+    r"联系地址|家庭地址|收件人|出生日期|紧急联系人|QQ(?:号|ID|账号)?[:=]?\w+|"
+    r"(?:联系|加我|我的)(?:QQ|微信|邮箱|手机|电话)|(?:wechat|weixin|wx)(?:id|号|账号|[:=])|"
     r"\bmy name is\b|\bstudent[_ ]?id\b|\bfull[_ ]?name\b|https?://\S+[\?#])",
     re.IGNORECASE,
 )
@@ -46,7 +48,15 @@ def deidentify(text: str) -> str:
     text = _LABELED.sub("[已隐去]", text)
     text = _CONTACT.sub("[已隐去]", text)
     check = unicodedata.normalize("NFKC", text)
-    if "@" in check or _UNRESOLVED.search(check) or _CONTACT.search(check) or _LABELED.search(check):
+    compact = "".join(check.split())
+    if (
+        "@" in check
+        or _UNRESOLVED.search(check)
+        or _UNRESOLVED.search(compact)
+        or _CONTACT.search(compact)
+        or _LABELED.search(compact)
+        or _CREDENTIAL.search(compact)
+    ):
         raise ProviderError("UNSAFE_INPUT")
     return text
 
