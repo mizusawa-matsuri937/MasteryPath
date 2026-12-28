@@ -27,14 +27,28 @@ def management_view(row: Row, now: int) -> dict:
 
 
 def create(db: Connection, data: Registration, digest: str, now: int, *, admin: bool = False) -> Row:
-    if db.execute("SELECT 1 FROM accounts WHERE username=?", (data.username,)).fetchone():
+    return create_account(db, data.username, data.displayName, digest, now, admin=admin)
+
+
+def create_account(
+    db: Connection,
+    username: str,
+    display_name: str,
+    digest: str | None,
+    now: int,
+    *,
+    admin: bool = False,
+) -> Row:
+    if not db.in_transaction or (admin and not digest):
+        raise RuntimeError("账号初始化必须使用业务事务，管理员必须设置密码。")
+    if db.execute("SELECT 1 FROM accounts WHERE username=?", (username,)).fetchone():
         raise ApiError(409, "USERNAME_TAKEN", "此账号名已使用。")
     learner, account = identifier(), identifier()
     db.execute("INSERT INTO learners(id,created_at) VALUES(?,?)", (learner, now))
     db.execute(
         """INSERT INTO accounts(id,learner_id,username,display_name,password_digest,is_admin,created_at)
                    VALUES(?,?,?,?,?,?,?)""",
-        (account, learner, data.username, data.displayName, digest, int(admin), now),
+        (account, learner, username, display_name, digest, int(admin), now),
     )
     audit(
         db,
@@ -42,7 +56,7 @@ def create(db: Connection, data: Registration, digest: str, now: int, *, admin: 
         "ACCOUNT_CREATED",
         account,
         now,
-        reason="部署初始化管理员" if admin else "普通账号注册",
+        reason="部署初始化管理员" if admin else ("普通账号注册" if digest else "平台授权确认建档"),
         after={"isAdmin": admin},
     )
     return db.execute("SELECT * FROM accounts WHERE id=?", (account,)).fetchone()

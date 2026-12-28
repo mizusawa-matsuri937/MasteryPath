@@ -254,6 +254,13 @@ def status(account: str, data: Status, session: Current):
                 accounts.revoke(db, account, now)
                 if session.services.revoke:
                     session.services.revoke(db, previous["learner_id"], now, None)
+            notify(
+                db,
+                account,
+                "账号已禁用" if data.disabled else "账号已恢复",
+                "管理员已变更账号状态。如有疑问，请联系管理员核实。",
+                now,
+            )
             audit(
                 db,
                 learner,
@@ -278,6 +285,9 @@ def reset_password(account: str, data: passwords.Reset, session: Current):
         now = session.services.clock()
         db.execute("UPDATE accounts SET password_digest=? WHERE id=?", (digest, account))
         accounts.revoke(db, account, now)
+        notify(
+            db, account, "登录密码已重置", "原有登录会话已失效。若非本人申请，请联系管理员核实。", now
+        )
         audit(db, learner, "PASSWORD_RESET", account, now, reason=data.reason)
         return management_view(_account(db, account), now)
 

@@ -30,7 +30,7 @@ def _authenticate(
     db: Connection, username: str, checked_digest: str | None, valid: bool, now: int
 ) -> Row | ApiError:
     row = db.execute("SELECT * FROM accounts WHERE username=?", (username,)).fetchone()
-    if not row or row["password_digest"] != checked_digest:
+    if not row or checked_digest is None or row["password_digest"] != checked_digest:
         return _failed()
     if row["disabled"]:
         return ApiError(403, "ACCOUNT_DISABLED", "账号已被禁用，请联系管理员。")
