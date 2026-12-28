@@ -1,9 +1,11 @@
 """离线验证两次迭代的快照导入和下架版本不回流。只读临时合成库。"""
 
 import json
+from io import BytesIO
 from shutil import copyfile
 
 import pytest
+from PIL import Image
 
 from deploy.backup import LEGACY_FORMAT, METADATA, BackupError, daily, verify
 from deploy.recovery import rehearse
@@ -74,12 +76,42 @@ def test_recovery_validates_iteration_snapshot_fingerprints_and_active_index(tmp
     assert len(migrate(source, (first,))) == 5
     with source.transaction(write=True) as db:
         _legacy_history(db)
+    image = None
     if iteration == 2:
         migrate(source)
         with source.transaction(write=True) as db:
             seed(db)
             answer(db, "s1", "p1", END, "correct")
-            mistake(db, "s1", "概念不清", END)
+            mid = mistake(db, "s1", "概念不清", END)
+            if db.execute("SELECT 1 FROM schema_migrations WHERE name='011_mistakes.sql'").fetchone():
+                # 正式 010、011 装配后还原题图、错题轮次、绑定、订阅和已确认发送账本。
+                out = BytesIO()
+                Image.new("RGB", (16, 12), "white").save(out, format="PNG")
+                image = out.getvalue()
+                db.execute(
+                    "INSERT INTO mistake_images VALUES ('img','s1','alpha','image/png',?,?)",
+                    (image, END),
+                )
+                db.execute("UPDATE mistakes SET image_id='img', source='PHOTO' WHERE id=?", (mid,))
+                db.execute(
+                    """INSERT INTO mistake_rounds(mistake_id,ordinal,round,understood_count,opened_at,status)
+                              VALUES (?,1,1,0,?,'ACTIVE')""",
+                    (mid, END),
+                )
+                db.execute(
+                    "INSERT INTO wechat_bindings VALUES ('test-app','synthetic-user','s1-account',?)",
+                    (END,),
+                )
+                db.execute(
+                    """INSERT INTO wechat_subscriptions VALUES ('test-app','s1-account','test-template',0,2,?)""",
+                    (END,),
+                )
+                db.execute(
+                    """INSERT INTO wechat_deliveries(id,day,account_id,app_id,template_id,subscription_revision,
+                              point_count,status,attempted,created_at,completed_at,outcome)
+                              VALUES ('demo','2026-12-30','s1-account','test-app','test-template',1,1,'SENT',1,?,?,'ACCEPTED')""",
+                    (END, END),
+                )
     folder = daily(source.path, tmp_path / "snapshots")
     manifest = verify(folder)
     assert set(manifest["summary"]["fingerprints"]) == {"answers", "review_rounds", "tutor_citations"}
@@ -127,6 +159,15 @@ def test_recovery_validates_iteration_snapshot_fingerprints_and_active_index(tmp
             db.execute("SELECT rowid FROM chunk_fts WHERE chunk_fts MATCH 'live'").fetchall()[0][0] == 2
         )
         assert db.execute("SELECT chunk_id FROM tutor_citations").fetchone()[0] == "old-chunk"
+        if image:
+            assert summary["counts"]["wechat_deliveries"] == summary["counts"]["mistake_rounds"] == 1
+            assert db.execute("SELECT content FROM mistake_images WHERE id='img'").fetchone()[0] == image
+            assert (
+                db.execute("SELECT status FROM wechat_deliveries WHERE id='demo'").fetchone()[0]
+                == "SENT"
+            )
+            assert db.execute("SELECT remaining FROM wechat_subscriptions").fetchone()[0] == 0
+            assert "synthetic-user" not in meta.read_text()
     assert verify(folder) == manifest
     with pytest.raises(BackupError, match="已存在"):
         rehearse(folder, restored.path, iteration=iteration)
