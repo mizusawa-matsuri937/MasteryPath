@@ -29,6 +29,7 @@ from .db import ROOT, Database
 from .http import ApiBoundary, install_error_handlers
 from .identity import auth, governance, sessions
 from .migrate import MIGRATION_DIRS, migrate
+from .reports.routes import router as report_router
 from .review.routes import router as review_router
 from .review.schedule import deactivate
 
@@ -54,6 +55,7 @@ def create_app(
         documents.router,
         assessment_router,
         review_router,
+        report_router,
     ]
     hooks = [deactivate]
     if on_deactivate:
