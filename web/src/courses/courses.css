@@ -1,0 +1,3 @@
+.study-progress-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.course-source { display: flex; flex-wrap: wrap; gap: 15px; align-items: center; padding: 5px 0 14px; font-size: 13px; color: var(--muted); }
+.study-pane:has(.course-source) .tutor { height: calc(var(--available) - 199px); }

@@ -27,3 +27,4 @@ export function inviteNumber(raw: string) {
     return params.getAll('code').length === 1 && /^[0-9]{6}$/.test(text) ? text : ''
   } catch { return '' }
 }
+export const taskHref = (scopeId: string, assignmentId: string) => courseHref(scopeId, 'assignments') + '/' + key(assignmentId)

@@ -31,7 +31,8 @@ export function Tutor({ scopeId, point, onAnswerReport, onAnswered, onReport, so
   const input = useRef<HTMLTextAreaElement>(null)
   const running = useRef<AbortController | null>(null)
   const follow = useRef(true)
-  const turns = [...(history.value?.items || []), ...extra]
+  const turns = [...(history.value?.items || []).filter(item => !source ||
+    item.assignmentId === source.assignmentId && (!source.attemptId || item.attemptId === source.attemptId)), ...extra]
   const last = turns.at(-1)
 
   useEffect(() => () => {

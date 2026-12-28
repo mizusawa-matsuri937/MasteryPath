@@ -22,7 +22,7 @@ type Failed = { code: string; message: string; questionId?: string; status: 'INC
 export type Turn = Start & {
   scopeId: string; question: string; createdAt?: string; text: string; answerId?: string
   status: 'COMPLETE' | 'DEGRADED' | 'INCOMPLETE' | 'STREAMING'
-  citations: Citation[]; card?: Card; feedback?: Feedback | null; notice?: string; assignmentId?: string
+  citations: Citation[]; card?: Card; feedback?: Feedback | null; notice?: string; assignmentId?: string; attemptId?: string
 }
 type Message =
   | { event: 'start'; data: Start }

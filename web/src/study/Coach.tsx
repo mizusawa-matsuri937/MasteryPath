@@ -27,7 +27,7 @@ type Step = {
   card?: Card; feedback?: Feedback | null
 }
 type Run = {
-  runId: string; scopeId: string; pointId: string
+  runId: string; scopeId: string; pointId: string; assignmentId?: string; attemptId?: string
   status: 'RUNNING' | 'WAITING_ANSWER' | 'COMPLETED' | 'STOPPED' | 'FAILED'
   stepCount: number; maxSteps: number; consecutiveWrong: number; target: number
   reason?: string; steps: Step[]; pendingCard?: Card; createdAt?: string
@@ -82,7 +82,8 @@ export function Coach({ scopeId, point, onReport, onAnswered, source }: CoachPro
     return perform('正在读取练习记录…', async alive => {
       const list = await request<List<Run>>(historyPath(scopeId, point.id))
       if (!alive()) return
-      const safe = list.items.filter(run => run.scopeId === scopeId && run.pointId === point.id)
+      const safe = list.items.filter(run => run.scopeId === scopeId && run.pointId === point.id
+        && (!source || run.assignmentId === source.assignmentId && (!source.attemptId || run.attemptId === source.attemptId)))
       const open = safe.find(active)
       if (open && point.active) {
         // A saved answer may still need observation after a dropped response.

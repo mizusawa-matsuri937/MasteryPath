@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
   AlertCircle, ArrowUpRight, Bell, CalendarClock, GraduationCap, ShieldCheck, CheckCircle2, Flag, Info, ChevronRight, CircleHelp, House, LibraryBig, Map as MapIcon, PanelLeft,
   Plus, Search, UserRound, X,
@@ -20,6 +20,9 @@ import './study/study.css'
 import { AccountPage, SignIn } from './identity/Account'
 import { SessionBoundary, useAccount } from './identity/session'
 import { route, features } from './routes'
+
+const AdminPage = lazy(() => import('./admin').then(module => ({ default: module.AdminPage })))
+const CoursePage = lazy(() => import('./courses/CoursePage').then(module => ({ default: module.CoursePage })))
 
 function upsert<T extends { id: string }>(values: T[], value: T) {
   return values.some(v => v.id === value.id)
@@ -230,7 +233,10 @@ function Workspace({ initial }: { initial: WorkspaceData }) {
             <span className="topbar-divider" />
             {page === 'paths' && <><a href="#/">学习空间</a><ChevronRight /></>}
             {page === 'learn' && path && <><a href={pathHref(path.id)} className="study-crumb truncate">{path.topic}</a><ChevronRight /></>}
-            <span className="truncate">{title}</span>
+            {page === 'courses' && id && <><a href="#/courses">我的课程</a><ChevronRight /></>}
+            <span className="truncate">{page === 'courses' && id ? (
+              id === 'join' ? '加入课程' : screen.section === 'learn' ? studyTabs[tab] : '教学班'
+            ) : title}</span>
             <div className="account-quick">
               {user ? <>
                 <a className="mailbox" href="#/account/notifications" aria-label={'通知' + (unread ? '，' + unread + ' 条未读' : '')}>
@@ -246,6 +252,12 @@ function Workspace({ initial }: { initial: WorkspaceData }) {
             : !page ? <Home /> : page === 'libraries' && !unknown ? <LibraryPage id={id} />
             : page === 'account' ? <AccountPage tab={id} />
             : !user && (page === 'courses' || page === 'admin' || feature?.requiresAccount) ? <SignIn returnTo={screen.hash} />
+            : page === 'courses' ? <Suspense fallback={<Loading />}>
+              <CoursePage screen={screen} key={screen.hash} />
+            </Suspense>
+            : page === 'admin' ? user?.isAdmin ? <Suspense fallback={<Loading />}>
+              <AdminPage tab={id === 'accounts' || id === 'settings' || id === 'audit' ? id : 'applications'} accountId={user.id} key={screen.hash} />
+            </Suspense> : <section className="content"><Problem message="需要系统管理员权限。" /><a href="#/" className="link">返回学习空间</a></section>
             : feature ? <feature.View route={screen} key={screen.hash} />
             : page === 'reviews' ? <ReviewPage />
             : page === 'flags' ? <FlagPage />
