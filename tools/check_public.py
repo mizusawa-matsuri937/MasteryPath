@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -110,6 +111,30 @@ def problems(path: Path, root: Path) -> list[str]:
     return [reason for reason, check in CHECKS.items() if check.search(text)]
 
 
+def working_files(root: Path) -> list[Path]:
+    """Use the Git index when present. Also support a source archive after a local build."""
+    if (root / ".git").exists():
+        output = subprocess.check_output(["git", "ls-files", "-z"], cwd=root)
+        return [Path(p) for p in output.decode().split("\0") if p]
+    generated = {
+        ".venv",
+        ".local",
+        "node_modules",
+        "dist",
+        "__pycache__",
+        ".cache",
+        ".pytest_cache",
+        ".ruff_cache",
+        "playwright-report",
+        "test-results",
+    }
+    result = []
+    for folder, subdirs, names in os.walk(root):
+        subdirs[:] = [d for d in subdirs if d not in generated]
+        result.extend((Path(folder) / name).relative_to(root) for name in names)
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--archive", type=Path, help="检查已解压的交付树，默认只检查 Git 跟踪文件")
@@ -119,8 +144,7 @@ def main():
         paths = [p.relative_to(root) for p in root.rglob("*") if p.is_file() or p.is_symlink()]
     else:
         root = ROOT
-        output = subprocess.check_output(["git", "ls-files", "-z"], cwd=root)
-        paths = [Path(p) for p in output.decode().split("\0") if p]
+        paths = working_files(root)
     if not paths:
         raise SystemExit("没有找到交付文件")
     failures = [(p, reason) for p in paths for reason in problems(p, root)]
