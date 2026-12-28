@@ -43,6 +43,9 @@ jobs:
           make migrate
           make migrate
           make test
+          python3 tools/make_handouts.py
+          .venv/bin/python tools/smoke_space.py
+          npm --prefix web run test:e2e
       - name: Exercise a live application with synthetic data
         run: |
           .venv/bin/python -m uvicorn server.main:app --port 8000 --no-access-log &
