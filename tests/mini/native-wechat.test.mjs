@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import api from '../../miniprogram/common/api.js'
 import { actor, form, page, setup, signed, signIn, tap } from './native-helper.mjs'
 
-const expiresAt = '2026-12-30T19:57:00+08:00'
+const expiresAt = new Date(Date.now() + 90000).toISOString()
 const challengeId = 'synthetic-preview-identifier-test-123456'
 const grant = { grantId: 'example', templateId: 'sample', expiresAt }
 const status = { loginAvailable: true, linked: true, subscribed: false, templateId: 'sample', remaining: 0 }
@@ -57,7 +57,7 @@ test('platform failure preserves password login, account lock and explicit bindi
 test('scanning rejects other codes, distinguishes purpose, and only sends approval after confirmation', async () => {
   const { calls, routes } = setup({
     '/wechat/qr/preview': () => ({ purpose: 'LOGIN', expiresAt }),
-    '/wechat/qr/confirm': () => ({ status: 'APPROVED' }),
+    '/wechat/qr/confirm': () => ({ status: 'APPROVED', pairingCode: '012345' }),
   })
   const scan = page('scan')
   wx.scanCode = options => options.success({ result: 'https://invalid.example/' + challengeId })
@@ -78,12 +78,16 @@ test('scanning rejects other codes, distinguishes purpose, and only sends approv
   assert.equal(scan.data.approved, true)
   assert.deepEqual(calls.at(-1).data, { challengeId, code: 'synthetic', confirm: true })
   assert.equal(api.account(), null)
+  assert.equal(scan.data.pairing, '012345')
+  scan.onHide()
+  assert.equal(scan.data.pairing, '')
   await signIn()
   routes['/wechat/qr/preview'] = () => ({ purpose: 'LOGIN', expiresAt })
   await scan.scan()
   assert.equal(scan.data.name, actor.account.displayName)
   await scan.confirm()
   assert.equal(scan.data.approved, true)
+  assert.equal(scan.data.pairing, '')
 })
 
 test('subscribe only prompts synchronously on a second tap, retries the same grant, and cancels explicitly', async () => {
@@ -140,4 +144,32 @@ test('denial is reported unchanged, missing callbacks never generate an authoriz
   assert.match(account.data.error, /有效授权/)
   assert.equal(calls.at(-1).path, '/wechat/subscription/challenge')
   assert.equal(calls.some(item => item.path.startsWith('/reviews')), false)
+})
+
+test('bind code expires in memory and late confirmations after leaving cannot repopulate it', async context => {
+  context.mock.timers.enable({ apis: ['setTimeout'] })
+  const { routes } = setup({
+    '/wechat/qr/preview': () => ({ purpose: 'BIND', displayName: '合成同学', expiresAt }),
+    '/wechat/qr/confirm': () => ({ status: 'APPROVED', pairingCode: '012345' }),
+  })
+  const scan = page('scan')
+  wx.scanCode = options => options.success({ result: 'masterypath://wechat/' + challengeId })
+  await scan.scan()
+  await scan.confirm()
+  assert.equal(scan.data.pairing, '012345')
+  context.mock.timers.tick(120000)
+  assert.equal(scan.data.pairing, '')
+  assert.match(scan.data.error, /过期/)
+  routes['/wechat/qr/confirm'] = () => ({ status: 'APPROVED', pairingCode: 12345 })
+  await scan.scan()
+  await scan.confirm()
+  assert.equal(scan.data.approved, false)
+  assert.match(scan.data.error, /有效配对码/)
+  routes['/wechat/qr/confirm'] = () => ({ status: 'APPROVED', pairingCode: '001234' })
+  await scan.scan()
+  const pending = scan.confirm()
+  scan.onHide()
+  await pending
+  assert.equal(scan.data.pairing, '')
+  assert.equal(scan.data.approved, false)
 })

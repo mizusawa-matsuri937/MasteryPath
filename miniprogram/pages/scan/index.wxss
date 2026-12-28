@@ -1,3 +1,4 @@
 .page { padding-top: 78rpx; }
 .eyebrow { margin-bottom: 14rpx; }
 .link { margin-top: 18rpx; width: 100%; justify-content: center; }
+.pairing { color: #086950; background: #ecf6f0; text-align: center; letter-spacing: 12rpx; margin: 42rpx 0 18rpx; padding: 30rpx 8rpx; border-radius: 16rpx; font-size: 60rpx; font-weight: 620; font-variant-numeric: tabular-nums; }
