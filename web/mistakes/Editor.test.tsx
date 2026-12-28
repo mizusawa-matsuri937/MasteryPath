@@ -122,3 +122,18 @@ it('does not replace a newer edit or resubmit the source when revisions conflict
   await user.click(button('放弃本次修改，读取最新版本'))
   expect(saved).toHaveBeenCalledOnce()
 })
+
+it('allows a correction to retain its existing inactive point without offering it to new entries', async () => {
+  const user = userEvent.setup()
+  const existing = { ...sample, pointId: 'old', pointName: '下架知识点', canPractice: false }
+  const saved = vi.fn()
+  fetcher.mockResolvedValueOnce(Response.json(existing))
+  render(<Editor course={course} existing={existing} saved={saved} />)
+  await user.type(await screen.findByLabelText('我的作答'), '补记')
+  await user.click(button('手动分类'))
+  expect(form('知识点')).toHaveValue('old')
+  expect(screen.getByText(/保留原分类/)).toBeInTheDocument()
+  await user.click(button('保存更正'))
+  expect(posted(1)).toMatchObject({ pointId: 'old', answer: existing.answer + '补记' })
+  expect(saved).toHaveBeenCalledOnce()
+})
