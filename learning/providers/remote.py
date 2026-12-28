@@ -22,7 +22,7 @@ _CREDENTIAL = re.compile(
     r"\s*[:=：]?"
 )
 _CONTACT = re.compile(
-    r"[\w.+-]+@[\w.-]+\.\w+|(?<!\d)(?:\+?86[\s-]?)?1[3-9](?:[\s-]?\d){9}(?!\d)"
+    r"(?<![A-Za-z0-9.+_-])[a-zA-Z0-9.+_-]{1,256}@[\w.-]{1,256}\.\w+|(?<!\d)(?:\+?86[\s-]?)?1[3-9](?:[\s-]?\d){9}(?!\d)"
     r"|(?<!\d)\d{17}[\dXx](?!\d)|(?<!\d)\d{8,}(?!\d)"
 )
 _LABELED = re.compile(
@@ -46,7 +46,7 @@ def deidentify(text: str) -> str:
     text = _LABELED.sub("[已隐去]", text)
     text = _CONTACT.sub("[已隐去]", text)
     check = unicodedata.normalize("NFKC", text)
-    if _UNRESOLVED.search(check) or _CONTACT.search(check) or _LABELED.search(check):
+    if "@" in check or _UNRESOLVED.search(check) or _CONTACT.search(check) or _LABELED.search(check):
         raise ProviderError("UNSAFE_INPUT")
     return text
 
@@ -124,3 +124,15 @@ class Endpoint:
             raise ProviderError("PROVIDER_TIMEOUT") from None
         except (httpx.HTTPError, ValueError, UnicodeError):
             raise ProviderError("PROVIDER_UNAVAILABLE") from None
+
+
+def safe_for_chunk_export(pages: list[str]) -> bool:
+    """分段会割裂身份标签和内容。整份资料及跨行、跨页拼接均无须脱敏才允许外发。"""
+    text = "\n".join(pages)
+    try:
+        if deidentify(text) != text:
+            return False
+        compact = "".join(text.split())
+        return compact == text or deidentify(compact) == compact
+    except ProviderError:
+        return False
