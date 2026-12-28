@@ -32,6 +32,7 @@ from .migrate import MIGRATION_DIRS, migrate
 from .reports.routes import router as report_router
 from .review.routes import router as review_router
 from .review.schedule import deactivate
+from .wechat import router as wechat_router
 
 
 def create_app(
@@ -56,15 +57,12 @@ def create_app(
         assessment_router,
         review_router,
         report_router,
+        wechat_router,
     ]
     hooks = [deactivate]
     if on_deactivate:
         hooks.append(on_deactivate)
     revoke = None
-    if include_learning and find_spec("server.wechat"):
-        from . import wechat
-
-        routers.append(wechat.router)
     if include_learning and find_spec("learning.mistakes"):
         from learning import mistakes
 

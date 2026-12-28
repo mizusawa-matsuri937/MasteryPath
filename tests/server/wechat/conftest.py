@@ -6,7 +6,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 from server.context import ApiError
-from server.wechat import router
 from server.wechat.adapter import Configuration, ProviderFailure, WeChat, provider
 
 
@@ -49,7 +48,6 @@ class Offline(WeChat):
 def wx(factory, clock):
     service = factory()
     gateway = Offline()
-    service.include_router(router, prefix="/api/v1")
     service.dependency_overrides[provider] = lambda: gateway
     with ExitStack() as stack:
 

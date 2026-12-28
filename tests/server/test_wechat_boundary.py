@@ -29,3 +29,17 @@ def test_ide_fetch_metadata_does_not_weaken_browser_or_account_authorization(fac
             assert "access-control-allow-origin" not in bad.headers
         extra = list(expected.items()) + [("Sec-Fetch-Site", "same-origin")]
         assert client.get("/api/v1/session", headers=extra).status_code == 403
+
+
+def test_api_is_mounted_before_web_even_without_tutor(factory, tmp_path, monkeypatch):
+    monkeypatch.delenv("MP_WECHAT_APP_ID", raising=False)
+    monkeypatch.delenv("MP_WECHAT_APP_SECRET", raising=False)
+    web = tmp_path / "components"
+    web.mkdir()
+    (web / "index.html").write_text("<main>Learning</main>")
+    with TestClient(factory(web_dist=web)) as client:
+        assert client.get("/").status_code == 200
+        assert client.get("/api/v1/session").status_code == 200
+        assert client.get("/api/v1/wechat/status").json()["loginAvailable"] is False
+        response = client.post("/api/v1/wechat/login", json={"code": "test-case"})
+        assert response.status_code == 503
