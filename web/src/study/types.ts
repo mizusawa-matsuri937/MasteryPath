@@ -8,6 +8,7 @@ export interface Card {
   pointId: string
   cardVersion: string
   source: CardSource
+  origin?: 'AI' | 'SELF' | 'TEACHER'
   kind: CardKind
   stem: string
   options: { label: string; text: string }[]

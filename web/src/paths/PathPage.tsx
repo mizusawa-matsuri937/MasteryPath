@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
-  ArrowDown, ArrowUp, BookOpen, Boxes, ChevronDown, ChevronRight, GitFork,
+  ArrowDown, ArrowUp, BookOpen, BookOpenCheck, Boxes, CalendarClock, ChevronDown, ChevronRight, GitFork, MessageSquareText, Route,
   Layers, LibraryBig, Lightbulb, Link2, ListTree, Network, Pencil, Plus, Search, Shapes, WandSparkles, Waypoints,
 } from 'lucide-react'
 import { key, request, send } from '../api'
 import { useAction } from '../components/hooks'
 import { IconButton, Problem } from '../components/ui'
-import { activePoints, libraryHref, type Hit, type Path, type Point, type SearchResult } from '../model'
+import { activePoints, libraryHref, recommendedPoint, studyHref, type Hit, type Path, type Point, type SearchResult } from '../model'
 import { useWorkspace } from '../workspace'
 import { SourceDialog, position } from '../library/Sources'
 import { Editor, type EditMode } from './Editor'
 
 import { fromProposal, type Draft, type Proposal } from './draft'
+import { Reschedule } from '../study/Reviews'
+import { formatTime, percentage } from '../study/types'
 import { MapOverview } from './MapOverview'
 
 const icons = { '概念': Lightbulb, '流程': GitFork, '记忆': BookOpen, '设计': Shapes }
@@ -43,8 +45,9 @@ export function PathPage({ path }: { path: Path }) {
   const [selected, setSelected] = useState<string>()
   const [hidden, setHidden] = useState<string[]>([])
   const points = activePoints(path)
-  const active = points.find(p => p.id === selected) ?? points[0]
-  const current = points.indexOf(active)
+  const active = points.find(p => p.id === selected) ?? recommendedPoint(path)
+  const [rescheduling, setRescheduling] = useState(false)
+  const current = active ? points.indexOf(active) : -1
   function select(point: Point) {
     setSelected(point.id)
     const owner = path.modules.find(m => m.points.some(p => p.id === point.id))
@@ -110,6 +113,7 @@ export function PathPage({ path }: { path: Path }) {
                           aria-pressed={active?.id === point.id} onClick={() => select(point)}>
                           <span className="type-icon" data-kind={point.type}><Icon /></span>
                           <span className="point-name">{point.name}</span>
+                          {point.active && point.mastery != null && <span className="point-score">{percentage(point.mastery)}</span>}
                           <span>{point.active ? point.type : '已停用'}</span>
                           <ChevronRight />
                         </button>
@@ -134,14 +138,31 @@ export function PathPage({ path }: { path: Path }) {
                 </div>
               </div>
               <h2>{active.name}</h2>
-              <span className="tag green">{active.type}</span>
+              <div className="point-progress">
+                <span className="tag green">{active.type}</span>
+                <span>掌握度 {percentage(active.mastery)}{active.mastered && ' · 已掌握'}</span>
+              </div>
+              {active.mastery != null && <progress aria-label="掌握度" max={1} value={active.mastery} />}
+              {active.dueAt && <div className="point-date"><CalendarClock /><span>复习 {formatTime(active.dueAt)}</span>
+                {active.roundId && <button className="link" onClick={() => setRescheduling(true)}>改期</button>}
+              </div>}
+              <div className="study-actions">
+                <a className="btn primary" href={studyHref(path.id, active.id)}><MessageSquareText />向导师提问</a>
+                <a className="btn" href={studyHref(path.id, active.id, 'coach')}><Route />学习教练</a>
+                <a className="btn" href={studyHref(path.id, active.id, 'practice')}><BookOpenCheck />题卡练习</a>
+              </div>
             </div>
-          ) : <div className="draft-hint"><Boxes /><div><strong>路径草稿</strong>
+          ) : points.length ? <div className="draft-hint"><BookOpenCheck /><div><strong>已掌握全部知识点</strong>
+            <p>在地图中选择一个知识点继续学习或练习。</p>
+          </div></div> : <div className="draft-hint"><Boxes /><div><strong>路径草稿</strong>
             <p>有了可学知识点，就能在这里选点查找资料。</p>
           </div></div>}
           <Resources key={path.revision + ':' + active?.id} path={path} point={active} link={id => { generating.current?.abort(); setAddedLibrary(id); setEdit('libraries') }} />
         </section>
       </div>
+      {rescheduling && active?.dueAt && active.roundId &&
+        <Reschedule item={{ scopeId: path.id, roundId: active.roundId, pointName: active.name, dueAt: active.dueAt }}
+          onClose={() => setRescheduling(false)} />}
       {edit && <Editor path={path} mode={edit} proposal={proposal} addedLibrary={addedLibrary}
         onClose={() => { setEdit(undefined); setAddedLibrary(undefined); setProposal(undefined); generation.setError('') }} />}
     </div>

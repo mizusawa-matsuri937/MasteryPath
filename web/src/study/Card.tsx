@@ -59,7 +59,7 @@ function AttemptChain(props: Props) {
 
 function CardRound({ card, feedback, readOnly, allowRetry, footer, onAnswered, onReport, onIssued, onDenied }: Props) {
   const { kind, source, attemptId } = card
-  const origin = (card as Card & { origin?: 'AI' | 'SELF' | 'TEACHER' }).origin
+  const origin = card.origin
   const ai = origin ? origin === 'AI' : source === 'TUTOR' || source === 'COACH'
   const [answer, setAnswer] = useState('')
   const [submitted, setSubmitted] = useState<Feedback>()

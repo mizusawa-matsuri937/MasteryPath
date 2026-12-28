@@ -258,7 +258,7 @@ it('refreshes the selected result and clears every old detail on revoked access'
 })
 
 it('marks a teacher source without offering the AI suspension action', () => {
-  const card = { ...single, origin: 'TEACHER' }
+  const card: Card = { ...single, origin: 'TEACHER' }
   render(<StudyCard card={card} {...callbacks} />)
   expect(screen.getByText('教师题库')).toBeVisible()
   expect(screen.queryByText(/AI 生成/)).toBeNull()
