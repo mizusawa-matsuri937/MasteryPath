@@ -207,3 +207,62 @@ def test_disable_restore_reset_lock_overlap_and_current_session(client, admin, f
             db.execute("SELECT count(*) FROM audit_events WHERE action='ACCOUNT_STATUS'").fetchone()[0]
             == 4
         )
+
+
+def test_course_library_cannot_become_private_and_revoked_assistant_loses_original(
+    client, admin, factory, monkeypatch
+):
+    from .test_courses import grant
+
+    monkeypatch.setenv("MP_REMOTE_ENABLED", "0")
+    monkeypatch.delenv("MP_EMBED_BASE_URL", raising=False)
+    register(client, "instructor")
+    decide(admin, apply(client))
+    course = create(client)
+    url = f"/courses/{course['id']}"
+    scope = course["id"]
+    library = call(client, url + "/libraries", 201, json={"name": "班内参考"})
+    lib = library["id"]
+    assert library["canManage"] and library["courseId"] == scope
+    assert client.get(API + "/libraries").json()["items"] == []
+    assert client.post(API + "/paths", json={"topic": "私人", "libraryIds": [lib]}).status_code == 403
+    assert client.get(API + "/paths").json()["items"] == []
+    document = call(
+        client,
+        f"/libraries/{lib}/documents",
+        201,
+        files={"file": ("notes.txt", b"The scheduler selects a ready task.", "text/plain")},
+    )
+    assert document["status"] == "READY"
+    version = f"/versions/{document['versionId']}"
+    with TestClient(factory()) as assistant:
+        register(assistant, "helper")
+        assert assistant.get(API + version + "/original").status_code == 403
+        grant(client, course, "helper")
+        assert assistant.get(API + f"/libraries/{lib}").json() == library | {"canManage": False}
+        assert assistant.get(API + version + "/original").content.startswith(b"The scheduler")
+        assert assistant.delete(API + f"/libraries/{lib}").status_code == 403
+        assert assistant.post(API + f"/documents/{document['documentId']}/archive").status_code == 403
+        assert assistant.post(API + url + "/libraries", json={"name": "禁止"}).status_code == 403
+        assert (
+            assistant.post(API + f"/paths/{scope}/search", json={"query": "scheduler"}).status_code
+            == 403
+        )
+        assert (
+            call(assistant, url + "/search", json={"query": "scheduler"})["hits"][0]["versionId"]
+            == document["versionId"]
+        )
+        grant(client, course, "helper", False)
+        for endpoint in (
+            version + "/original",
+            version + "/chunks",
+            f"/libraries/{lib}",
+            url + "/libraries",
+        ):
+            assert assistant.get(API + endpoint).status_code == 403
+        assert assistant.post(API + url + "/search", json={"query": "scheduler"}).status_code == 403
+        assert admin.get(API + version + "/original").status_code == 403
+    assert client.delete(API + f"/libraries/{lib}").status_code == 204
+    assert client.get(API + url + "/libraries").json()["items"] == []
+    with client.app.state.services.database.transaction() as db:
+        assert db.execute("PRAGMA foreign_key_check").fetchall() == []

@@ -67,6 +67,10 @@ part3 及教练专项开发 Agent 对照 V3.3 图 3-2、3-13 至 3-15，用控�
 
 [#8](https://github.com/mizusawa-matsuri937/MasteryPath/issues/8)　实现账号、课程成员、配置与审计服务 · [交付条件](tasks.md#dev-008)
 
+2026-12-28 · UC-12A～E、UC-13A～B。账号、匿名访客、登录会话及课程成员分别持久化。原学习者标识只在双重身份有效、目标无数据且本人确认时关联。禁用立即撤销会话，恢复保留教师资格和未到期锁定。审批、通知和审计共用写事务。参数按各自生效点读取，历史判分与教练运行保留原依据。见[角色、迁移和平台接入](../server/identity/README.md)与[参数规则](../server/settings/README.md)。
+
+学生正式退班后失去本班访问权，保留历史。助教授权只限本班目录和题库，撤销恢复先前关系。课程库与私人库分开授权。截止后原作业只读，真实到期复习可另签独立作答，沿用原作业来源。下阶段交接[合成身份](../fixtures/m4/identity.json)与[统计样例](../fixtures/m4/report-history.json)。
+
 ### DEV-009
 
 [#9](https://github.com/mizusawa-matsuri937/MasteryPath/issues/9)　交付课程题库、课程资料与作业期限控制 · [交付条件](tasks.md#dev-009)

@@ -2,7 +2,7 @@
 
 from sqlite3 import Connection, Row
 
-from pydantic import TypeAdapter
+from pydantic import TypeAdapter, ValidationError
 
 from server.context import ApiError, Session, denied, identifier
 
@@ -16,7 +16,10 @@ def provision(db: Connection, display_name: str, now: int, *, confirmed: bool) -
     """首次登录得到授权后，新账号与平台唯一绑定必须由调用方在同一事务写入。"""
     if confirmed is not True:
         raise ApiError(422, "CONFIRM_REQUIRED", "请确认首次登录建档。")
-    name = TypeAdapter(DisplayName).validate_python(display_name, strict=True)
+    try:
+        name = TypeAdapter(DisplayName).validate_python(display_name, strict=True)
+    except ValidationError:
+        raise ApiError(422, "INVALID_DISPLAY_NAME", "请填写 1 至 60 个字符的有效显示名。") from None
     row = create_account(db, "wx_" + identifier(), name, None, now)
     return row["id"]
 

@@ -44,6 +44,9 @@ def test_platform_first_confirmation_has_no_default_password_or_implicit_privile
     with services.database.transaction(write=True) as db:
         with pytest.raises(ApiError, match="首次登录"):
             platform.provision(db, "示例学习者", clock.now, confirmed=False)
+        with pytest.raises(ApiError) as exc:
+            platform.provision(db, "\u200b", clock.now, confirmed=True)
+        assert exc.value.status == 422 and exc.value.code == "INVALID_DISPLAY_NAME"
         assert db.execute("SELECT count(*) FROM accounts").fetchone()[0] == 0
         uid = platform.provision(db, "示例学习者", clock.now, confirmed=True)
         token, profile = platform.establish(db, session, uid, clock.now)
