@@ -22,7 +22,7 @@
 .cr-task-nav button > span:first-child { color: var(--muted); font-variant-numeric: tabular-nums; }
 .cr-task-nav button > span + span { min-width: 0; overflow-wrap: anywhere; }
 .cr-task-nav svg { margin-left: auto; width: 15px; color: var(--green); }
-.cr-task-links { margin-top: 14px; gap: 12px 24px; }
+.cr-actions.cr-task-links { margin-top: 14px; gap: 12px 24px; }
 .cr-task-links a { min-height: 34px; }
 .cr-prompt { line-height: 1.7; margin-bottom: 16px; padding: 18px 21px; border: 1px solid var(--line); border-radius: 8px; }
 .cr-prompt > p { margin-top: 11px; }

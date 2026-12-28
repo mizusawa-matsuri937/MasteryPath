@@ -33,6 +33,8 @@ it('shows all row errors, clears a stale preview on file change and sends only a
     .mockResolvedValueOnce(Response.json(catalog))
   render(<Bank id="os" />)
   await user.click(await screen.findByRole('button', { name: '导入 Excel' }))
+  await user.click(screen.getByText('查询本班知识点标识'))
+  expect(screen.getByLabelText('知识点标识')).toHaveValue('p1')
   const input = screen.getByLabelText('Excel 文件')
   await user.upload(input, file())
   await user.click(button('校验并预览'))

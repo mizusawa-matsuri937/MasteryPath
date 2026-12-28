@@ -129,7 +129,7 @@ export function AssignmentDetail({ course, detailId, onProgress }: DetailProps) 
             <div className="cr-task-current">
               <h3>第 {task.cards.indexOf(item) + 1} 题 · {item.pointName}</h3>
               {teacher ? <Prompt item={item} /> :
-                <StudentQuestion key={item.cardVersion} item={item} task={task} paused={!!error || pending}
+                <StudentQuestion key={item.cardVersion} item={item} task={task} paused={!!error}
                   denied={denied} refresh={refresh} onProgress={onProgress} />}
             </div>
           </div>}
@@ -169,9 +169,10 @@ function StudentQuestion({ task, item, refresh, denied, onProgress, paused }: {
     refresh()
   }
   if (card && !belongs(card)) return <Problem message="无法核验题卡归属，请重新读取作业。" retry={refresh} />
+  const canExplain = item.canExplain && (task.status === 'CLOSED' || (!task.hintMode && !!feedback))
   if (!card || (!feedback && !canSubmit && task.status === 'CLOSED')) return (
     <>
-      <Prompt item={item} />
+      <Prompt item={{ ...item, canExplain }} />
       {canSubmit ? <button className="btn primary" disabled={busy} onClick={() => run(
         () => send<Attempt>(taskPath(task.id) + '/attempts', { cardVersion: item.cardVersion }), accept)}>
         {busy ? '读取中…' : '开始作答'}
@@ -180,7 +181,7 @@ function StudentQuestion({ task, item, refresh, denied, onProgress, paused }: {
     </>
   )
   const query = new URLSearchParams({ assignmentId: task.id, attemptId: card.attemptId })
-  const allowed = feedback && !item.canExplain
+  const allowed = feedback && !canExplain
     ? { ...feedback, explanation: undefined, correctAnswer: undefined } : feedback
   return (
     <>

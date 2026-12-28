@@ -16,11 +16,16 @@
 .cr-question-options label { display: flex; align-items: center; gap: 10px; }
 .cr-question-options b { min-width: 16px; color: var(--muted); }
 .cr-preview-stem { margin-block: 18px; }
-.cr-xlsx { font-size: 14px; max-width: 100%; }
-.cr-xlsx::file-selector-button {
-  cursor: pointer; background: #f5f9f6; border: 1px solid var(--control);
-  color: var(--green-dark); border-radius: 6px; padding: 9px 14px; margin-right: 12px;
+.field > .cr-xlsx {
+  display: flex; align-items: center; gap: 10px; position: relative; width: fit-content; max-width: 100%;
 }
+.cr-xlsx input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.cr-xlsx .btn { color: var(--green); flex: none; }
+.cr-xlsx:focus-within .btn { outline: 2px solid var(--focus); outline-offset: 2px; }
+.cr-xlsx small { min-width: 0; overflow-wrap: anywhere; }
+.cr-lookup { margin-top: 12px; }
+.cr-lookup summary { font-size: 13px; color: var(--green); cursor: pointer; }
+.cr-lookup .input { margin: 8px 0; }
 .cr-validation { margin-top: 20px; }
 .cr-validation [role="alert"] { background: #fff4f0; color: #8b361f; padding: 14px; border-radius: 7px; }
 .cr-validation ol { padding-left: 21px; margin-top: 8px; overflow-wrap: anywhere; }
