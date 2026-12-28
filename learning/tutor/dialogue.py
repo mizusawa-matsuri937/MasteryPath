@@ -253,6 +253,8 @@ def _save(
 
 
 def events(session: Session, item: Question) -> Iterator[str]:
+    remote = restricted = False
+    dependencies: list[str] = []
     try:
         chat = shared.get_chat()
         try:
@@ -340,14 +342,30 @@ def events(session: Session, item: Question) -> Iterator[str]:
             yield _event("card", card=card)
         check()
         yield _event("done", answerId=answer_id, status=status, notice=notice)
-    except (ApiError, ProviderError, sqlite3.Error):
-        yield _event(
-            "error",
-            questionId=item.id,
-            status="INCOMPLETE",
-            code="STREAM_INTERRUPTED",
-            message="回答已中断或来源不可用，问题已保留。请刷新后重试。",
-        )
+    except (ApiError, ProviderError, sqlite3.Error) as exc:
+        # 网络断流只提示重发。失权、资料变化和无法再验权时必须通知前端清空半截回答。
+        code = "ACCESS_DENIED"
+        if isinstance(exc, ProviderError):
+            try:
+                _check(session, item, dependencies, restricted=restricted, remote=remote)
+                code = "STREAM_INTERRUPTED"
+            except (ApiError, sqlite3.Error) as access_error:
+                exc = access_error
+        if isinstance(exc, ApiError) and exc.code in {
+            "SESSION_REQUIRED",
+            "SOURCE_UNAVAILABLE",
+            "ANSWER_RESTRICTED",
+            "ACCESS_DENIED",
+        }:
+            code = exc.code
+        message = {
+            "SESSION_REQUIRED": "会话已失效，请重新登录。",
+            "SOURCE_UNAVAILABLE": "来源不可用，已隐藏本次回答。",
+            "ANSWER_RESTRICTED": "当前作业权限已变化，已隐藏本次回答。",
+            "ACCESS_DENIED": "当前无法核验访问权限，已隐藏本次回答。",
+            "STREAM_INTERRUPTED": "回答已中断，问题已保留。请刷新后重试。",
+        }[code]
+        yield _event("error", questionId=item.id, status="INCOMPLETE", code=code, message=message)
 
 
 @router.post("/tutor/ask")

@@ -97,6 +97,7 @@ def test_interruption_persists_original_and_allows_owner_retry(lab):
     lab.model.response = ["第一段", ProviderError("STREAM_INTERRUPTED")]
     events = ask(lab)
     assert events[-1][0] == "error" and events[-1][1]["status"] == "INCOMPLETE"
+    assert events[-1][1]["code"] == "STREAM_INTERRUPTED"
     info = history(lab)[0]
     assert info["status"] == "INCOMPLETE" and info["question"] == "scheduler" and not info["text"]
     lab.model.response = ["重试答案。"]
@@ -131,6 +132,7 @@ def test_source_archived_mid_response_stops_stream_and_commit(lab):
     lab.model.response = ["开始", remove, "禁止显示"]
     events = ask(lab)
     assert events[-1][0] == "error"
+    assert events[-1][1]["code"] == "SOURCE_UNAVAILABLE"
     assert all("禁止显示" not in str(value) for _, value in events)
     assert history(lab)[0]["status"] == "INCOMPLETE"
 
@@ -197,3 +199,28 @@ def test_report_answer_uses_original_version(lab):
         == 403
     )
     assert not lab.client.get("/feedback/reports").json()["items"]
+
+
+@pytest.mark.parametrize(
+    "operation,code",
+    [
+        ("DELETE FROM scope_libraries", "SOURCE_UNAVAILABLE"),
+        ("UPDATE sessions SET expires_at=2 WHERE token_hash='s1'", "SESSION_REQUIRED"),
+        ("UPDATE paths SET owner_id='b' WHERE id='p'", "ACCESS_DENIED"),
+    ],
+)
+@pytest.mark.parametrize("last", ["后续片段", ProviderError("STREAM_INTERRUPTED")])
+def test_permission_revocation_tells_client_to_erase_earlier_deltas(lab, operation, code, last):
+    add_pdf(lab)
+
+    def revoke():
+        with lab.store.transaction(write=True) as db:
+            db.execute(operation)
+
+    lab.model.response = ["合成片段", revoke, last]
+    events = ask(lab)
+    assert [name for name, _ in events] == ["start", "delta", "error"]
+    assert events[-1][1]["code"] == code
+    assert "后续片段" not in str(events) and "合成片段" not in events[-1][1]["message"]
+    with lab.store.transaction() as db:
+        assert db.execute("SELECT count(*) FROM tutor_answers").fetchone()[0] == 0
