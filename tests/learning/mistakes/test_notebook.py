@@ -207,3 +207,49 @@ def test_deleted_practice_never_reopens_via_personal_due_list(book, prior):
         assert book.call("one", "/reviews")["items"] == [round_]
     with book.database.transaction() as db:
         assert not db.execute("SELECT 1 FROM mistake_rounds WHERE status='ACTIVE'").fetchall()
+
+
+def test_m5_teacher_variant_replay_matches_handoff_and_preserves_single_grade(book):
+    import json
+    from pathlib import Path
+
+    from server.review.schedule import parse_instant
+
+    sample = json.loads(
+        (Path(__file__).resolve().parents[3] / "fixtures/m5/mistake-replay.json").read_text()
+    )
+    beginning, confirm, extension, *submissions = sample["timeline"]
+    book.now = parse_instant(beginning["at"])
+    task = publish(book)["id"]
+    original = enter(book, task)["card"]
+    origin = sample["origin"]
+    for key in ("scopeId", "pointId", "source"):
+        assert original[key] == origin[key]
+    assert sample["confirm"]["attemptId"] == origin["attemptId"]
+    assert sample["variant"]["assignmentId"] == origin["assignmentId"]
+    assert sample["variant"]["cardVersion"] != origin["cardVersion"]
+    answer(book, original["attemptId"], origin["answer"])
+    book.now = parse_instant(confirm["at"])
+    payload = sample["confirm"] | {"attemptId": original["attemptId"]}
+    item = book.call("one", BASE, payload, 201)
+    assert item["source"] == "ATTEMPT" and item["assignmentId"] == task
+    assert all(item[k] == confirm[k] for k in ("round", "understoodCount"))
+    assert book.call("one", BASE, payload, 201) == item
+    path = BASE + "/" + item["mistakeId"]
+    book.now = parse_instant(extension["at"])
+    book.call("teacher", f"/assignments/{task}/extend", {"deadline": extension["deadline"]})
+    [card] = book.call("one", path + "/similar", {"count": 1}, 201)["items"]
+    assert card["cardVersion"] == book.alternative
+    assert card["mistakeId"] == item["mistakeId"] and card["assignmentId"] == task
+    assert all(card[k] == sample["variant"][k] for k in ("source", "scopeId", "pointId", "origin"))
+    for step in submissions:
+        book.now = parse_instant(step["at"])
+        view = answer(book, card["attemptId"], step["answer"])
+        assert parse_instant(view["savedAt"]) == parse_instant(submissions[0]["at"])
+        assert ("correctAnswer" in view) == step["canExplain"]
+        assert ("explanation" in view) == step["canExplain"]
+        saved = book.call("one", path)
+        assert all(saved[k] == step[k] for k in ("round", "understoodCount"))
+    with book.database.transaction() as db:
+        assert db.execute("SELECT count(*) FROM answers").fetchone()[0] == 2
+        assert db.execute("SELECT count(*) FROM mistake_rounds").fetchone()[0] == 2
