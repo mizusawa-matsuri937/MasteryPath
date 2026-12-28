@@ -4,15 +4,17 @@ import json
 import re
 import sqlite3
 from collections.abc import Iterator
+from dataclasses import dataclass
 
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 from pydantic import Field, field_validator
 
 from learning.library import verify_markers
+from learning.providers.chat import Chat
 from learning.providers.remote import ProviderError
 from server import retrieval
-from server.context import ApiError, Current, Session, denied, identifier
+from server.context import ApiError, Current, Session, identifier
 from server.inputs import Input, ObjectId, require_content
 
 from . import cards, markers, records, shared
@@ -45,22 +47,59 @@ def _event(name: str, /, **data) -> str:
     return f"event: {name}\ndata: {json.dumps(data, ensure_ascii=False, separators=(',', ':'))}\n\n"
 
 
-def _check(
-    session: Session, item: Question, sources: list[str], *, restricted: bool, remote: bool
-) -> None:
-    with session.transaction() as (db, learner):
-        auth = item.check(db, learner, session.services.clock())
-        if auth["restricted"] != restricted:
-            raise denied()
-        if not records.sources_allowed(db, item, sources, live=True, remote=remote):
+@dataclass(frozen=True)
+class Delivery:
+    """一次生成绑定的模型和来源。权限与受限文本始终按当前事务重验。"""
+
+    method: str
+    retrieval: str
+    hits: list[dict]
+    history: list[dict]
+    dependencies: list[str]
+    chat: Chat | None
+    remote: bool = False
+    buffered: bool = False
+    hint: str | None = None
+
+    @property
+    def restricted(self) -> bool:
+        return self.chat is None
+
+    def authorize(self, db, learner: str, now: int, item: Question, body: str = "") -> None:
+        from learning.course import policy
+
+        auth = item.check(db, learner, now)
+        if auth["restricted"] != self.restricted:
+            raise shared.restricted_error()
+        if self.restricted:
+            if self.hint != shared.safe_hint(auth.get("hint")):
+                raise shared.restricted_error()
+            return
+        # 流中途发布了受限作业时，终止原请求，下一次提问再按新策略核验。
+        if policy.has_restricted(db, learner, item.scope, now):
+            if not self.buffered:
+                raise shared.restricted_error()
+            previous = "\n".join(turn["content"] for turn in self.history)
+            if item.protected(db, previous + "\n" + body, now):
+                raise shared.restricted_error()
+        if not records.sources_allowed(db, item, self.dependencies, now, live=True, remote=self.remote):
             raise ApiError(410, "SOURCE_UNAVAILABLE", "来源不可用。")
 
 
-def _prepare(session: Session, item: Question, *, remote: bool, inherited: set[str] | None = None):
+def _prepare(session: Session, item: Question) -> Delivery:
+    from learning.course import policy
+
     with session.transaction() as (db, learner):
         access = item.check(db, learner, session.services.clock())
-    if access["restricted"]:
-        return "NONE", "UNAVAILABLE", [], [], True
+        if access["restricted"]:
+            return Delivery(
+                "NONE", "UNAVAILABLE", [], [], [], None, hint=shared.safe_hint(access.get("hint"))
+            )
+        chat = shared.get_chat(db)
+    try:
+        remote = bool(chat.endpoint.url) and not chat.endpoint.local
+    except ProviderError:
+        remote = True
     try:
         result = retrieval.search(session, item.scope, item.body)
     except ApiError as exc:
@@ -70,12 +109,16 @@ def _prepare(session: Session, item: Question, *, remote: bool, inherited: set[s
     with session.transaction() as (db, learner):
         now = session.services.clock()
         if item.check(db, learner, now)["restricted"]:
-            raise denied()
-        hits = shared.current_hits(db, learner, item.scope, result["hits"], remote=remote)
+            raise shared.restricted_error()
+        hits = shared.current_hits(db, learner, item.scope, result["hits"], now, remote=remote)
+        inherited: set[str] = set()
         history = records.context(db, item, now, remote=remote, inherited=inherited)
-    if result["method"] == "NONE" or (result["hits"] and not hits):
-        return "NONE", "UNAVAILABLE", [], history, False
-    return result["method"], ("HIT" if hits else "EMPTY"), hits, history, False
+        buffered = policy.has_restricted(db, learner, item.scope, now)
+    method, state = result["method"], "HIT" if hits else "EMPTY"
+    if method == "NONE" or (result["hits"] and not hits):
+        method, state, hits = "NONE", "UNAVAILABLE", []
+    dependencies = sorted(inherited.union(h["chunkId"] for h in hits))
+    return Delivery(method, state, hits, history, dependencies, chat, remote, buffered)
 
 
 def _messages(item: Question, hits: list[dict], history: list[dict]) -> list[dict]:
@@ -130,37 +173,28 @@ def _stream(chat, messages, count: int, check) -> Iterator[str]:
 def _save(
     session: Session,
     item: Question,
-    method: str,
-    retrieved: str,
+    delivery: Delivery,
     body: str,
-    hits: list[dict],
     status: str,
     notice: str,
-    model: str,
     candidate: dict | None,
-    restricted: bool,
-    inherited: set[str] | None = None,
 ):
+    hits = delivery.hits
     with session.transaction(write=True) as (db, learner):
         now = session.services.clock()
-        auth = item.check(db, learner, now)
-        if auth["restricted"] != restricted:
-            raise denied()
-        dependencies = sorted((inherited or set()).union(h["chunkId"] for h in hits))
-        if not records.sources_allowed(db, item, dependencies, live=True, remote=False):
-            raise ApiError(410, "SOURCE_UNAVAILABLE", "来源不可用。")
+        delivery.authorize(db, learner, now, item, body)
         references = markers.numbers(body) if status == "COMPLETE" else list(range(1, len(hits) + 1))
         if hits:
-            allowed = retrieval.eligible(db, learner, item.scope)
+            allowed = retrieval.eligible(db, learner, item.scope, now)
             checked = verify_markers(db, hits, list(range(1, len(hits) + 1)), allowed)
             if len(checked) != len(hits):
                 raise ApiError(410, "SOURCE_UNAVAILABLE", "来源不可用。")
         else:
             checked = {}
-        if not references and not restricted:
+        if not references and not delivery.restricted:
             notice += _NO_CITATION
         public_card = None
-        if candidate and not restricted:
+        if candidate and not delivery.restricted and not item.assignment:
             try:
                 public_card = cards.issue_generated(
                     db,
@@ -173,13 +207,13 @@ def _save(
                     assignment_id=item.assignment,
                 )
             except ApiError as exc:
-                if exc.code not in ("INVALID_CARD", "CARD_REPORTED"):
+                if exc.code not in ("INVALID_CARD", "CARD_REPORTED", "ANSWER_RESTRICTED"):
                     raise
                 notice += "本次题卡未通过检查，已停止推荐。"
         answer_id = identifier()
         db.execute(
             """UPDATE tutor_questions SET status=?, method=?, retrieval=? WHERE id=?""",
-            (status, method, retrieved, item.id),
+            (status, delivery.method, delivery.retrieval, item.id),
         )
         db.execute(
             """INSERT INTO tutor_answers(id,question_id,text,notice,generated_at,model,attempt_id,dependencies)
@@ -190,9 +224,9 @@ def _save(
                 body,
                 notice or None,
                 now,
-                model,
+                delivery.chat.model if status == "COMPLETE" and delivery.chat else "",
                 public_card["attemptId"] if public_card else None,
-                json.dumps(dependencies),
+                json.dumps(delivery.dependencies),
             ),
         )
         citations = []
@@ -232,25 +266,19 @@ def _save(
 
 
 def events(session: Session, item: Question) -> Iterator[str]:
-    remote = restricted = False
-    dependencies: list[str] = []
-    try:
-        with session.transaction() as (db, learner):
-            item.check(db, learner, session.services.clock())
-            chat = shared.get_chat(db)
-        try:
-            remote = bool(chat.endpoint.url) and not chat.endpoint.local
-        except ProviderError:
-            remote = True
-        inherited: set[str] = set()
-        method, retrieved, hits, history, restricted = _prepare(
-            session, item, remote=remote, inherited=inherited
-        )
-        dependencies = sorted(inherited.union(h["chunkId"] for h in hits))
-        notice = {"EMPTY": _EMPTY, "UNAVAILABLE": _UNAVAILABLE}.get(retrieved, "")
+    body = ""
+    delivery = None
 
-        def check():
-            _check(session, item, dependencies, restricted=restricted, remote=remote)
+    def check(extra: str = ""):
+        if delivery is None:
+            raise shared.restricted_error()
+        with session.transaction() as (db, learner):
+            delivery.authorize(db, learner, session.services.clock(), item, body + "\n" + extra)
+
+    try:
+        delivery = _prepare(session, item)
+        chat, hits = delivery.chat, delivery.hits
+        notice = {"EMPTY": _EMPTY, "UNAVAILABLE": _UNAVAILABLE}.get(delivery.retrieval, "")
 
         check()
         yield _event(
@@ -258,23 +286,27 @@ def events(session: Session, item: Question) -> Iterator[str]:
             questionId=item.id,
             pointId=item.point,
             topic=item.topic,
-            method=method,
-            retrieval=retrieved,
+            method=delivery.method,
+            retrieval=delivery.retrieval,
         )
         status = "COMPLETE"
         candidate = None
-        body = ""
-        if restricted:
-            notice = "作业提示模式已启用，暂不展示答案和引用。"
-            body = "请先梳理题目给出的条件，尝试写出第一步推理。"
+        if delivery.restricted:
+            notice = "作业提示模式已启用，仅提供解题方向，暂不展示答案和引用。"
+            body = delivery.hint
             check()
             yield _event("delta", text=body)
         else:
-            messages = _messages(item, hits, history)
+            messages = _messages(item, hits, delivery.history)
             try:
-                for delta in _stream(chat, messages, len(hits), check):
-                    check()
+                stream = _stream(chat, messages, len(hits), check)
+                # 其他点仍可正常学习。本班存在未解禁作业时，跨点答案可能拆在不同 token，
+                # 先核验完整正文再发送；私人路径和无受限作业的班级保留即时增量。
+                if delivery.buffered:
+                    stream = iter(["".join(stream)])
+                for delta in stream:
                     body += delta
+                    check()
                     yield _event("delta", text=delta)
             except ProviderError as exc:
                 if exc.code == "STREAM_INTERRUPTED":
@@ -291,7 +323,7 @@ def events(session: Session, item: Question) -> Iterator[str]:
                     body = "导师暂时无法回答，请稍后重试。"
                 check()
                 yield _event("delta", text=body)
-            if status == "COMPLETE" and _CARD_REQUEST.search(item.body):
+            if status == "COMPLETE" and _CARD_REQUEST.search(item.body) and not item.assignment:
                 try:
                     check()
                     kind = (
@@ -300,25 +332,12 @@ def events(session: Session, item: Question) -> Iterator[str]:
                     candidate = cards.generate(chat, item.topic, kind, item.body)
                 except ProviderError:
                     notice += "题卡暂时无法生成，可稍后重试。"
-        refs, card, answer_id, notice = _save(
-            session,
-            item,
-            method,
-            retrieved,
-            body,
-            hits,
-            status,
-            notice,
-            chat.model if status == "COMPLETE" and not restricted else "",
-            candidate,
-            restricted,
-            inherited,
-        )
+        refs, card, answer_id, notice = _save(session, item, delivery, body, status, notice, candidate)
         for ref in refs:
             check()
             yield _event("citation", **ref)
         if card:
-            check()
+            check(cards.content(card))
             yield _event("card", card=card)
         check()
         yield _event("done", answerId=answer_id, status=status, notice=notice)
@@ -327,7 +346,7 @@ def events(session: Session, item: Question) -> Iterator[str]:
         code = "ACCESS_DENIED"
         if isinstance(exc, ProviderError):
             try:
-                _check(session, item, dependencies, restricted=restricted, remote=remote)
+                check()
                 code = "STREAM_INTERRUPTED"
             except (ApiError, sqlite3.Error) as access_error:
                 exc = access_error

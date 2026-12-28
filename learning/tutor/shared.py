@@ -4,9 +4,9 @@ from sqlite3 import Connection
 
 from learning.library import resolve_reference
 from learning.providers.chat import Chat
-from server.context import ApiError, denied
+from server.assessment.access import require_scope
+from server.context import ApiError
 from server.retrieval import eligible
-from server.workspace import require_path
 
 
 def assessment():
@@ -52,10 +52,19 @@ def require_point(
     return {**dict(point), **service.point_state(db, learner_id, scope_id, point_id)}
 
 
+def require_learning_scope(db: Connection, learner: str, scope: str) -> str:
+    kind = require_scope(db, learner, scope)
+    if kind == "COURSE":
+        from server.courses import require_course
+
+        require_course(db, learner, scope, roles=("STUDENT",))
+    return kind
+
+
 def select_point(db: Connection, learner_id: str, scope_id: str, point_id: str | None) -> dict:
     if point_id is not None:
         return require_point(db, learner_id, scope_id, point_id)
-    require_path(db, learner_id, scope_id)
+    require_learning_scope(db, learner_id, scope_id)
     # 已判分点按保存时有效的阈值判断。ORDER BY 稳定处理尚未判分和零分的并列。
     point = db.execute(
         """SELECT p.id FROM points p
@@ -83,27 +92,29 @@ def authorize(
     *,
     active: bool = True,
 ) -> dict:
-    """按已签发题卡恢复来源。M2 没有课程策略时，遇到作业来源一律拒绝。"""
-    assessment().require_point(db, learner_id, scope_id, point_id, active=active)
-    if attempt_id:
-        item = assessment().get_attempt(db, learner_id, attempt_id, now)
-        card = item["card"]
-        if card["scopeId"] != scope_id or card["pointId"] != point_id:
-            raise denied()
-        if assignment_id and card.get("assignmentId") != assignment_id:
-            raise denied()
-        assignment_id = card.get("assignmentId")
-    if assignment_id:
-        raise denied()
-    return {"restricted": False, "assignmentId": None}
+    """签发记录和班级成员关系是来源依据，客户端不能通过省略作业来改变判断。"""
+    from learning.course import policy
+
+    return policy.authorize(
+        db, learner_id, scope_id, point_id, assignment_id, attempt_id, now, active=active
+    )
+
+
+def restricted_error() -> ApiError:
+    return ApiError(403, "ANSWER_RESTRICTED", "当前作业仅开放提示，请在作业题卡中独立作答。")
+
+
+def safe_hint(hint: str | None) -> str:
+    """只使用作业服务已核定的方向，不拼入用户题面、模型回答或原文。"""
+    return hint or "先把已知条件和要求分别列出，检查每个条件能排除哪种情况，再试写第一步。"
 
 
 def current_hits(
-    db: Connection, learner_id: str, scope_id: str, hits: list[dict], *, remote: bool = False
+    db: Connection, learner_id: str, scope_id: str, hits: list[dict], now: int, *, remote: bool = False
 ) -> list[dict]:
     if not hits:
         return []
-    allowed = eligible(db, learner_id, scope_id)
+    allowed = eligible(db, learner_id, scope_id, now)
     checked = []
     remaining = 4000
     seen = set()

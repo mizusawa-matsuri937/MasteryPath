@@ -208,7 +208,7 @@ def record(db: Connection, current: Snapshot, now: int, step: decision.Decision)
             return state.append(db, run, now, "HINT", step.text)
         return state.append(db, run, now, "REVIEW", step.text, review_id=wrong["attemptId"])
     if step.action == "SEARCH":
-        hits = shared.current_hits(db, run["learner_id"], run["scope_id"], step.hits or [])
+        hits = shared.current_hits(db, run["learner_id"], run["scope_id"], step.hits or [], now)
         if not hits:
             return state.append(
                 db, run, now, "EXPLAIN", "资料库中未找到相关内容，以下讲解未引用资料。\n" + step.text

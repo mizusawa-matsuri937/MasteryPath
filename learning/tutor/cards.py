@@ -43,6 +43,21 @@ class Candidate(Input):
     direction: str = Field(default="", max_length=1000)
 
 
+def content(card: dict) -> str:
+    """检查可能对外展示的正文，不把结构中的 A/B/C/D 标签当作解题信息。"""
+    fields = [card["stem"], *(opt["text"] for opt in card["options"])]
+    fields.extend(card.get(k) for k in ("explanation", "direction"))
+    if card["kind"] != "SINGLE":
+        fields.append(card.get("correctAnswer"))
+    return "\n".join(text for text in fields if text)
+
+
+def require_practice(db: Connection, learner: str, scope: str, point: str, now: int) -> None:
+    auth = shared.authorize(db, learner, scope, point, None, None, now)
+    if auth["restricted"]:
+        raise shared.restricted_error()
+
+
 def generate(chat: Chat, point_name: str, kind: Kind = "SINGLE", context: str = "") -> dict:
     """生成候选草稿。模型没有权限选择学习者、题卡标识、知识点或答案可见性。"""
     if kind not in _TEMPLATE:
@@ -97,6 +112,13 @@ def issue_generated(
     except ValidationError:
         raise ApiError(422, "INVALID_CARD", "生成题缺少可核验的判分依据，请稍后重试。") from None
     canonical = shared.assessment().validate_card(candidate)
+    if source in {"TUTOR", "COACH"}:
+        from learning.course import policy
+
+        # 作业只能由作业入口签发教师指定的题版，不把导师或教练生成题混入其中。
+        require_practice(db, learner_id, scope_id, point_id, now)
+        if assignment_id or policy.protected_text(db, learner_id, scope_id, content(candidate), now):
+            raise shared.restricted_error()
     existing = identity.reusable(db, learner_id, scope_id, point_id, canonical)
     if existing:
         candidate = {"cardVersion": existing}
@@ -171,7 +193,7 @@ def model_error(exc: ProviderError) -> ApiError:
 def practice(data: Practice, session: Current):
     with session.transaction() as (db, learner):
         point = shared.require_point(db, learner, data.scopeId, data.pointId)
-        shared.authorize(db, learner, data.scopeId, data.pointId, None, None, session.services.clock())
+        require_practice(db, learner, data.scopeId, data.pointId, session.services.clock())
         chat = shared.get_chat(db)
     try:
         candidate = generate(chat, point["name"], data.kind)
@@ -182,7 +204,6 @@ def practice(data: Practice, session: Current):
         if (current["name"], current["type"]) != (point["name"], point["type"]):
             raise ApiError(409, "POINT_CHANGED", "知识点已修改，请刷新后再出题。")
         now = session.services.clock()
-        shared.authorize(db, learner, data.scopeId, data.pointId, None, None, now)
         return issue_generated(
             db,
             learner_id=learner,

@@ -62,11 +62,11 @@ def context(db: Connection, run: Row, point: dict, restricted: bool, now: int) -
     )
 
 
-def _reading(db: Connection, learner: str, chunk_id: str) -> str:
+def _reading(db: Connection, learner: str, chunk_id: str, now: int) -> str:
     chunk = db.execute("SELECT version_id FROM chunks WHERE id=?", (chunk_id,)).fetchone()
     if chunk:
         try:
-            item = retrieval.locate(db, learner, chunk["version_id"], chunk_id)
+            item = retrieval.locate(db, learner, chunk["version_id"], chunk_id, now)
             location = f"第 {item['page']} 页" if item.get("page") else f"第 {item['paragraph']} 段"
             history = " · 历史版本" if item["historical"] else ""
             return (
@@ -106,7 +106,7 @@ def view(db: Connection, run: Row, restricted: bool, now: int) -> dict:
         if restricted:
             text = RESTRICTED_HINT
         elif step["chunk_id"]:
-            text += "\n" + _reading(db, run["learner_id"], step["chunk_id"])
+            text += "\n" + _reading(db, run["learner_id"], step["chunk_id"], now)
         elif step["review_id"]:
             wrong = recent_wrong(db, run, now, attempt_id=step["review_id"])
             text = f"回想这道题「{wrong['stem']}」\n{text}" if wrong else "这道题目前不可用。"
