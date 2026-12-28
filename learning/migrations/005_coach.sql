@@ -58,3 +58,24 @@ CREATE TABLE coach_steps (
 );
 CREATE INDEX coach_waiting_card ON coach_steps(card_version) WHERE action='QUIZ' AND result IS NULL;
 CREATE INDEX coach_sources ON coach_steps(chunk_id) WHERE chunk_id IS NOT NULL;
+
+-- 主动重练或到期复习可指向已结束的原运行。首次出题限正在引导的同一人、同点、同来源。
+CREATE TRIGGER coach_attempt_owner BEFORE INSERT ON attempts WHEN NEW.run_id IS NOT NULL
+BEGIN
+    SELECT RAISE(ABORT,'invalid coach attempt') WHERE NOT EXISTS (
+        SELECT 1 FROM coach_runs r WHERE r.id=NEW.run_id AND r.learner_id=NEW.learner_id
+          AND r.scope_id=NEW.scope_id AND r.point_id=NEW.point_id AND r.assignment_id IS NEW.assignment_id
+          AND (NEW.parent_attempt_id IS NOT NULL OR (NEW.source='COACH' AND r.status='RUNNING'))
+    );
+END;
+
+CREATE TRIGGER coach_quiz_binding BEFORE INSERT ON coach_steps WHEN NEW.action='QUIZ'
+BEGIN
+    SELECT RAISE(ABORT,'invalid coach step') WHERE NOT EXISTS (
+        SELECT 1 FROM attempts a JOIN coach_runs r ON r.id=a.run_id
+        WHERE a.id=NEW.attempt_id AND a.run_id=NEW.run_id AND a.card_version=NEW.card_version
+          AND a.parent_attempt_id IS NULL AND a.source='COACH' AND r.status='RUNNING'
+          AND a.learner_id=r.learner_id AND a.scope_id=r.scope_id AND a.point_id=r.point_id
+          AND a.assignment_id IS r.assignment_id AND r.step_count+1=NEW.number
+    );
+END;

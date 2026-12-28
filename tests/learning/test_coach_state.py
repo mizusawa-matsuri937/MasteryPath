@@ -20,7 +20,8 @@ def db(monkeypatch):
         PRAGMA foreign_keys=ON;
         CREATE TABLE learners(id TEXT PRIMARY KEY);
         CREATE TABLE points(scope_id TEXT,id TEXT,PRIMARY KEY(scope_id,id));
-        CREATE TABLE attempts(id TEXT PRIMARY KEY);
+        CREATE TABLE attempts(id TEXT PRIMARY KEY, run_id TEXT, learner_id TEXT, scope_id TEXT, point_id TEXT,
+              card_version TEXT, source TEXT, assignment_id TEXT, parent_attempt_id TEXT);
         CREATE TABLE card_versions(id TEXT PRIMARY KEY);
         CREATE TABLE chunks(id TEXT PRIMARY KEY);
         CREATE TABLE test_events(attempt TEXT PRIMARY KEY, event TEXT);
@@ -45,7 +46,10 @@ def new(db, *, steps=12, owner="a", point="point-a"):
 
 
 def quiz(db, run, attempt):
-    db.execute("INSERT INTO attempts VALUES(?)", (attempt,))
+    db.execute(
+        "INSERT INTO attempts VALUES(?,?,?,?,?,'card-1-v1','COACH',NULL,NULL)",
+        (attempt, run["id"], run["learner_id"], run["scope_id"], run["point_id"]),
+    )
     return state.append(
         db,
         run,
@@ -196,3 +200,41 @@ def test_report_after_grading_preserves_authoritative_observation(db):
     event(db, run, "ok", "correct", 0.8)
     state.invalidate_card(db, "card-1-v1", 1798628400001)
     assert state.read(db, "a", run["id"])["reason"] == "MASTERED"
+
+
+def test_wrong_owner_or_reissued_card_cannot_be_a_quiz(db):
+    first, second = new(db), new(db, owner="b")
+    with pytest.raises(sqlite3.IntegrityError, match="invalid coach attempt"):
+        db.execute(
+            "INSERT INTO attempts VALUES('unauthorized',?,'b','path-a','point-a','card-1-v1','COACH',NULL,NULL)",
+            (first["id"],),
+        )
+    quiz(db, first, "first")
+    with pytest.raises(sqlite3.IntegrityError, match="invalid coach step"):
+        state.append(
+            db,
+            second,
+            1798628400000,
+            "QUIZ",
+            "他人题卡",
+            card={"attemptId": "first", "cardVersion": "card-1-v1"},
+        )
+    state.finish(db, first, "STOPPED", "USER_STOPPED", 1798628400001)
+    db.execute(
+        "INSERT INTO attempts VALUES('later',?,'a','path-a','point-a','card-1-v1','COACH',NULL,'first')",
+        (first["id"],),
+    )
+    with pytest.raises(sqlite3.IntegrityError, match="invalid coach attempt"):
+        db.execute(
+            "INSERT INTO attempts VALUES('new',?,'a','path-a','point-a','card-1-v1','COACH',NULL,NULL)",
+            (first["id"],),
+        )
+    with pytest.raises(sqlite3.IntegrityError, match="invalid coach step"):
+        state.append(
+            db,
+            new(db),
+            1798628400002,
+            "QUIZ",
+            "旧题重练",
+            card={"attemptId": "later", "cardVersion": "card-1-v1"},
+        )
