@@ -14,7 +14,7 @@ cd MasteryPath
 python3 tools/launch.py --open
 ~~~
 
-macOS 也可以双击 [Start-MasteryPath.command](Start-MasteryPath.command)。启动器会安装锁定依赖、构建界面并只启用已就绪的本地模型。按 Ctrl+C 同时结束本次启动的进程。需要分步构建时，依次运行 `make setup`、`make build`、`make start`。
+macOS 也可以双击 [Start-MasteryPath.command](Start-MasteryPath.command)。启动器会安装锁定依赖、构建界面。已配置开发机密钥时使用 DeepSeek API，否则离线运行。需要完全离线学习可指定 `--llm off`。按 Ctrl+C 同时结束本次启动的进程。需要分步构建时，依次运行 `make setup`、`make build`、`make start`。
 
 打开 [本机学习空间](http://127.0.0.1:8000)。开发调试可分别在两个终端执行 `make dev` 和 `make web`，浏览器跟随 Vite 显示的地址。默认数据库在 `.local/masterypath.sqlite3`，可用 `MP_DB` 指向独立路径。首次启动自动迁移，后续升级前先备份。开发服务仅监听回环地址，公网部署需配置 HTTPS。
 
@@ -41,17 +41,14 @@ macOS 也可以双击 [Start-MasteryPath.command](Start-MasteryPath.command)。�
 
 无模型时可手动编辑地图、上传文本 PDF、Markdown 与 TXT，并使用本地词元向量检索。扫描页需先确认。要在本机执行 OCR，安装 Tesseract 及 `chi_sim`、`eng` 语言包。未启用外发时不会调用云端服务。模型停用时，既有练习、自建自测卡、历史和复习清单仍可用。
 
-Apple Silicon 开发机可按[本地模型说明](tools/local_models/README.md)获取并校验 Qwen 与 BGE。准备完毕后，可直接运行上面的启动器。需要分别管理模型与学习服务时，先停止旧实例，在仓库根目录的两个终端分别运行以下命令。
+生成服务使用 [DeepSeek 官方接口](https://api-docs.deepseek.com/zh-cn/)，启动器不会下载或启动推理权重。在本人终端执行下列第一条命令，按提示输入密钥，或在 macOS 双击 [Configure-DeepSeek.command](Configure-DeepSeek.command)。密钥保存在 Git 忽略的本机文件内，权限为 0600，未加密。切勿把密钥粘贴到命令、聊天、前端或截图中。第二条命令开启收费服务，普通启动器也会自动识别配置。部署时由服务端运行环境提供凭据。
 
 ~~~sh
-python3 tools/local_models/run_lab.py
+python3 tools/serve.py configure-deepseek
+python3 tools/launch.py --llm deepseek --open
 ~~~
 
-~~~sh
-.venv/bin/python tools/serve.py --llm local --bge
-~~~
-
-本地模型的首次下载约 2.56 GB，权重和缓存不在仓库中。不同向量模型的索引不可混用，建议用独立的 `MP_DB` 验证新配置。云端服务仅用于获准的去标识内容。支持 [DeepSeek](https://api-docs.deepseek.com/zh-cn/) 的兼容对话接口。可在个人终端运行 `python3 tools/serve.py configure-deepseek` 保存开发机配置，文件在 Git 忽略目录内，未加密。显式以 `.venv/bin/python tools/serve.py --llm deepseek` 启动才会使用该文件，调用可能产生费用。部署时由运行环境注入凭据。
+模型仅用于允许外发的去标识内容。首次使用请先核对[外发、检索与 OCR 边界](learning/providers/README.md)。不同编码器的旧索引会退回关键词匹配，旧引用仍按原版本回查。M1、M2 的模型记录描述当时的测试环境。
 
 ## 复跑验证
 
@@ -62,14 +59,16 @@ python3 tools/make_handouts.py
 .venv/bin/python tools/check_browser.py --rehearsal
 ~~~
 
-`make test` 检查仓库、后端、资料处理、集成和 Web 组件。重启脚本使用独立数据库及临时端口，可在已启动 BGE 时增加 `--bge`。浏览器测试使用本机 Google Chrome，可通过 `MP_CHROME_PATH` 指定可执行文件。脚本会分别启动样例、真实应用与固定时间的测试实例，生成合成讲义并使用临时数据库。请勿在生产环境执行测试。
+`make test` 检查仓库、后端、资料处理、集成和 Web 组件。重启脚本使用独立数据库和临时端口。浏览器测试使用本机 Google Chrome，可通过 `MP_CHROME_PATH` 指定可执行文件。脚本会分别启动样例、真实应用与固定时间的测试实例，生成合成讲义并使用临时数据库。请勿在生产环境执行测试。
 
-已单独启用本机 Qwen 与 BGE 时，可追加以下验证。报告与截图使用合成内容。
+上述命令不启用计费的生成服务。以下命令仅用于另行授权的合成数据验证。首次用 `init` 设置获准的请求次数上限，将 `N` 替换为授权数量，已有计数时跳过初始化。多个进程和工作目录须用 `MP_EVAL_LEDGER` 指向同一个计数文件，可用 `MP_DEEPSEEK_KEY_FILE` 指定本机密钥文件路径。失败、重试、查询型号均计次。上限约束的是验收脚本中的请求数，日常使用和提供商账单由使用者另行管理。
 
 ~~~sh
-.venv/bin/python tools/smoke_learning.py
-.venv/bin/python -m tests.learning.course.probe
-.venv/bin/python tools/check_browser.py --models --screenshots
+.venv/bin/python -m tools.deepseek init --limit N
+.venv/bin/python -m tools.deepseek status
+.venv/bin/python tools/smoke_learning.py --deepseek
+.venv/bin/python -m tests.learning.course.probe --deepseek
+.venv/bin/python tools/check_browser.py --deepseek --screenshots
 ~~~
 
 含完整 Git 历史时，运行 `.venv/bin/python tools/smoke_upgrade.py` 可在独立数据库上从已发布的 M2 版本升级并验证旧空间归属。

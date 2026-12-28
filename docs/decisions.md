@@ -83,6 +83,8 @@ part1 与管理员、课堂专项 Agent 并行实现，part2、独立需求与�
 
 BR-13 在签发、重发、回看、模型调用和流式输出时复核。受限请求只给经检查的方向。直接检索及回看按资料版本核查，跨点复现受限题文时仅隐藏相关内容。part3 及题库、教练专项按 V3.3 图 2-4、3-9、3-20 验证，详见[课程接口](../learning/course/README.md)、[复核与限制](../evidence/M3/DEV-009/verification.md)和[M4 合成输入](../fixtures/m4/learning-origin.json)。
 
+M3 联调期间调整了启动与验收流程。默认用无权重词元向量和 FTS5，复用系统 Tesseract。生成使用服务端配置的 DeepSeek，未配置时保留手工流程。历史 M1、M2 的本地推理样本只说明当时的结果。新验收必须显式授权，测试入口共用 SQLite 计数，发送前原子预留额度，失败、重试及型号发现各计一次。密钥、计数库与原始样本不入库。设置只展示部署准入且获服务确认的备选型号。
+
 ### DEV-010
 
 [#10](https://github.com/mizusawa-matsuri937/MasteryPath/issues/10)　实现微信小程序学习、登录与到期摘要 · [交付条件](tasks.md#dev-010)

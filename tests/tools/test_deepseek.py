@@ -39,13 +39,13 @@ def test_probe_is_opt_in_and_does_not_inherit_other_endpoints(isolated, monkeypa
     assert not isolated.exists()
     quota.create(isolated, 1)
     deepseek.configure_probe(shell)
-    assert shell == dict(
-        MP_REMOTE_ENABLED="1",
-        MP_LLM_BASE_URL=HOST,
-        MP_LLM_API_KEY="test-only",
-        MP_LLM_MODEL="deepseek-flash",
-        MP_EVAL_LEDGER=str(isolated),
-    )
+    assert shell == {
+        "MP_REMOTE_ENABLED": "1",
+        "MP_LLM_BASE_URL": HOST,
+        "MP_LLM_API_KEY": "test-only",
+        "MP_LLM_MODEL": "deepseek-flash",
+        "MP_EVAL_LEDGER": str(isolated),
+    }
     assert quota.status(isolated) == (0, 1)
     quota.charge(isolated, httpx.Request("POST", URL))
     with pytest.raises(SystemExit):
@@ -78,7 +78,7 @@ def test_charge_before_network_even_when_provider_fails_or_redirects(isolated):
     for code in ("PROVIDER_TIMEOUT", "PROVIDER_UNAVAILABLE"):
         with pytest.raises(ProviderError, match=code):
             endpoint.post({}, 0.1)
-    assert list(Chat(endpoint, "sample").stream([dict(role="user", content="hello")])) == ["ok"]
+    assert list(Chat(endpoint, "sample").stream([{"role": "user", "content": "hello"}])) == ["ok"]
     with pytest.raises(ProviderError, match="VERIFICATION_LIMIT"):
         endpoint.post({}, 0.1)
     assert seen == ["/chat/completions"] * 3
