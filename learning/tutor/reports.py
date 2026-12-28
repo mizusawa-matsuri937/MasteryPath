@@ -1,4 +1,4 @@
-"""报错绑定原回答或题卡版本。只有本人私人路径的 AI 题能由本人提交纠正稿。"""
+"""报错绑定原版本。私人路径及本人同类练习中的生成题可以修订，教师题只能反馈。"""
 
 import json
 from sqlite3 import Connection, Row
@@ -7,10 +7,9 @@ from typing import Self
 from fastapi import APIRouter
 from pydantic import Field, field_validator, model_validator
 
-from learning.providers.remote import ProviderError
+from learning.providers.remote import ProviderError, safe_for_chunk_export
 from server.context import ApiError, Current, denied, identifier, timestamp
 from server.inputs import Input, ObjectId, require_content
-from server.workspace import require_path
 
 from . import cards, identity, shared
 from .records import Question
@@ -59,59 +58,95 @@ def _answer_source(db: Connection, learner: str, answer_id: str) -> Question:
     return Question.from_row(row)
 
 
+def _binding(db: Connection, learner: str, row: Row) -> Row:
+    saved = db.execute(
+        """SELECT * FROM attempts WHERE id=? AND learner_id=? AND scope_id=?
+           AND point_id=? AND card_version=?""",
+        (row["attempt_id"], learner, row["scope_id"], row["point_id"], row["version"]),
+    ).fetchone()
+    if not saved:
+        raise denied()
+    return saved
+
+
+def _redact(entry: dict) -> dict:
+    return {**entry, "reason": "作业限制期间暂不展示反馈正文。"}
+
+
 def _view(db, learner, row, now):
     from learning.course import policy
 
     scope = row["scope_id"]
     kind = shared.require_learning_scope(db, learner, scope)
-    if row["answer_id"]:
-        question = _answer_source(db, learner, row["answer_id"])
-        auth = question.check(db, learner, now, active=False)
-        attempt = question.attempt
-    else:
-        attempt = row["attempt_id"]
-        auth = shared.authorize(db, learner, scope, row["point_id"], None, attempt, now, active=False)
+    source = (
+        "SELECT topic FROM paths WHERE id=?" if kind == "PATH" else "SELECT name FROM courses WHERE id=?"
+    )
+    point = shared.assessment().require_point(db, learner, scope, row["point_id"], active=False)
     entry = {
         "id": row["id"],
-        "scopeId": row["scope_id"],
+        "scopeId": scope,
+        "scopeName": db.execute(source, (scope,)).fetchone()[0],
         "pointId": row["point_id"],
+        "pointName": point["name"],
         "version": row["version"],
         "reason": row["reason"],
         "createdAt": timestamp(row["created_at"]),
         "status": row["status"],
         "quarantined": bool(row["quarantined"]),
+        "canCorrect": False,
     }
     if row["answer_id"]:
         entry["answerId"] = row["answer_id"]
-    if row["attempt_id"]:
-        entry["attemptId"] = row["attempt_id"]
-    if auth["assignmentId"]:
-        entry["assignmentId"] = auth["assignmentId"]
+        question = _answer_source(db, learner, row["answer_id"])
+        assignment, attempt = question.assignment, question.attempt
+    else:
+        binding = _binding(db, learner, row)
+        assignment, attempt = binding["assignment_id"], binding["id"]
+        entry["attemptId"] = attempt
+        if binding["mistake_id"]:
+            entry["mistakeId"] = binding["mistake_id"]
+    if assignment:
+        entry["assignmentId"] = assignment
+    try:
+        auth = (
+            question.check(db, learner, now, active=False)
+            if row["answer_id"]
+            else shared.authorize(
+                db, learner, scope, row["point_id"], assignment, attempt, now, active=False
+            )
+        )
+    except ApiError as exc:
+        if exc.code == "ANSWER_RESTRICTED":
+            return _redact(entry)
+        raise
     if auth["restricted"] or policy.protected_text(
-        db, learner, scope, row["reason"], now, assignment_id=auth["assignmentId"], attempt_id=attempt
+        db, learner, scope, row["reason"], now, assignment_id=assignment, attempt_id=attempt
     ):
-        entry["reason"] = "作业限制期间暂不展示反馈正文。"
-        return entry
+        return _redact(entry)
     if row["attempt_id"]:
         submission = shared.readable_attempt(db, learner, attempt, now)
         if not submission:
-            entry["reason"] = "作业限制期间暂不展示反馈正文。"
-            return entry
+            return _redact(entry)
         card = submission["card"]
-        if not policy.protected_text(
-            db,
-            learner,
-            scope,
-            cards.content(card),
-            now,
-            assignment_id=auth["assignmentId"],
-            attempt_id=attempt,
+        if policy.protected_text(
+            db, learner, scope, cards.content(card), now, assignment_id=assignment, attempt_id=attempt
         ):
-            entry["card"] = card
-    if kind == "PATH" and row["correction"]:
-        entry["correction"] = json.loads(row["correction"])
+            return _redact(entry)
+        entry["card"] = card
+    if row["correction"] and (kind == "PATH" or entry.get("mistakeId")):
+        correction = json.loads(row["correction"])
+        if not policy.protected_text(db, learner, scope, cards.content(correction), now):
+            entry["correction"] = correction
     if row["replacement"]:
         entry["replacementVersion"] = row["replacement"]
+    if row["quarantined"] and point["active"]:
+        try:
+            _editable(db, learner, row["id"], now)
+        except ApiError as exc:
+            if exc.status not in (403, 409):
+                raise
+        else:
+            entry["canCorrect"] = True
     return entry
 
 
@@ -199,13 +234,33 @@ def reports(session: Current, scopeId: ObjectId | None = None):
 
 def _editable(db, learner, report_id, now):
     row = _record(db, learner, report_id)
-    require_path(db, learner, row["scope_id"])
+    kind = shared.require_learning_scope(db, learner, row["scope_id"])
+    if kind == "COURSE":
+        binding = _binding(db, learner, row)
+        if not binding["mistake_id"] or binding["source"] not in ("SIMILAR", "REVIEW"):
+            raise denied()
+        from learning.mistakes import records
+
+        mistake = records.require_mistake(db, learner, binding["mistake_id"])
+        if mistake["point_id"] != row["point_id"]:
+            raise ApiError(409, "POINT_CHANGED", "原错题已更正知识点，请在新知识点练习。")
+        if records.restricted(db, mistake, now):
+            raise shared.restricted_error()
+    else:
+        shared.assessment().require_point(db, learner, row["scope_id"], row["point_id"])
     if not row["quarantined"] or not row["attempt_id"] or row["status"] == "RESOLVED":
         raise ApiError(409, "REPORT_CLOSED", "当前记录不能修订。")
     card = shared.assessment().get_attempt(db, learner, row["attempt_id"], now)["card"]
     if card["origin"] != "AI" or card["cardVersion"] != row["version"] or card["status"] != "REPORTED":
         raise denied()
     return row, card
+
+
+def _check_revision(db, learner, scope, candidate, now):
+    from learning.course import policy
+
+    if policy.protected_text(db, learner, scope, cards.content(candidate), now):
+        raise shared.restricted_error()
 
 
 @router.post("/reports/{report_id}/correct")
@@ -217,6 +272,7 @@ def correct(report_id: str, data: cards.Candidate, session: Current):
             raise ApiError(422, "INVALID_CARD", "修订时应保留原题型。")
         candidate = data.model_dump()
         shared.assessment().validate_card(candidate)
+        _check_revision(db, learner, card["scopeId"], candidate, now)
         db.execute(
             "UPDATE learning_reports SET correction=?,corrected_at=?,status='CORRECTED' WHERE id=?",
             (json.dumps(candidate, ensure_ascii=False), now, report_id),
@@ -258,12 +314,18 @@ def _verify_open(chat, candidate: dict, solution: str) -> bool:
 @router.post("/reports/{report_id}/review")
 def review(report_id: str, session: Current, confirm: Confirm | None = None):
     with session.transaction() as (db, learner):
-        row, _ = _editable(db, learner, report_id, session.services.clock())
+        now = session.services.clock()
+        row, _ = _editable(db, learner, report_id, now)
         if row["status"] != "CORRECTED" or not row["correction"]:
             raise ApiError(409, "CORRECTION_REQUIRED", "请先提交修订稿。")
         point = shared.require_point(db, learner, row["scope_id"], row["point_id"])
+        candidate = json.loads(row["correction"])
+        _check_revision(db, learner, row["scope_id"], candidate, now)
+        if not safe_for_chunk_export(
+            [point["name"], candidate["stem"], *(opt["text"] for opt in candidate["options"])]
+        ):
+            raise ApiError(422, "UNSAFE_INPUT", "题面可能含个人信息，请去除后再复核。")
         chat = shared.get_chat(db)
-    candidate = json.loads(row["correction"])
     try:
         answer = cards.independent_answer(chat, point["name"], candidate)
         accepted = (
@@ -287,6 +349,7 @@ def review(report_id: str, session: Current, confirm: Confirm | None = None):
             or updated["name"] != point["name"]
         ):
             raise ApiError(409, "REVISION_CONFLICT", "题目或知识点有更新，请重新复核。")
+        _check_revision(db, learner, row["scope_id"], candidate, now)
         group_key, versions = identity.related(db, learner, card)
         # 包括旧数据库中尚未同步暂停的兄弟版。所有替代关系与报告状态一并写入。
         for version in versions:
