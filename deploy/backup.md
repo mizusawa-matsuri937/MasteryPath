@@ -34,3 +34,19 @@ systemctl list-timers masterypath-backup.timer
 ```
 
 每天北京时间 02:10 开始全备。停机错过的任务会在定时器恢复后补做当日备份，无法补回过去日期的数据。使用 `journalctl -u masterypath-backup.service` 检查失败，定期在独立路径演练恢复。测试未在开发机启用系统定时任务。
+
+## 迭代二的每日快照和两轮恢复验收
+
+仍使用同一日备命令和七个北京时间自然日的轮换规则。新快照采用 `masterypath/full/v2` 清单，除原件、版本和学习历史外，记录账号、资质、课程、成员、作业、配置、错题、错题轮次、微信绑定与投递账本等已存在表的计数。另按稳定顺序计算作答、当前排期及历史引用的核对摘要，不在清单中写入学生、题面、凭据或具体答案。恢复兼容迭代一旧清单。摘要用于发现损坏，快照与清单都应放在独立、受保护的存储上。
+
+在仓库根目录运行下列脚本。将示例目录和日期换成实际备份位置。两次恢复必须使用不同的新目标。两种模式都检查全库完整性、外键、快照与原件，重建新目标中的 FTS5，再核对生效索引、实际作答、在排轮次及历史出处。原备份不受修改。
+
+~~~sh
+.venv/bin/python -m deploy.recovery --iteration 1 --snapshot .local/first/full-2026-12-30 --destination .local/restore-first.sqlite3
+.venv/bin/python -m deploy.recovery --iteration 2 --snapshot .local/second/full-2026-12-30 --destination .local/restore-second.sqlite3
+.venv/bin/python -m pytest -q tests/server/reports/test_recovery.py tests/server/test_backup.py
+~~~
+
+第一条接受迭代一的正式 001～005。第二条接受 001～009 账号课程阶段或包含 010 和 011 的完整迭代二。单独拼入微信或错题迁移的中间状态不能作为完整迭代二交付。恢复后若需要升级，先备存恢复副本，设置 `MP_DB` 指向另一份工作副本，再按目标代码运行迁移。回退旧版本时切回原快照和与其匹配的代码，禁止删除已应用的迁移记录来绕过校验。
+
+正式切换时先停止写入及通知任务。在目标库核验备份后的授权变更、账户停用、密码与会话撤销和投递状态。未能核实时保持隔离，防止旧凭据或已退订授权恢复生效。恢复演练不会连接微信，不会发送通知。完整迭代二演练另校验错题原图、练习轮次及发送结果。
