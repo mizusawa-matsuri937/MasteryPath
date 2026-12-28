@@ -1,0 +1,55 @@
+"""普通注册和部署初始化共用一条创建路径。"""
+
+from sqlite3 import Connection, Row
+
+from server.context import ApiError, identifier, timestamp
+
+from . import audit
+from .passwords import Registration
+
+
+def account_view(row: Row) -> dict:
+    return {
+        "id": row["id"],
+        "username": row["username"],
+        "displayName": row["display_name"],
+        "isAdmin": bool(row["is_admin"]),
+    }
+
+
+def management_view(row: Row, now: int) -> dict:
+    until = row["locked_until"]
+    return account_view(row) | {
+        "qualification": row["qualification"],
+        "disabled": bool(row["disabled"]),
+        "lockedUntil": timestamp(until) if until and until > now else None,
+    }
+
+
+def create(db: Connection, data: Registration, digest: str, now: int, *, admin: bool = False) -> Row:
+    if db.execute("SELECT 1 FROM accounts WHERE username=?", (data.username,)).fetchone():
+        raise ApiError(409, "USERNAME_TAKEN", "此账号名已使用。")
+    learner, account = identifier(), identifier()
+    db.execute("INSERT INTO learners(id,created_at) VALUES(?,?)", (learner, now))
+    db.execute(
+        """INSERT INTO accounts(id,learner_id,username,display_name,password_digest,is_admin,created_at)
+                   VALUES(?,?,?,?,?,?,?)""",
+        (account, learner, data.username, data.displayName, digest, int(admin), now),
+    )
+    audit(
+        db,
+        learner,
+        "ACCOUNT_CREATED",
+        account,
+        now,
+        reason="部署初始化管理员" if admin else "普通账号注册",
+        after={"isAdmin": admin},
+    )
+    return db.execute("SELECT * FROM accounts WHERE id=?", (account,)).fetchone()
+
+
+def revoke(db: Connection, account_id: str, now: int) -> None:
+    db.execute(
+        "UPDATE account_sessions SET revoked_at=? WHERE account_id=? AND revoked_at IS NULL",
+        (now, account_id),
+    )

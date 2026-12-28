@@ -54,7 +54,21 @@ def find_learner(db: Connection, digest: str, now: int) -> str | None:
     row = db.execute(
         "SELECT learner_id FROM sessions WHERE token_hash=? AND expires_at>?", (digest, now)
     ).fetchone()
-    return row["learner_id"] if row else None
+    if row:
+        return row["learner_id"]
+    # 独立的旧版资料测试只装有匿名会话。不存在账号结构时绝不认定登录身份。
+    if not db.execute(
+        "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='account_sessions'"
+    ).fetchone():
+        return None
+    member = db.execute(
+        """SELECT a.learner_id,a.disabled,s.revoked_at FROM account_sessions s
+           JOIN accounts a ON a.id=s.account_id WHERE s.token_hash=? AND s.expires_at>?""",
+        (digest, now),
+    ).fetchone()
+    if member and member["disabled"]:
+        raise ApiError(403, "ACCOUNT_DISABLED", "账号已被禁用，请联系管理员。")
+    return member["learner_id"] if member and member["revoked_at"] is None else None
 
 
 @dataclass(frozen=True)
@@ -71,11 +85,14 @@ class Services:
 class Session:
     services: Services
     digest: str
+    expected: str | None = None
 
     def learner(self, db: Connection) -> str:
         learner_id = find_learner(db, self.digest, self.services.clock())
         if not learner_id:
             raise ApiError(401, "SESSION_REQUIRED", "当前会话已失效，请刷新后重试。")
+        if self.expected is not None and self.expected != learner_id:
+            raise ApiError(409, "SESSION_CHANGED", "当前身份已变化，请重新加载。")
         return learner_id
 
     @contextmanager
@@ -85,7 +102,11 @@ class Session:
 
 
 def current_session(request: Request) -> Session:
-    return Session(request.app.state.services, session_hash(request.cookies.get(COOKIE_NAME, "")))
+    return Session(
+        request.app.state.services,
+        session_hash(request.cookies.get(COOKIE_NAME, "")),
+        request.headers.get("x-mp-learner"),
+    )
 
 
 Current = Annotated[Session, Depends(current_session)]
