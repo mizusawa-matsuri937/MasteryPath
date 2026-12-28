@@ -43,6 +43,10 @@ part3 开发 Agent 用合成讲义、真实本机 BGE、Qwen 和 Tesseract 检�
 
 [#5](https://github.com/mizusawa-matsuri937/MasteryPath/issues/5)　统一题卡判分、个人进度与复习历史 · [交付条件](tasks.md#dev-005)
 
+2026-12-28 · UC-04、UC-10 统一以服务端作答标识识别一轮。按原文区分重交和冲突，判分匹配时才规范简答空白。有效判分与进度、历史排期、关联错题更新在同一个写事务中，教练在提交后独立观察。整数保存掌握度与难度系数，同毫秒按落库序号排序。首次实际到期与后续改期分别记录，未打开清单也可反算完成率。见[接入说明](../server/assessment/README.md)和[交接样例](../fixtures/m3/assessment.json)。
+
+业务、原件、索引和引用由同一数据库快照恢复。每日首份完整快照保留七个北京时间自然日，恢复写入新路径并复查完整性。参见[备份演练](../deploy/backup.md)与[验证记录](../evidence/M2/DEV-005/verification.md)。
+
 ### DEV-006
 
 [#6](https://github.com/mizusawa-matsuri937/MasteryPath/issues/6)　接入地图生成、资料问答与可恢复的 AI 教练 · [交付条件](tasks.md#dev-006)
