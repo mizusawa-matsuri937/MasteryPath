@@ -29,8 +29,9 @@ def feedback(answer: Row, version: Row, view: access.Visibility) -> dict:
         "dueAt": timestamp(answer["due_at"]) if answer["due_at"] is not None else None,
         "savedAt": timestamp(answer["saved_at"]),
     }
-    if version["direction"]:
-        data["direction"] = version["direction"]
+    direction = view.safe_direction if view.safe_direction is not None else version["direction"]
+    if direction:
+        data["direction"] = direction
     if view.can_explain:
         if version["correct_answer"]:
             data["correctAnswer"] = version["correct_answer"]

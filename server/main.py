@@ -24,6 +24,7 @@ from .context import (
     session_hash,
     system_time,
 )
+from .courses.routes import router as course_router
 from .db import ROOT, Database
 from .http import ApiBoundary, install_error_handlers
 from .identity import auth, sessions
@@ -46,6 +47,7 @@ def create_app(
     routers = [
         auth.router,
         settings.router,
+        course_router,
         workspace.router,
         libraries.router,
         documents.router,
@@ -55,6 +57,11 @@ def create_app(
     hooks = [deactivate]
     if on_deactivate:
         hooks.append(on_deactivate)
+    revoke = None
+    if include_learning and find_spec("learning.course"):
+        from learning import course
+
+        routers.append(course.router)
     if include_learning and find_spec("learning.tutor"):
         from learning import tutor
 
@@ -64,6 +71,7 @@ def create_app(
 
         routers.append(coach.router)
         hooks.append(coach.deactivate)
+        revoke = getattr(coach, "revoke", None)
         if observe is None:
             observe = coach.observe
 
@@ -80,7 +88,7 @@ def create_app(
 
             selected = create_engine()
         migrate(db, migration_dirs)
-        app.state.services = Services(db, selected, clock or system_time, on_disabled, observe)
+        app.state.services = Services(db, selected, clock or system_time, on_disabled, observe, revoke)
         yield
 
     app = FastAPI(

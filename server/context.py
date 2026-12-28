@@ -79,6 +79,7 @@ class Services:
     # M2 在原事务中撤销停用点的排期。回调不得另行提交。
     on_deactivate: DeactivateHook | None = None
     observe: ObserveHook | None = None
+    revoke: Callable[[Connection, str, int, str | None], None] | None = None
 
 
 @dataclass(frozen=True)
