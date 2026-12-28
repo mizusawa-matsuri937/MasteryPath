@@ -1,0 +1,10 @@
+[Unit]
+Description=Back up MasteryPath at 02:10 Beijing time
+
+[Timer]
+OnCalendar=*-*-* 02:10:00 Asia/Shanghai
+Persistent=true
+Unit=masterypath-backup.service
+
+[Install]
+WantedBy=timers.target
