@@ -1,0 +1,116 @@
+{
+  "version": "0.3",
+  "purpose": "M1 到 M2 的合成输入与期望。时间与内部绑定只由测试服务端注入，客户端不发送。",
+  "clock": {
+    "zone": "Asia/Shanghai",
+    "savedAt": "2026-12-30T19:00:00+08:00",
+    "utcMillis": 1798628400000,
+    "beforeDue": "2026-12-30T19:09:00+08:00",
+    "atDue": "2026-12-30T19:10:00+08:00",
+    "afterFirstSuccess": "2026-12-31T19:10:00+08:00",
+    "afterSecondSuccess": "2027-01-06T19:10:00+08:00"
+  },
+  "initial": {
+    "learnerId": "a",
+    "scopeId": "path-a",
+    "pointId": "point-a",
+    "mastery": 0.7,
+    "factor": 2.5,
+    "threshold": 0.8,
+    "consecutiveSuccess": 0
+  },
+  "issue": {
+    "learnerId": "a",
+    "scopeId": "path-a",
+    "pointId": "point-a",
+    "source": "COACH",
+    "runId": "run-12",
+    "card": {
+      "kind": "SINGLE",
+      "cardVersion": "card-1-v1",
+      "stem": "调度器从哪种状态的任务中选出下一个运行者？",
+      "options": [{"label": "A", "text": "就绪"}, {"label": "B", "text": "阻塞"}],
+      "correctAnswer": "A",
+      "explanation": "就绪任务已具备运行条件，等待获得处理器。",
+      "direction": "结合各状态是否具备运行条件判断。"
+    }
+  },
+  "publicCard": {
+    "attemptId": "attempt-1",
+    "scopeId": "path-a",
+    "pointId": "point-a",
+    "source": "COACH",
+    "runId": "run-12",
+    "cardVersion": "card-1-v1",
+    "kind": "SINGLE",
+    "stem": "调度器从哪种状态的任务中选出下一个运行者？",
+    "options": [{"label": "A", "text": "就绪"}, {"label": "B", "text": "阻塞"}]
+  },
+  "submit": {"attemptId": "attempt-1", "answer": "B"},
+  "feedback": {
+    "attemptId": "attempt-1",
+    "result": "incorrect",
+    "answer": "B",
+    "correctAnswer": "A",
+    "explanation": "就绪任务已具备运行条件，等待获得处理器。",
+    "direction": "结合各状态是否具备运行条件判断。",
+    "mastery": 0.6,
+    "dueAt": "2026-12-30T19:10:00+08:00"
+  },
+  "savedEvent": {
+    "learnerId": "a",
+    "scopeId": "path-a",
+    "pointId": "point-a",
+    "attemptId": "attempt-1",
+    "cardVersion": "card-1-v1",
+    "runId": "run-12",
+    "result": "incorrect",
+    "mastery": 0.6,
+    "dueAt": "2026-12-30T19:10:00+08:00",
+    "savedAt": "2026-12-30T19:00:00+08:00"
+  },
+  "reviewsBeforeDue": {"items": []},
+  "reviewsAtDue": {
+    "items": [{
+      "roundId": "round-1",
+      "scopeKind": "PATH",
+      "scopeId": "path-a",
+      "scopeName": "操作系统",
+      "pointId": "point-a",
+      "pointName": "进程调度",
+      "dueAt": "2026-12-30T19:10:00+08:00",
+      "overdue": false,
+      "mastery": 0.6
+    }]
+  },
+  "replay": {
+    "same": {"request": {"attemptId": "attempt-1", "answer": "B"}, "status": 200, "newResults": 0, "newRounds": 0},
+    "conflict": {"request": {"attemptId": "attempt-1", "answer": "A"}, "status": 409, "newResults": 0, "newRounds": 0},
+    "activeRetry": {"method": "POST", "url": "/attempts/attempt-1/retry", "status": 201, "attemptId": "attempt-2"},
+    "writeFailure": {"status": 503, "mastery": 0.7, "newResults": 0, "newRounds": 0, "observations": 0}
+  },
+  "selfCard": {
+    "method": "POST",
+    "url": "/paths/path-a/cards",
+    "request": {
+      "pointId": "point-a", "kind": "SHORT", "stem": "请写出先到先服务的英文缩写。",
+      "correctAnswer": "FCFS", "explanation": "First Come, First Served。"
+    },
+    "source": "SELF",
+    "status": 201
+  },
+  "serverSources": [
+    {"source": "TUTOR", "learnerId": "a", "scopeId": "path-a", "pointId": "point-a"},
+    {"source": "SELF", "learnerId": "a", "scopeId": "path-a", "pointId": "point-a"},
+    {"source": "COACH", "learnerId": "a", "scopeId": "path-a", "pointId": "point-a", "runId": "run-12"},
+    {"source": "ASSIGNMENT", "learnerId": "a", "scopeId": "course-a", "pointId": "cp-a", "assignmentId": "hw-1"},
+    {"source": "SIMILAR", "learnerId": "a", "scopeId": "course-a", "pointId": "cp-a", "assignmentId": "hw-1", "mistakeId": "m-1"},
+    {"source": "REVIEW", "learnerId": "a", "scopeId": "course-a", "pointId": "cp-a", "assignmentId": "hw-1", "mistakeId": "m-1"}
+  ],
+  "reviewPractice": {
+    "method": "POST",
+    "url": "/reviews/round-1/practice",
+    "status": 201,
+    "rule": "当前到期且仍有权限时，仅签发本人同范围同点的可用计分卡。若存在作业或错题来源，保留原始绑定并重验最新提交权限及答案可见性。没有可用题时不改原轮次。"
+  }
+}

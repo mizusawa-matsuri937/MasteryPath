@@ -19,6 +19,10 @@
 
 [#2](https://github.com/mizusawa-matsuri937/MasteryPath/issues/2)　建立个人空间服务，持久化路径、地图和资料归属 · [交付条件](tasks.md#dev-002)
 
+个人空间用独立的学习者标识保存，浏览器只持有随机 HttpOnly 会话。路径修订、关联变更、知识点停用通知与地图历史共用写事务。原件在同库按版本保存，解析和外部调用在写事务外执行，切换前复核所有者、最新候选和同版重试代次。
+
+开发 Agent 依据 V3.3 图 3-10、3-14 对照契约，通过临时 SQLite、授权负例、8 个并发修订及真实进程重启复核。独立审查发现的零宽主题与 UTF-16 文件问题已修复。见[验证记录](../evidence/M1/DEV-002/verification.md)与[M2 题卡及复习样例](../fixtures/m2/assessment.json)。
+
 ### DEV-003
 
 [#3](https://github.com/mizusawa-matsuri937/MasteryPath/issues/3)　实现资料解析、版本索引与授权检索 · [交付条件](tasks.md#dev-003)
