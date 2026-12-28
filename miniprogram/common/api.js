@@ -31,7 +31,15 @@ function replace(next) {
     if (item.task && item.task.abort) item.task.abort()
   })
 }
-function clear() { replace({ cookie: '', id: '', account: null }) }
+function updateBadge(items) {
+  const size = Array.isArray(items) ? items.length : 0
+  if (size && wx.setTabBarBadge) wx.setTabBarBadge({ index: 1, text: size > 99 ? '99+' : String(size) })
+  if (!size && wx.removeTabBarBadge) wx.removeTabBarBadge({ index: 1 })
+}
+function clear() {
+  replace({ cookie: '', id: '', account: null })
+  if (typeof wx !== 'undefined') updateBadge([])
+}
 function requireLogin(next) {
   if (session.account) return true
   const target = ['reviews', 'account'].includes(next) ? next : 'home'
@@ -170,4 +178,4 @@ function stamp(iso) {
 function percent(value) { return Number.isFinite(value) ? Math.round(value * 100) + '%' : '未练习' }
 
 module.exports = { request, send, upload, download, requireLogin, learnerId, account, errorText,
-  start, authorize, logout, clear, url, stamp, percent }
+  start, authorize, logout, clear, updateBadge, url, stamp, percent }
