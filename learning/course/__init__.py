@@ -2,7 +2,9 @@
 
 from fastapi import APIRouter
 
-from . import assignments
+from . import assignments, bank, catalog
 
 router = APIRouter()
+router.include_router(catalog.router)
+router.include_router(bank.router)
 router.include_router(assignments.router)
