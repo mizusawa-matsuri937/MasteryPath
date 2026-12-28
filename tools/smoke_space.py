@@ -25,7 +25,9 @@ def free_address():
 
 
 @contextmanager
-def service(client, db: Path, embedding: str | None, *, local_chat: bool = False):
+def service(
+    client, db: Path, embedding: str | None, *, local_chat: bool = False, clock: Path | None = None
+):
     # Never inherit an external credential, custom data directory or model from a developer's shell.
     env = {
         k: os.environ[k] for k in ("PATH", "LANG", "LC_ALL", "TMPDIR", "SYSTEMROOT") if k in os.environ
@@ -48,6 +50,20 @@ def service(client, db: Path, embedding: str | None, *, local_chat: bool = False
         "--log-level",
         "warning",
     ]
+    if clock:
+        # The test-only server checks that MP_DB is separate. The application has no clock route.
+        env.pop("MP_DB")
+        cmd = [
+            sys.executable,
+            "-m",
+            "tests.server.clocked_app",
+            "--database",
+            str(db),
+            "--clock-file",
+            str(clock),
+            "--port",
+            str(client.base_url.port),
+        ]
     process = subprocess.Popen(cmd, cwd=ROOT, env=env)
     try:
         deadline = time.monotonic() + 20
