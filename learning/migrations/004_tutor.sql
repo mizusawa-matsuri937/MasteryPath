@@ -35,6 +35,8 @@ CREATE TABLE tutor_answers (
     notice TEXT,
     generated_at INTEGER NOT NULL,
     model TEXT NOT NULL,
+    -- 记录全部送模依赖，与前端可点击的引用分开，支持跨轮复查及已删除来源的隐藏。
+    dependencies TEXT NOT NULL DEFAULT '[]' CHECK(json_valid(dependencies) AND json_type(dependencies)='array'),
     attempt_id TEXT UNIQUE REFERENCES attempts(id)
 );
 CREATE TABLE tutor_citations (

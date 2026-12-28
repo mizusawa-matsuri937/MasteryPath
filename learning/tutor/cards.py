@@ -64,6 +64,12 @@ def generate(chat: Chat, point_name: str, kind: Kind = "SINGLE", context: str = 
         '结构为 {"kind":"题型","stem":"题干","options":[{"label":"A","text":"选项正文"}],'
         '"correctAnswer":"答案","explanation":"解析","direction":"方向"}。'
     )
+    if kind == "SINGLE":
+        system += (
+            "单选 options 必须恰为四个对象，禁止纯字符串数组。保持下面的键和标签，替换具体内容："
+            '[{"label":"A","text":"第一项"},{"label":"B","text":"第二项"},'
+            '{"label":"C","text":"第三项"},{"label":"D","text":"第四项"}]。'
+        )
     prompt = json.dumps({"知识点": point_name, "参考内容": context}, ensure_ascii=False)
     response = chat.complete(
         [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
@@ -104,6 +110,28 @@ def issue_generated(
         (scope_id, point_id, stem_key(candidate["stem"])),
     ).fetchone():
         raise ApiError(409, "CARD_REPORTED", "这道题已被报错并暂停推荐，请重新生成。")
+    # 同一学习者在同一知识点收到完全相同的生成题时复用版本，作答标识仍由服务端新签。
+    # 否则报错第一张后，复习仍可推荐内容相同但标识不同的第二张。
+    canonical = shared.assessment().validate_card(candidate)
+    existing = db.execute(
+        """SELECT id,options FROM card_versions
+           WHERE created_by=? AND scope_id=? AND point_id=? AND status='ACTIVE' AND origin='AI'
+             AND stem=? AND kind=? AND correct_answer IS ? AND explanation IS ? AND direction IS ?""",
+        (
+            learner_id,
+            scope_id,
+            point_id,
+            canonical["stem"],
+            canonical["kind"],
+            canonical["correctAnswer"],
+            canonical["explanation"],
+            canonical["direction"],
+        ),
+    )
+    for old in existing:
+        if json.loads(old["options"]) == canonical["options"]:
+            candidate = {"cardVersion": old["id"]}
+            break
     return shared.assessment().issue(
         db,
         learner_id=learner_id,
