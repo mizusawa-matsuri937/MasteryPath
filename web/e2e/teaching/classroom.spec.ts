@@ -115,7 +115,7 @@ async function publish(teacher: Page, course: string) {
 }
 
 async function answer(student: Page, value: string) {
-  await student.getByLabel('我的答案', { exact: true }).fill(value)
+  await student.getByRole('textbox', { name: '我的答案', exact: true }).fill(value)
   const submission = student.waitForResponse(api + '/attempts/submit')
   await button(student, '提交答案').click()
   const response = await submission
@@ -214,6 +214,13 @@ test('课件与 Excel 确认入库，延期后导师和教练只给提示，同�
     const originalTask = '/assignments/' + assignmentId
     await student.goto('/#' + course + originalTask)
     await button(student, '开始作答').click()
+    const draft = student.getByRole('textbox', { name: '我的答案', exact: true })
+    const questions = student.getByRole('navigation', { name: '作业题目' }).getByRole('button')
+    await draft.fill('RR')
+    await questions.nth(1).click()
+    await expect(button(student, '开始作答')).toBeVisible()
+    await questions.first().click()
+    await expect(draft).toHaveValue('RR')
     const saved = await answer(student, 'RR')
     expect(JSON.stringify(saved)).not.toMatch(protectedContent)
     await expect(student.getByText('回答错误', { exact: true })).toBeVisible()
@@ -265,7 +272,7 @@ test('课件与 Excel 确认入库，延期后导师和教练只给提示，同�
     await student.setViewportSize({ width: 1280, height: 800 })
     await heading(student, '调度算法自测').scrollIntoViewIfNeeded()
     await shot(student, 'classroom-closed')
-    await student.getByRole('navigation', { name: '作业题目' }).getByRole('button').nth(1).click()
+    await questions.nth(1).click()
     await expect(student.getByText('本题未作答。')).toBeVisible()
     await expect(student.getByText(/就绪进程已具备运行条件/)).toBeVisible()
     await expect(button(student, '开始作答')).toHaveCount(0)

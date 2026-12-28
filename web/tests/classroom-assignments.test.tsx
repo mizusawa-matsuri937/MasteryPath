@@ -114,3 +114,35 @@ it('discards a late response after leaving the authorized course', async () => {
   expect(screen.queryByText(task.title)).toBeNull()
   expect(screen.queryByText(feedback.answer)).toBeNull()
 })
+
+it('keeps separate unsent answers while switching questions and drops them after losing permission', async () => {
+  const user = userEvent.setup()
+  const second = { ...card, attemptId: 'round-b', cardVersion: 'v2', stem: '轮转调度的缩写？' }
+  const draftTask = { ...task, answeredCount: 0, cardCount: 2, cards: [card, second].map((item, index) => ({
+    ...item, card: item, feedback: null, pointName: '调度' + index, canExplain: false,
+  })) }
+  mock.mockImplementation(async () => Response.json(draftTask))
+  const view = render(<Classroom {...props} course={student} detailId="a" />)
+  const answer = () => screen.findByRole('textbox', { name: '我的答案' })
+  const navigation = () => within(screen.getByRole('navigation', { name: '作业题目' })).getAllByRole('button')
+  await user.type(await answer(), 'FCFS')
+  await user.click(navigation()[1])
+  expect(await answer()).toHaveValue('')
+  await user.type(await answer(), 'RR')
+  await user.click(navigation()[0])
+  expect(await answer()).toHaveValue('FCFS')
+  await user.click(navigation()[1])
+  expect(await answer()).toHaveValue('RR')
+  mock.mockResolvedValueOnce(Response.json({ message: '身份失效' }, { status: 403 }))
+  await user.click(button('刷新作业详情'))
+  expect(await screen.findByRole('alert')).toHaveTextContent('当前课程不可访问')
+  expect(screen.queryByRole('textbox')).toBeNull()
+  await act(async () => { window.dispatchEvent(new Event('focus')) })
+  expect(await answer()).toHaveValue('')
+  await user.click(navigation()[0])
+  expect(await answer()).toHaveValue('')
+  await user.type(await answer(), '新草稿')
+  view.rerender(<Classroom {...props} course={{ ...student, role: 'ASSISTANT' }} detailId="a" />)
+  view.rerender(<Classroom {...props} course={student} detailId="a" />)
+  expect(await answer()).toHaveValue('')
+})
