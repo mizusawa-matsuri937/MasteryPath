@@ -12,7 +12,7 @@ export type Path = PathFields & {
   createdAt?: string
   modules: Module[]
 }
-export type Library = { id: string; name: string }
+export type Library = { id: string; name: string; courseId?: string | null; canManage?: boolean }
 export type VersionStatus =
   | 'PROCESSING' | 'NEEDS_OCR' | 'PENDING_INDEX' | 'READY'
   | 'ARCHIVED' | 'FAILED' | 'SUPERSEDED'

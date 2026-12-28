@@ -41,7 +41,7 @@ export function LibraryPage({ id }: { id: string }) {
   )
 }
 
-function LibraryDetail({ library }: { library: Library }) {
+export function LibraryDetail({ library }: { library: Library }) {
   const { paths, newPath, removeLibrary, notify } = useWorkspace()
   const [deleting, setDeleting] = useState(false)
   const { value, error, loading, reload } = useResource<List<Material>>('/libraries/' + key(library.id) + '/documents')
@@ -61,10 +61,11 @@ function LibraryDetail({ library }: { library: Library }) {
         <h2>{library.name}</h2>
         <div className="tools">
           <IconButton label="刷新资料状态" disabled={loading} onClick={reload}><RefreshCw /></IconButton>
-          <IconButton label="删除资料库" onClick={() => { action.setError(''); setDeleting(true) }}><Trash2 /></IconButton>
+          {!library.courseId && <IconButton label="删除资料库" onClick={() => { action.setError(''); setDeleting(true) }}><Trash2 /></IconButton>}
         </div>
       </div>
-      <div className="library-links">
+      {library.courseId ? <p className="course-library-mode muted">{library.canManage ? '本班成员可读，只有任课教师可维护。' : '仅供本班成员查阅。'}</p> :
+        <div className="library-links">
         {linked.length ? <>
           <small>已关联</small>
           {linked.map(path => <a key={path.id} href={pathHref(path.id)} className="link">
@@ -75,7 +76,7 @@ function LibraryDetail({ library }: { library: Library }) {
           {paths.length ? <a className="link" href="#/">前往学习路径关联<ArrowUpRight /></a>
             : <button className="link" onClick={() => newPath(library.id)}>用这个库创建路径<ArrowUpRight /></button>}
         </>}
-      </div>
+      </div>}
       {loading && <Loading />}
       <Problem message={error} retry={reload} />
       <Documents key={library.id} library={library} items={value?.items} reload={reload} />
@@ -87,8 +88,8 @@ function LibraryDetail({ library }: { library: Library }) {
   )
 }
 
-export function NewLibraryDialog({ onClose, onCreated }: {
-  onClose: () => void; onCreated?: (library: Library) => void
+export function NewLibraryDialog({ onClose, onCreated, courseId }: {
+  onClose: () => void; onCreated?: (library: Library) => void; courseId?: string
 }) {
   const { updateLibrary, notify } = useWorkspace()
   const { busy, run, error, setError } = useAction()
@@ -97,8 +98,9 @@ export function NewLibraryDialog({ onClose, onCreated }: {
     event.preventDefault()
     if (!name.trim()) return setError('请填写资料库名称。')
     void run(async () => {
-      const created = await send<Library>('/libraries', { name: name.trim() })
-      updateLibrary(created)
+      const path = courseId ? '/courses/' + key(courseId) + '/libraries' : '/libraries'
+      const created = await send<Library>(path, { name: name.trim() })
+      if (!courseId) updateLibrary(created)
       onClose()
       if (onCreated) onCreated(created)
       else {
@@ -108,13 +110,13 @@ export function NewLibraryDialog({ onClose, onCreated }: {
     })
   }
   return (
-    <Modal title="新建资料库" onClose={onClose} busy={busy}>
+    <Modal title={courseId ? '新建课程资料库' : '新建资料库'} onClose={onClose} busy={busy}>
       <form onSubmit={submit}>
         <div className="modal-body">
           <label className="field"><span>资料库名称</span>
             <input type="text" className="input" data-initial aria-required="true" maxLength={120}
               value={name} onChange={e => setName(e.target.value)} placeholder="例如，操作系统讲义" disabled={busy} />
-            <small>个人资料库仅自己可见，可关联多条学习路径。</small>
+            <small>{courseId ? '课程资料库仅本班成员可读。' : '个人资料库仅自己可见，可关联多条学习路径。'}</small>
           </label>
           <Problem message={error} />
         </div>
