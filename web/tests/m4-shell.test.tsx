@@ -52,7 +52,7 @@ test('受限作业交卷后或截止重访可记录错题，只携带本轮作�
 })
 
 test('导师带入只给本班问题编号，不透传题干、回答、作业参数或其他问题标识', async () => {
-  const question = { ...origin.question, method: 'NONE', citations: [], text: '仅显示提示', status: 'COMPLETE' }
+  const question = { ...origin.question, method: 'NONE', retrieval: 'UNAVAILABLE', citations: [], text: '仅显示提示', status: 'COMPLETE' }
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ items: [
     question, { ...question, questionId: 'other', assignmentId: 'unrelated' },
   ] })))
@@ -64,6 +64,9 @@ test('导师带入只给本班问题编号，不透传题干、回答、作业�
   const view = render(<Tutor {...props} courseId={card.scopeId} />)
   const link = await screen.findByRole('link', { name: '把问题记入错题本' })
   expect(link).toHaveAttribute('href', '#/mistakes/course-a/new?questionId=question-a')
+  expect(link.closest('article')?.dataset).toMatchObject({
+    status: 'COMPLETE', method: 'NONE', retrieval: 'UNAVAILABLE',
+  })
   view.rerender(<Tutor {...props} />)
   expect(screen.queryByRole('link', { name: '把问题记入错题本' })).not.toBeInTheDocument()
 })

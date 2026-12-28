@@ -122,7 +122,8 @@ export function Tutor({ scopeId, courseId, point, onAnswerReport, onAnswered, on
           const incomplete = turn.status === 'INCOMPLETE'
           const unavailable = hidden.includes(turn.questionId)
           return (
-            <article className="exchange" key={i}>
+            <article className="exchange" key={i} data-status={turn.status}
+              data-method={turn.method} data-retrieval={turn.retrieval}>
               <div className="tutor-question"><MathText text={turn.question} /></div>
               <div className="tutor-answer">
                 <div className="sender"><img src="/mark.svg" alt="" />AI 导师
