@@ -12,7 +12,7 @@ from server.versions import original_bytes, require_source, unavailable
 from .protection import overlap
 
 MAX_TEXT = 100_000
-_TYPE = re.compile(r"\s*[\[【](记忆|流程|概念|设计)[\]】]$")
+_TYPE = re.compile(r"[\[【](记忆|流程|概念|设计)[\]】]$")
 _CHAPTER = re.compile(r"第\s*[一二三四五六七八九十百零〇\d]+\s*章|\d+[、.]\s+\S")
 _SECTION = re.compile(r"第\s*[一二三四五六七八九十百零〇\d]+\s*节|\d+\.\d+\s+\S")
 _POINT = re.compile(r"^(?:[-*+•·]\s*|\d+\.\d+\.\d+\s+|知识点[：:]\s*)")
@@ -70,6 +70,8 @@ def _container(nodes: list[dict], title: str, children: str) -> dict:
         raise ApiError(422, "AMBIGUOUS_OUTLINE", "同层存在重名章或节，请先区分名称。")
     if matches:
         return matches[0]
+    if len(nodes) >= (200 if children == "sections" else 1000):
+        raise ApiError(422, "CATALOG_TOO_LARGE", "每门课最多保存 200 章、1000 节。")
     node = {"title": title, children: []}
     nodes.append(node)
     return node
@@ -80,6 +82,8 @@ def _point(section: dict, name: str, kind: str = "概念") -> None:
         kind = match[1]
         name = name[: match.start()].strip()
     if not any(point["name"] == name for point in section["points"]):
+        if len(section["points"]) >= 500:
+            raise ApiError(422, "CATALOG_TOO_LARGE", "每节最多保存 500 个知识点。")
         section["points"].append({"name": name, "type": kind, "active": True})
 
 

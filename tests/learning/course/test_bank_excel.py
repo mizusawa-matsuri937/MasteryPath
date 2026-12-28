@@ -86,6 +86,9 @@ def test_hidden_tabs_hyperlinks_and_non_template_formats():
     ("path", "change"),
     [
         ("xl/vbaProject.bin", lambda _: b"synthetic"),
+        ("xl/workbook.xml", lambda xml: xml.replace(b"utf-8", b"unknown-encoding")),
+        ("xl/connections.xml", lambda _: b"<connections/>"),
+        ("xl/queryTables/queryTable1.xml", lambda _: b"<queryTable/>"),
         ("xl/externalLinks/externalLink1.xml", lambda _: b"<externalLink/>"),
         ("xl/workbook.xml", lambda xml: b"<!DOCTYPE xml>" + xml.split(b"?>", 1)[1]),
         ("xl/worksheets/sheet1.xml", lambda xml: xml.replace(b"<x:formula1>", b"<x:formula1>1+")),

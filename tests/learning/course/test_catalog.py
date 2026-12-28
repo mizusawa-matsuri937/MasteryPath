@@ -160,3 +160,17 @@ def test_pdf_uses_current_extracted_text_without_model_or_new_ocr(lab):
     draft = lab.client.post(PREVIEW, json={"versionId": source["versionId"]})
     assert draft.status_code == 200 and first_point(draft.json())["name"] == "Scheduling"
     assert lab.client.get(URL).json()["chapters"] == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "\n".join(f"# 章{i}" for i in range(201)),
+        "# 章\n" + "\n".join(f"## 节{i}" for i in range(1001)),
+        "# 章\n## 节\n" + "\n".join(f"- 点{i}" for i in range(501)),
+    ],
+)
+def test_preview_enforces_limits_before_writing(lab, text):
+    response = lab.client.post(PREVIEW, json={"text": text})
+    assert response.status_code == 422 and response.json()["code"] == "CATALOG_TOO_LARGE"
+    assert lab.client.get(URL).json() == {"revision": 0, "chapters": []}
