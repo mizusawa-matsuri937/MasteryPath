@@ -169,6 +169,9 @@ def school(group: ClassGroup, timeline: Timeline, present: datetime):
         for i, student in enumerate(roster):
             card = receive(student, diagnostic["id"], versions["SINGLE"])["card"]
             submit(student, card, "B" if i in (0, 1, 4, 5) else "A")
+    from tools.demo_notebook import seed
+
+    seed(group, timeline, present)
     timeline.time = present - timedelta(hours=18)
     exercise = publish(
         group.teacher,
@@ -201,6 +204,8 @@ def instructions(folder: Path, accounts: dict[str, Account]):
         "",
         "学习者 01 有个人地图、待复习项和未提交的作业。学习者 06 已提交一份待审申请。",
         "教师可在两个班查看目录、题库及作业。助教只在主班维护目录和题库。",
+        "错题本 · 学习者 01 已修正错因并答对一次同类题，下一次进入第 2 轮。",
+        "学习报告 · 选择操作系统原理可见个人复习历史，教师可对照六人班和四人研讨班。",
         "",
         "身份  ·  账号  ·  本机演练口令",
     ]
