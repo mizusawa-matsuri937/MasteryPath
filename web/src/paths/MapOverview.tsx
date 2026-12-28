@@ -81,12 +81,12 @@ export function MapOverview({ path, selectedId, onSelect }: {
           e.currentTarget.classList.remove('mp-panning')
         }}>
         <div className="mp-tree" style={{ fontSize: levels[level] + '%' }}>
-          <strong className="mp-topic">{path.topic}</strong>
+          <strong className="mp-topic" title={path.topic}><span>{path.topic}</span></strong>
           <ol className="mp-branches">
             {path.modules.map((module, index) => (
               <li className="mp-branch" key={module.id} data-current={!!selected && module.points.includes(selected)}>
-                <h3 className="mp-branch-name">
-                  <span>{String(index + 1).padStart(2, '0')}</span>{module.title}
+                <h3 className="mp-branch-name" title={module.title}>
+                  <span>{String(index + 1).padStart(2, '0')}</span><span>{module.title}</span>
                 </h3>
                 <ul className="mp-leaves" aria-label={module.title}>
                   {!module.points.length && <li className="mp-leaf"><span className="mp-unfilled">暂无知识点</span></li>}
@@ -96,7 +96,7 @@ export function MapOverview({ path, selectedId, onSelect }: {
                     return (
                       <li className="mp-leaf" key={point.id} data-current={chosen}>
                         <button type="button" ref={chosen ? current : undefined}
-                          disabled={!point.active} aria-pressed={chosen} tabIndex={point === tabStop ? 0 : -1}
+                          title={point.name} disabled={!point.active} aria-pressed={chosen} tabIndex={point === tabStop ? 0 : -1}
                           onClick={() => onSelect(point)} onKeyDown={e => navigate(e, point)}>
                           <Icon aria-hidden data-kind={point.type} />
                           <span>{point.name}</span>

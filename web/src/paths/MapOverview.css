@@ -87,7 +87,7 @@
   background: #e9f2ed;
   font-size: 1em;
 }
-.mp-branch-name span { color: var(--green); font-size: .85em; font-variant-numeric: tabular-nums; }
+.mp-branch-name span:first-child { flex: none; color: var(--green); font-size: .85em; font-variant-numeric: tabular-nums; }
 .mp-branch[data-current="true"] .mp-branch-name { color: var(--green-dark); background: #d4ebdf; }
 .mp-leaves { --spacing: .48em; }
 .mp-leaf button, .mp-unfilled {
@@ -101,7 +101,14 @@
   border: 1px solid #d6e2da;
   background: #fff;
 }
-.mp-leaf button span { flex: 1; min-width: 0; }
+.mp-leaf button span { flex: 1; }
+.mp-topic > span, .mp-branch-name span:last-child, .mp-leaf button span {
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
 .mp-leaf button small { font-size: .84em; flex: none; }
 .mp-leaf [data-kind='概念'] { color: #9c610b; }
 .mp-leaf [data-kind='记忆'] { color: #3c668e; }
@@ -148,7 +155,8 @@
   .mp-zoom button { min-height: 38px; min-width: 38px; }
   .mp-tree { --arm: .7em; min-width: 24em; padding: 1em .66em; grid-template-columns: 20% minmax(0, 1fr); }
   .mp-branch { grid-template-columns: 34% minmax(0, 1fr); }
-  .mp-branch-name { flex-direction: column; gap: 2px; text-align: center; }
+  .mp-topic { padding-inline: .27em; font-size: 1em; }
+  .mp-branch-name { padding-inline: .32em; flex-direction: column; gap: 2px; text-align: center; }
   .mp-leaf button { flex-wrap: wrap; gap: .2em .48em; }
   .mp-leaf button small { width: 100%; padding-left: 1.95em; }
 }
