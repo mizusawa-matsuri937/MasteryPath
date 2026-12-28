@@ -57,13 +57,16 @@ def finish(db: Connection, run: Row, status: str, reason: str, now: int) -> Row:
     return read(db, run["learner_id"], run["id"])
 
 
-def check_end(db: Connection, run: Row, now: int, *, model_end: bool = False) -> Row:
+def check_end(
+    db: Connection, run: Row, now: int, *, model_end: bool = False, graded: bool = False
+) -> Row:
     """末步出题仍在等答。只有观察到保存结果后才按优先级判定。"""
     if run["status"] != "RUNNING":
         return run
     if run["consecutive_wrong"] >= 3:
         return finish(db, run, "STOPPED", "THREE_WRONG", now)
-    if run["mastery"] is not None and run["mastery"] >= run["target"]:
+    # 下调阈值不会追溯判定旧成绩。恢复、即时动作或开放题都不是一次新的有效判分。
+    if graded and run["mastery"] is not None and run["mastery"] >= run["target"]:
         return finish(db, run, "COMPLETED", "MASTERED", now)
     if run["step_count"] >= run["max_steps"]:
         return finish(db, run, "COMPLETED", "STEP_LIMIT", now)
@@ -150,7 +153,12 @@ def observe(db: Connection, event: dict) -> bool:
            WHERE id=?""",
         (wrong, saved["mastery"], waiting["id"]),
     )
-    check_end(db, read(db, waiting["learner_id"], waiting["id"]), now)
+    check_end(
+        db,
+        read(db, waiting["learner_id"], waiting["id"]),
+        now,
+        graded=saved["result"] in ("correct", "incorrect"),
+    )
     return True
 
 
@@ -179,6 +187,17 @@ def deactivate(db: Connection, scope_id: str, point_id: str, now: int) -> None:
     ).fetchall()
     for run in active:
         finish(db, reconcile(db, run, now), "FAILED", "POINT_INACTIVE", now)
+
+
+def revoke(db: Connection, learner_id: str, now: int, scope_id: str | None = None) -> None:
+    """禁用账号或失去本班学生身份时，同事务结束相关运行并使在途决策过期。"""
+    active = db.execute(
+        """SELECT * FROM coach_runs WHERE learner_id=? AND (? IS NULL OR scope_id=?)
+           AND status IN ('RUNNING','WAITING_ANSWER')""",
+        (learner_id, scope_id, scope_id),
+    ).fetchall()
+    for run in active:
+        finish(db, reconcile(db, run, now), "FAILED", "ACCESS_DENIED", now)
 
 
 def invalidate_card(db: Connection, card_version: str, now: int) -> None:

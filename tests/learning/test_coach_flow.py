@@ -150,7 +150,7 @@ class SyntheticChat:
 @pytest.fixture
 def model(monkeypatch):
     chat = SyntheticChat()
-    monkeypatch.setattr(shared, "get_chat", lambda: chat)
+    monkeypatch.setattr(shared, "get_chat", lambda db: chat)
     return chat
 
 

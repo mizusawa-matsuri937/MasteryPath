@@ -71,6 +71,10 @@ part3 及教练专项开发 Agent 对照 V3.3 图 3-2、3-13 至 3-15，用控�
 
 [#9](https://github.com/mizusawa-matsuri937/MasteryPath/issues/9)　交付课程题库、课程资料与作业期限控制 · [交付条件](tasks.md#dev-009)
 
+课程目录的节复用模块，点和个人进度沿用范围主键。题库修订新增题版，作业保存发布时的教师题版。延期、变更记录和审计同事务写入。原作业截止只读，到期清单发起的独立复习按本人同源排期签发，保留原作业标识且不改变作业视图。
+
+BR-13 在签发、重发、回看、模型调用和流式输出时复核。受限请求只给经检查的方向。直接检索及回看按资料版本核查，跨点复现受限题文时仅隐藏相关内容。part3 及题库、教练专项按 V3.3 图 2-4、3-9、3-20 验证，详见[课程接口](../learning/course/README.md)、[复核与限制](../evidence/M3/DEV-009/verification.md)和[M4 合成输入](../fixtures/m4/learning-origin.json)。
+
 ### DEV-010
 
 [#10](https://github.com/mizusawa-matsuri937/MasteryPath/issues/10)　实现微信小程序学习、登录与到期摘要 · [交付条件](tasks.md#dev-010)
