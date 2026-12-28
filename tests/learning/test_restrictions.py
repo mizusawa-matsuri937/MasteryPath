@@ -15,6 +15,7 @@ from learning.providers.chat import Chat
 from learning.providers.embedding import LocalEncoder
 from server.context import COOKIE_NAME, Session, session_hash, timestamp
 from server.main import create_app
+from server.settings.models import Deployment
 from server.versions import upload
 
 API = "/api/v1"
@@ -143,9 +144,13 @@ def lab(tmp_path, monkeypatch):
             return json.dumps({"action": "QUIZ", "text": "试着自行概括。", "kind": "OPEN"})
         return json.dumps({"action": state.action, "text": ANSWER, "kind": "SINGLE"})
 
-    monkeypatch.setenv("MP_LLM_BASE_URL", "http://127.0.0.1:18088/v1")
-    monkeypatch.setenv("MP_LLM_MODEL", "first-local")
-    monkeypatch.setenv("MP_LLM_MODELS", "next-local")
+    # 保留真实的配置读取及型号切换，不请求外部模型目录或推理服务。
+    monkeypatch.setenv("MP_LLM_BASE_URL", "https://api.deepseek.com")
+    monkeypatch.setenv("MP_REMOTE_ENABLED", "1")
+    monkeypatch.setenv("MP_LLM_API_KEY", token_urlsafe(16))
+    monkeypatch.setattr(Deployment, "available", lambda self: list(self.approved))
+    monkeypatch.setenv("MP_LLM_MODEL", "model-a")
+    monkeypatch.setenv("MP_LLM_MODELS", "model-b")
     monkeypatch.setattr(Chat, "stream", stream)
     monkeypatch.setattr(Chat, "complete", complete)
     app = create_app(
@@ -406,26 +411,26 @@ def test_parameter_change_new_requests_old_run_and_new_run(lab):
     old = start(lab, PERSONAL)
     assert (old["target"], old["maxSteps"]) == (0.8, 12)
     assert ask(lab, PERSONAL)[-1][0] == "done"
-    assert lab.calls[-1][0] == "first-local"
+    assert lab.calls[-1][0] == "model-a"
     edit(
         lab,
         """UPDATE system_settings SET coach_steps=1, mastery_threshold=0.6,
-                model='next-local', revision=revision+1""",
+                model='model-b', revision=revision+1""",
     )
     resumed = advance(lab, old)
     assert resumed["status"] == "RUNNING"
     assert (resumed["target"], resumed["maxSteps"]) == (0.8, 12)
-    assert lab.calls[-1][0] == "next-local"
+    assert lab.calls[-1][0] == "model-b"
     assert ask(lab, PERSONAL)[-1][0] == "done"
-    assert lab.calls[-1][0] == "next-local"
+    assert lab.calls[-1][0] == "model-b"
     checked(lab.client.post(f"{RUNS}/{old['runId']}/stop"))
     new = advance(lab, start(lab, PERSONAL))
     assert (new["target"], new["maxSteps"]) == (0.6, 1)
     assert new["status"] == "COMPLETED" and new["reason"] == "STEP_LIMIT"
     with lab.store.transaction() as db:
         assert [r[0] for r in db.execute("SELECT model FROM tutor_answers ORDER BY rowid")] == [
-            "first-local",
-            "next-local",
+            "model-a",
+            "model-b",
         ]
 
 
