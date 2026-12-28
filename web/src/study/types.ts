@@ -44,6 +44,7 @@ export interface CardProps extends CardCallbacks {
   readOnly?: boolean
   allowRetry?: boolean
   footer?: ReactNode
+  drafts?: Map<string, string>
 }
 export interface PracticeProps extends CardCallbacks {
   scopeId: string
