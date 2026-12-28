@@ -37,6 +37,24 @@ macOS 也可以双击 [Start-MasteryPath.command](Start-MasteryPath.command)。�
 
 使用已存在的演练库时，把 `MP_DB` 指向该次目录中的 `rehearsal.sqlite3`，以普通启动命令打开。新建正式环境请按[身份与课程管理](server/identity/README.md)私下初始化管理员。服务没有默认管理员口令。教学资料与证明只用获准内容，公网运行需要配置 HTTPS。
 
+## 查看报告，练习错题
+
+1. 以演练账号学习者 01 登录，在「学习报告」选择「操作系统原理」和近 7 天。核对期末掌握度、已到期轮次与复习完成率，点「导出 PDF」。需要中文字体时见[报告配置](server/reports/README.md)。
+2. 打开「错题本」，核对进程状态转换的修订记录。点击「练习同类题」，先选用课程里的教师题。对照反馈和新的练习轮次。也可以从课程提问或题卡带入错题，用照片或手工方式校对，确认后才建档。
+3. 教师在主班和研讨小班之间切换。主班有 6 位学生，研讨班只有 4 位，细项不足 5 人时会隐藏。建议生成与日常统计分开，模型不可用仍能看报告。
+
+## 微信小程序
+
+原生工程见 [miniprogram/](miniprogram/README.md)。只预览外观可执行 `python3 tools/wechat.py prepare --tourist`。登录联调在本人终端使用测试号。关闭已占用 8000 端口的测试服务后按以下顺序执行。
+
+~~~sh
+python3 tools/wechat.py configure
+python3 tools/wechat.py prepare
+.venv/bin/python tools/wechat.py serve --demo
+~~~
+
+将第二条命令打印的独立副本目录导入已登录的微信开发者工具。凭据仅供服务端换证，客户端只带 AppID。第三条命令在本机建立临时教学班，关闭付费生成与消息投递。可用微信登录新建临时档案，也可先用演练库已有账号登录再关联。手机无法通过自身回环地址访问电脑，真实设备需使用可达的已授权 HTTPS 域名，再以 `prepare --api https://站点域名/api/v1` 构建。没有可用订阅模板时仍可查看复习清单。详见[微信后端](server/wechat/README.md)。
+
 ## 模型、检索和 OCR
 
 无模型时可手动编辑地图、上传文本 PDF、Markdown 与 TXT，并使用本地词元向量检索。扫描页需先确认。要在本机执行 OCR，安装 Tesseract 及 `chi_sim`、`eng` 语言包。未启用外发时不会调用云端服务。模型停用时，既有练习、自建自测卡、历史和复习清单仍可用。
@@ -73,7 +91,7 @@ python3 tools/make_handouts.py
 
 含完整 Git 历史时，运行 `.venv/bin/python tools/smoke_upgrade.py` 可在独立数据库上从已发布的 M2 版本升级并验证旧空间归属。
 
-[课程与账号](contracts/m3.md)说明课程角色、作业与教师题库。[学习接口](contracts/m2.md)列出签发、提交、流式问答和教练事件。[备份与恢复](deploy/backup.md)说明每日快照、校验与恢复到新文件的操作。
+[微信](contracts/m4-wechat.md)、[报告](contracts/m4-reports.md)和[错题](contracts/m4-mistakes.md)提供跨端调用说明。[课程与账号](contracts/m3.md)说明课程角色、作业与教师题库。[学习接口](contracts/m2.md)列出签发、提交、流式问答和教练事件。[备份与恢复](deploy/backup.md)说明每日快照、校验与恢复到新文件的操作。
 
 ## 分工与协作
 

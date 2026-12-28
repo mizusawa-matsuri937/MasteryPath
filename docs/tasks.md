@@ -116,6 +116,8 @@
 
 **下一阶段输入**　确定 M5 共用候选提交。交付全新安装步骤、合成数据生成器、计时入口、恢复脚本、浏览器及微信演示数据、教师确认样例的使用范围与授权记录位置。确认一万份资料基准的运行资源。
 
+**可执行交接**　[演练班](../tools/rehearsal.py)、[微信构建](../miniprogram/README.md)、[两次迭代恢复](../deploy/backup.md)、[P1 与 P2](../tools/performance/client/README.md)、[P3](../tools/performance/search/README.md)、[P4 至 P6](../tools/performance/learning/README.md)和[合成错题](../fixtures/m5/mistake-replay.json)。未取得教师确认的样本仅供技术核验。
+
 ### M5
 
 **[系统验证、部署复现与三人答辩](https://github.com/mizusawa-matsuri937/MasteryPath/milestone/5)**
