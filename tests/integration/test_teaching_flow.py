@@ -133,7 +133,9 @@ def test_coach_last_question_with_a_missed_observation_and_ungraded_answer(tmp_p
 
     n_calls = []
 
-    def choose(session, ctx):
+    def choose(session, ctx, chat, check):
+        assert chat is not None
+        check()
         n = len(ctx.history) + 1
         n_calls.append(n)
         if n in (3, 6, 9, 12):
