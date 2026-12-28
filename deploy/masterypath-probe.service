@@ -1,0 +1,21 @@
+[Unit]
+Description=MasteryPath per-minute isolated availability probe
+After=network-online.target masterypath.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=masterypath
+Group=masterypath
+WorkingDirectory=/opt/masterypath
+UMask=0077
+# 0600 权限文件，保存 MP_PROBE_BASE_URL、MP_PROBE_USERNAME、MP_PROBE_PASSWORD、MP_PROBE_LEDGER、MP_PROBE_TIMEOUT。
+EnvironmentFile=/etc/masterypath/probe.env
+ExecStart=/opt/masterypath/.venv/bin/python -m deploy.availability probe
+TimeoutStartSec=15
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadOnlyPaths=/opt/masterypath
+ReadWritePaths=/var/lib/masterypath/availability

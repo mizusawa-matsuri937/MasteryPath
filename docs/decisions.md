@@ -115,6 +115,10 @@ M3 联调期间调整了启动与验收流程。默认用无权重词元向量�
 
 [#14](https://github.com/mizusawa-matsuri937/MasteryPath/issues/14)　验证部署、并发交卷、权限与备份恢复 · [交付条件](tasks.md#dev-014)
 
+交付 Linux 生产部署、HTTPS 反向代理、权限安全、重启迁移升级与回退说明，明确单列当前单写 SQLite WAL 模块化单体与 V3.3 §5.1 双组参考拓扑的差异，不隐瞒承载边界。后端模板 `deploy/masterypath.service` 仅监听 `127.0.0.1:8000` 并开启本机代理头信任，环境文件 `0600` 隔离且默认 `MP_REMOTE_ENABLED=0`；Nginx 模板强制 TLS 1.2/1.3、HSTS、安全头与 21 MiB 请求体上限，并对 `/api/v1/` 及 SSE 问答流关闭缓冲。新增 `deploy/capacity.py` 精确校核 V3.3 表 4-2 十进制容量（试点 13.50/17.55 GB，三年 236.40/307.32 GB，独立全备另计）并支持脱敏数据库体积实测；新增 `deploy/availability.py` 及每分钟 systemd 定时器，以隔离账号闭环探测题卡查看、提交与结果一致性，将漏测与超时全部计为失败并强制输出 `certifiesAnnualTarget: false`，严格区分短期观测窗口与年度 99% 目标。
+
+part2 实施 Agent 通过 `tests/deploy/test_m5_ops.py`、`tests/server/test_backup.py` 与 `tests/server/reports/test_recovery.py`（16/16 通过）完成离线安全、并发去重、事务回滚、容量与两轮恢复自动化核验。随后在 `d343906` 应用与构建上串行实测 P2 两档并发交卷（100/10 试点 100/100 样本，P95 159.4 ms / 最大 161.4 ms；300/30 推广 300/300 样本，P95 625.5 ms / 最大 925.9 ms，均零失败零超时且落库一致）、本机 `TLSv1.3` HTTPS、迭代一/二 CLI 恢复与 FTS5 排旧，以及北京时间 19:08～19:10 连续 3 分钟实时可用性观测（3/3，强制标注 `certifiesAnnualTarget: false`）。真实 Linux 宿主机 systemd/Nginx 公网 CA 部署与年度 99% 连续监测仍列为环境差异未验证项，详见[部署与运维手册](../deploy/README.md)与[验证记录](../evidence/M5/DEV-014/verification.md)。
+
 ### DEV-015
 
 [#15](https://github.com/mizusawa-matsuri937/MasteryPath/issues/15)　评测检索、模型与 OCR 质量，验证服务降级 · [交付条件](tasks.md#dev-015)
