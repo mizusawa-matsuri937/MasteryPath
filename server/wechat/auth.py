@@ -1,0 +1,209 @@
+"""Mini Program exchange, explicit first-use confirmation and two-device approval."""
+
+from typing import Literal
+
+from fastapi import APIRouter, Request, Response
+from pydantic import Field
+
+from server.context import ApiError, Current, Session, denied, timestamp
+from server.identity import platform, require_account, sessions
+from server.inputs import Input
+
+from . import challenges as auth
+from .adapter import Gateway
+
+router = APIRouter()
+
+
+class ConfirmNew(Input):
+    ticket: auth.ChallengeId
+    displayName: str = Field(min_length=1, max_length=60)
+    confirm: bool
+
+
+class ConfirmBinding(auth.Code):
+    confirm: bool
+
+
+class Challenge(Input):
+    challengeId: auth.ChallengeId
+
+
+class Approve(Challenge, ConfirmBinding):
+    pass
+
+
+class Purpose(Input):
+    purpose: Literal["LOGIN", "BIND"]
+
+
+def _login_page(account_id: str | None):
+    if account_id:
+        raise ApiError(409, "ALREADY_SIGNED_IN", "已登录账号，请先退出或在账号页关联微信。")
+
+
+@router.post("/login")
+def login(data: auth.Code, session: Current, gateway: Gateway, request: Request, response: Response):
+    with session.transaction() as (db, learner):
+        _login_page(auth.current_account(db, learner))
+    subject = auth.exchange(session, gateway, data.code)
+    with session.transaction(write=True) as (db, learner):
+        _login_page(auth.current_account(db, learner))
+        now = session.services.clock()
+        account = auth.owner(db, gateway.config.app_id, subject)
+        if not account:
+            ticket, expiry = auth.create(db, session, gateway, "NEW", now, subject=subject)
+            return {"status": "CONFIRM_REQUIRED", "ticket": ticket, "expiresAt": expiry}
+        token, result = platform.establish(db, session, account, now)
+    sessions.cookie(request, response, token, sessions.LOGIN_SECONDS)
+    return result
+
+
+@router.post("/confirm")
+def confirm(data: ConfirmNew, session: Current, gateway: Gateway, request: Request, response: Response):
+    auth.confirmed(data.confirm)
+    with session.transaction(write=True) as (db, learner):
+        _login_page(auth.current_account(db, learner))
+        now = session.services.clock()
+        ticket = auth.read(db, gateway, data.ticket, now, purpose="NEW", owner_session=session)
+        app, subject = ticket["app_id"], ticket["subject"]
+        if auth.owner(db, app, subject):
+            raise auth.conflict()
+        account = platform.provision(db, data.displayName, now, confirmed=True)
+        auth.link(db, app, account, subject, now)
+        token, result = platform.establish(db, session, account, now)
+        db.execute("DELETE FROM wechat_challenges WHERE digest=?", (ticket["digest"],))
+    sessions.cookie(request, response, token, sessions.LOGIN_SECONDS)
+    return result
+
+
+@router.post("/bind")
+def bind(data: ConfirmBinding, session: Current, gateway: Gateway):
+    auth.confirmed(data.confirm)
+    with session.transaction() as (db, _):
+        original = auth.target(db, session, session.services.clock())
+    subject = auth.exchange(session, gateway, data.code)
+    with session.transaction(write=True) as (db, learner):
+        now = session.services.clock()
+        account = auth.target(db, session, now)
+        if account != original:
+            raise denied()
+        auth.link(db, gateway.config.app_id, account, subject, now)
+        return sessions.identity(db, learner, session.digest, now)
+
+
+@router.post("/qr")
+def qr(data: Purpose, session: Current, gateway: Gateway):
+    with session.transaction(write=True) as (db, learner):
+        now = session.services.clock()
+        account = auth.current_account(db, learner)
+        if data.purpose == "LOGIN":
+            _login_page(account)
+        else:
+            account = auth.target(db, session, now)
+            if auth.binding(db, gateway.config.app_id, account):
+                raise auth.conflict()
+        token, expiry = auth.create(db, session, gateway, data.purpose, now, account_id=account)
+        return {
+            "challengeId": token,
+            "purpose": data.purpose,
+            "payload": "masterypath://wechat/" + token,
+            "expiresAt": expiry,
+        }
+
+
+def _scan(db, session, gateway, token, now):
+    challenge = auth.read(db, gateway, token, now)
+    if challenge["owner_digest"] == session.digest:
+        raise denied()
+    if challenge["status"] != "WAITING":
+        raise ApiError(409, "QR_USED", "该码已被确认，请恢复网页或重新扫码。")
+    browser = Session(session.services, challenge["owner_digest"])
+    learner = browser.learner(db)
+    label = None
+    if challenge["purpose"] == "BIND":
+        if auth.target(db, browser, now) != challenge["account_id"]:
+            raise denied()
+        label = require_account(db, learner)["display_name"]
+    else:
+        _login_page(auth.current_account(db, learner))
+    return challenge, label
+
+
+@router.post("/qr/preview")
+def preview(data: Challenge, session: Current, gateway: Gateway):
+    with session.transaction() as (db, _):
+        challenge, name = _scan(db, session, gateway, data.challengeId, session.services.clock())
+        return {
+            "purpose": challenge["purpose"],
+            "displayName": name,
+            "expiresAt": timestamp(challenge["expires_at"]),
+        }
+
+
+@router.post("/qr/confirm")
+def approve(data: Approve, session: Current, gateway: Gateway):
+    auth.confirmed(data.confirm)
+    with session.transaction() as (db, _):
+        _scan(db, session, gateway, data.challengeId, session.services.clock())
+    subject = auth.exchange(session, gateway, data.code)
+    with session.transaction(write=True) as (db, learner):
+        now = session.services.clock()
+        challenge, _ = _scan(db, session, gateway, data.challengeId, now)
+        app = gateway.config.app_id
+        if challenge["purpose"] == "LOGIN":
+            account = auth.target(db, session, now)
+            if auth.binding(db, app, account) != subject:
+                raise ApiError(409, "WECHAT_NOT_BOUND", "请先在小程序登录当前微信关联的账号。")
+        else:
+            account = challenge["account_id"]
+            scanner = auth.current_account(db, learner)
+            if scanner and scanner != account:
+                raise auth.conflict()
+            auth.verify_link(db, app, account, subject)
+        db.execute(
+            """UPDATE wechat_challenges SET status='APPROVED',account_id=?,subject=?,scanner_digest=?
+               WHERE digest=?""",
+            (account, subject, session.digest, challenge["digest"]),
+        )
+    return {"status": "APPROVED"}
+
+
+@router.post("/qr/poll")
+def poll(data: Challenge, session: Current, gateway: Gateway, request: Request, response: Response):
+    token = None
+    with session.transaction(write=True) as (db, learner):
+        now = session.services.clock()
+        row = auth.read(db, gateway, data.challengeId, now, owner_session=session)
+        if row["status"] == "WAITING":
+            return {"status": "PENDING"}
+        app, subject, account = row["app_id"], row["subject"], row["account_id"]
+        scanner = Session(session.services, row["scanner_digest"])
+        scanner.learner(db)
+        if row["purpose"] == "LOGIN":
+            _login_page(auth.current_account(db, learner))
+            if auth.target(db, scanner, now) != account or auth.binding(db, app, account) != subject:
+                raise denied()
+            token, identity = platform.establish(db, session, account, now)
+        else:
+            if auth.target(db, session, now) != account:
+                raise denied()
+            auth.link(db, app, account, subject, now)
+            identity = sessions.identity(db, learner, session.digest, now)
+        db.execute(
+            "UPDATE wechat_challenges SET status='CONSUMED',subject=NULL WHERE digest=?",
+            (row["digest"],),
+        )
+    if token:
+        sessions.cookie(request, response, token, sessions.LOGIN_SECONDS)
+    return {"status": "APPROVED", "identity": identity}
+
+
+@router.post("/qr/cancel", status_code=204)
+def cancel(data: Challenge, session: Current, gateway: Gateway):
+    with session.transaction(write=True) as (db, _):
+        row = auth.read(db, gateway, data.challengeId, session.services.clock(), owner_session=session)
+        db.execute(
+            "UPDATE wechat_challenges SET status='CANCELLED',subject=NULL WHERE digest=?",
+            (row["digest"],),
+        )

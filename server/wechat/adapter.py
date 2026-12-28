@@ -56,7 +56,9 @@ def _call(path: str, *, query: dict | None = None, payload: dict | None = None) 
     try:
         url = path + ("?" + urlencode(query) if query else "")
         data = json.dumps(payload, ensure_ascii=False).encode() if payload is not None else None
-        conn.request("POST" if data is not None else "GET", url, data, {"Content-Type": "application/json"})
+        conn.request(
+            "POST" if data is not None else "GET", url, data, {"Content-Type": "application/json"}
+        )
         response = conn.getresponse()
         if response.status != 200:
             raise ProviderFailure("HTTP_ERROR")
@@ -74,7 +76,13 @@ def _call(path: str, *, query: dict | None = None, payload: dict | None = None) 
 
 
 def _valid(value: object) -> bool:
-    return isinstance(value, str) and 0 < len(value) <= 2048 and value.isascii() and value.isprintable() and not any(c.isspace() for c in value)
+    return (
+        isinstance(value, str)
+        and 0 < len(value) <= 2048
+        and value.isascii()
+        and value.isprintable()
+        and not any(c.isspace() for c in value)
+    )
 
 
 class WeChat:
@@ -101,7 +109,9 @@ class WeChat:
                 },
             )
         except ProviderFailure:
-            raise ApiError(503, "WECHAT_UNAVAILABLE", "微信暂时无法登录，请稍后重试或改用账号密码。") from None
+            raise ApiError(
+                503, "WECHAT_UNAVAILABLE", "微信暂时无法登录，请稍后重试或改用账号密码。"
+            ) from None
         error = data.get("errcode", 0)
         if error in (40029, 40163, 40226):
             raise ApiError(422, "WECHAT_CODE_INVALID", "登录凭证不可用，请重新授权。")
@@ -131,7 +141,12 @@ class WeChat:
                 },
             )
             credential, expires = result.get("access_token"), result.get("expires_in")
-            if result.get("errcode") or not _valid(credential) or type(expires) is not int or expires <= 0:
+            if (
+                result.get("errcode")
+                or not _valid(credential)
+                or type(expires) is not int
+                or expires <= 0
+            ):
                 raise ProviderFailure("CREDENTIAL_UNAVAILABLE")
             self._credential = credential
             self._refresh_at = now + max(0, min(expires, 7200) - 300)
