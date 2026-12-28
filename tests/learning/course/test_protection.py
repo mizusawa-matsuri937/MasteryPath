@@ -5,7 +5,7 @@ import sqlite3
 
 import pytest
 
-from learning.course.protection import matches, safe_hint, version_contains
+from learning.course.protection import matches, overlap, safe_hint, version_contains
 
 SHORT = {
     "kind": "SHORT",
@@ -72,3 +72,9 @@ def test_full_text_crosses_overlap_and_page_boundary():
         assert version_contains(db, "b", [SHORT])
         assert version_contains(db, "missing", [SHORT])
         assert not version_contains(db, "a", [SINGLE])
+
+
+def test_previous_document_overlap_is_inferred_without_defaulting_to_80():
+    assert overlap("进程调度器", "调度器的作用") == 3
+    assert overlap("无", "共享") == 0
+    assert overlap("页尾", "") == 0

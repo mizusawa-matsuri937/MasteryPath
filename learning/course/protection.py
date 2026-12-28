@@ -23,7 +23,7 @@ def _normalize(text: str) -> str:
 
 
 def _compact(text: str) -> str:
-    return "".join(c for c in _normalize(text) if c.isalnum())
+    return re.sub(r"[\W_]+", "", text)
 
 
 def _answers(version: Row) -> list[str]:
@@ -37,21 +37,23 @@ def _answers(version: Row) -> list[str]:
     return [answer]
 
 
-def _contains(text: str, value: str) -> bool:
-    needle = _compact(value)
+def _contains(normalized: str, compact: str, value: str) -> bool:
+    needle = _compact(_normalize(value))
     if not needle:  # 算符本身也可能是简答。
-        return bool(value.strip()) and _normalize(value.strip()) in _normalize(text)
+        return bool(value.strip()) and _normalize(value.strip()) in normalized
     if len(needle) == 1:
         # 单个标签不能按子串匹配，否则字母 B 会匹配整份无关的 database 讲义。
-        return bool(re.search(r"(?<![a-z0-9])" + re.escape(needle) + r"(?![a-z0-9])", _normalize(text)))
-    return needle in _compact(text)
+        return bool(re.search(r"(?<![a-z0-9])" + re.escape(needle) + r"(?![a-z0-9])", normalized))
+    return needle in compact
 
 
 def matches(text: str, cards: Iterable[Row]) -> bool:
     """识别原题、正确选项文本与标签、标准或参考答案、解析。适用于已提取的可见文字。"""
+    normalized = _normalize(text)
+    compact = _compact(normalized)
     for row in cards:
         if any(
-            _contains(text, value)
+            _contains(normalized, compact, value)
             for value in (row["stem"], row["explanation"], *_answers(row))
             if value
         ):
@@ -61,20 +63,26 @@ def matches(text: str, cards: Iterable[Row]) -> bool:
 
 def safe_hint(version: Row) -> str:
     direction = version["direction"]
+    normalized = _normalize(direction or "")
+    compact = _compact(normalized)
     if (
         version["origin"] == "TEACHER"
         and direction
         and _DIRECTION.fullmatch(direction)
         and not _CUES.search(direction)
         and not matches(direction, (version,))
-        and not any(_contains(direction, item["text"]) for item in json.loads(version["options"]))
+        and not any(
+            _contains(normalized, compact, item["text"]) for item in json.loads(version["options"])
+        )
     ):
         return direction
     return _HINTS[version["kind"]]
 
 
-def _overlap(left: str, right: str) -> int:
+def overlap(left: str, right: str) -> int:
     # 历史索引可能使用不同的重叠长度，不能假定当前配置或固定为 80。
+    if not left or not right:
+        return 0
     start = max(0, len(left) - len(right) + 1)
     while (start := left.find(right[0], start)) != -1:
         if right.startswith(left[start:]):
@@ -86,7 +94,8 @@ def _overlap(left: str, right: str) -> int:
 def version_contains(db: Connection, version: str, locked: list[Row]) -> bool:
     # 文本直接检查原件，避免答案跨片段、分散在空白或重叠区域。PDF 沿提取页序重组。
     row = db.execute(
-        """SELECT v.name,v.status,o.content FROM document_versions v
+        """SELECT v.name,v.status,CASE WHEN lower(v.name) NOT LIKE '%.pdf' THEN o.content END AS content
+           FROM document_versions v
            JOIN version_originals o ON o.version_id=v.id WHERE v.id=?""",
         (version,),
     ).fetchone()
@@ -104,7 +113,7 @@ def version_contains(db: Connection, version: str, locked: list[Row]) -> bool:
     for chunk, number in db.execute(
         "SELECT text,page FROM chunks WHERE version_id=? ORDER BY ordinal", (version,)
     ):
-        shared = _overlap(previous, chunk) if previous and number == page else 0
+        shared = overlap(previous, chunk) if previous and number == page else 0
         parts.append(chunk)
         merged.append(chunk[shared:])
         previous, page = chunk, number
