@@ -12,7 +12,7 @@ from server.context import ApiError, Current, denied, identifier, timestamp
 from server.inputs import Input, ObjectId, require_content
 from server.workspace import require_path
 
-from . import cards, shared
+from . import cards, identity, shared
 from .records import Question
 
 router = APIRouter(prefix="/feedback")
@@ -87,14 +87,18 @@ def report(data: Report, session: Current):
             public = shared.assessment().get_attempt(db, learner, data.attemptId, now)["card"]
             scope, point, version = public["scopeId"], public["pointId"], public["cardVersion"]
             if public["origin"] == "AI":
+                group_key, versions = identity.related(db, learner, public)
                 existing = db.execute(
-                    """SELECT * FROM learning_reports WHERE learner_id=? AND version=?
+                    """SELECT * FROM learning_reports WHERE learner_id=?
+                       AND version IN (SELECT value FROM json_each(?))
                        AND attempt_id IS NOT NULL AND status!='RESOLVED'""",
-                    (learner, version),
+                    (learner, json.dumps(versions)),
                 ).fetchone()
+                # 同一事务失效所有相同判据的题卡和它们仍在等待的教练步骤。
+                for related_version in versions:
+                    _invalidate(db, related_version, now)
                 if existing:
                     return _view(db, learner, existing, now)
-                _invalidate(db, version, now)
                 blocked = True
         else:
             row = db.execute(
@@ -128,8 +132,8 @@ def report(data: Report, session: Current):
         if blocked:
             db.execute(
                 """INSERT INTO blocked_generations(scope_id,point_id,stem_key,report_id)
-                   VALUES(?,?,?,?) ON CONFLICT(scope_id,point_id,stem_key) DO NOTHING""",
-                (scope, point, cards.stem_key(public["stem"]), report_id),
+                   VALUES(?,?,?,?) ON CONFLICT(scope_id,point_id,stem_key) DO UPDATE SET report_id=excluded.report_id""",
+                (scope, point, group_key, report_id),
             )
         return _view(db, learner, _record(db, learner, report_id), now)
 
@@ -230,7 +234,7 @@ def review(report_id: str, session: Current, confirm: Confirm | None = None):
         raise cards.model_error(exc) from None
     with session.transaction(write=True) as (db, learner):
         now = session.services.clock()
-        current, _ = _editable(db, learner, report_id, now)
+        current, card = _editable(db, learner, report_id, now)
         updated = shared.require_point(db, learner, row["scope_id"], row["point_id"])
         if (
             current["correction"] != row["correction"]
@@ -238,7 +242,18 @@ def review(report_id: str, session: Current, confirm: Confirm | None = None):
             or updated["name"] != point["name"]
         ):
             raise ApiError(409, "REVISION_CONFLICT", "题目或知识点有更新，请重新复核。")
+        group_key, versions = identity.related(db, learner, card)
+        # 包括旧数据库中尚未同步暂停的兄弟版。所有替代关系与报告状态一并写入。
+        for version in versions:
+            _invalidate(db, version, now)
         replacement = shared.assessment().restore_card(db, row["version"], candidate, now)
+        for version in versions:
+            if version != row["version"]:
+                shared.assessment().retire_related(db, version, replacement)
+        db.execute(
+            "DELETE FROM blocked_generations WHERE scope_id=? AND point_id=? AND (stem_key=? OR report_id=?)",
+            (row["scope_id"], row["point_id"], group_key, report_id),
+        )
         db.execute(
             """UPDATE learning_reports SET status='RESOLVED',quarantined=0,replacement=?,resolved_at=?
                WHERE id=?""",

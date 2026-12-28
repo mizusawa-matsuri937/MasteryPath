@@ -1,9 +1,6 @@
 """导师与教练共享的 AI 拟题、签发、修订后独立求解和报错停推检查。"""
 
-import hashlib
 import json
-import re
-import unicodedata
 from sqlite3 import Connection
 from typing import Literal
 
@@ -15,7 +12,7 @@ from learning.providers.remote import ProviderError
 from server.context import ApiError, Current
 from server.inputs import Input, ObjectId
 
-from . import shared
+from . import identity, shared
 
 router = APIRouter()
 Kind = Literal["SINGLE", "SHORT", "OPEN"]
@@ -44,12 +41,6 @@ class Candidate(Input):
     correctAnswer: str = Field(min_length=1, max_length=4000)
     explanation: str = Field(min_length=1, max_length=4000)
     direction: str = Field(default="", max_length=1000)
-
-
-def stem_key(stem: str) -> str:
-    normalized = unicodedata.normalize("NFKC", stem).casefold()
-    text = re.sub(r"[\W_]+", "", normalized)
-    return hashlib.sha256((text or normalized).encode("utf-8")).hexdigest()
 
 
 def generate(chat: Chat, point_name: str, kind: Kind = "SINGLE", context: str = "") -> dict:
@@ -105,33 +96,10 @@ def issue_generated(
         candidate = Candidate.model_validate(card).model_dump()
     except ValidationError:
         raise ApiError(422, "INVALID_CARD", "生成题缺少可核验的判分依据，请稍后重试。") from None
-    if db.execute(
-        "SELECT 1 FROM blocked_generations WHERE scope_id=? AND point_id=? AND stem_key=?",
-        (scope_id, point_id, stem_key(candidate["stem"])),
-    ).fetchone():
-        raise ApiError(409, "CARD_REPORTED", "这道题已被报错并暂停推荐，请重新生成。")
-    # 同一学习者在同一知识点收到完全相同的生成题时复用版本，作答标识仍由服务端新签。
-    # 否则报错第一张后，复习仍可推荐内容相同但标识不同的第二张。
     canonical = shared.assessment().validate_card(candidate)
-    existing = db.execute(
-        """SELECT id,options FROM card_versions
-           WHERE created_by=? AND scope_id=? AND point_id=? AND status='ACTIVE' AND origin='AI'
-             AND stem=? AND kind=? AND correct_answer IS ? AND explanation IS ? AND direction IS ?""",
-        (
-            learner_id,
-            scope_id,
-            point_id,
-            canonical["stem"],
-            canonical["kind"],
-            canonical["correctAnswer"],
-            canonical["explanation"],
-            canonical["direction"],
-        ),
-    )
-    for old in existing:
-        if json.loads(old["options"]) == canonical["options"]:
-            candidate = {"cardVersion": old["id"]}
-            break
+    existing = identity.reusable(db, learner_id, scope_id, point_id, canonical)
+    if existing:
+        candidate = {"cardVersion": existing}
     return shared.assessment().issue(
         db,
         learner_id=learner_id,
