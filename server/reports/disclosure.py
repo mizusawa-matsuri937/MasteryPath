@@ -1,6 +1,6 @@
 """班级统计的公开边界。内部成员集合只用于去重与差额判断，不进入响应。"""
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 from fractions import Fraction
@@ -15,21 +15,38 @@ class Group:
     output: dict
 
 
-def _release(groups: list[Group], hidden: bool) -> tuple[list[dict], bool]:
-    # 绝不返回总人数、总分与隐藏项计数。若较大的分组等于同类细项的并集
-    # 再加不足五人的余项，也抑制这个大组。先处理重复集合，以免重复扫描。
-    distinct = {g.people for g in groups}
-    suppress = set()
-    for whole in distinct:
-        covered = set()
-        for part in distinct:
-            if part < whole:
-                if len(whole) - len(part) < MINIMUM:
-                    suppress.add(whole)
+def _reveals_remainder(whole: frozenset[str], groups: set[frozenset[str]]) -> bool:
+    """任意若干可见子组并集从大组扣除，是否能孤立 1 至 4 人。"""
+    parts = [group for group in groups if group < whole]
+    if not parts:
+        return False
+    if any(len(whole) - len(part) < MINIMUM for part in parts):
+        return True
+    # 对于希望留下的学生 x，最小非空余项可从大组扣除所有不含 x 的子组得到。
+    # 此时剩余的 y 恰好满足 y 参加的所有子组也包含 x。用位集替代枚举子组组合。
+    masks = dict.fromkeys(whole, 0)
+    for bit, part in enumerate(parts):
+        flag = 1 << bit
+        for student in part:
+            masks[student] |= flag
+    signatures = Counter(masks.values())
+    for target, frequency in signatures.items():
+        if frequency >= MINIMUM:
+            continue
+        left = 0
+        for mask, n in signatures.items():
+            if (mask & target) == mask:
+                left += n
+                if left >= MINIMUM:
                     break
-                covered.update(part)
-        if covered and 0 < len(whole) - len(covered) < MINIMUM:
-            suppress.add(whole)
+        if left < MINIMUM:
+            return True
+    return False
+
+
+def _release(groups: list[Group], hidden: bool) -> tuple[list[dict], bool]:
+    distinct = {g.people for g in groups}
+    suppress = {whole for whole in distinct if _reveals_remainder(whole, distinct)}
     return [g.output for g in groups if g.people not in suppress], hidden or bool(suppress)
 
 
