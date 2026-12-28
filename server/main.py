@@ -59,6 +59,14 @@ def create_app(
     if on_deactivate:
         hooks.append(on_deactivate)
     revoke = None
+    if include_learning and find_spec("server.wechat"):
+        from . import wechat
+
+        routers.append(wechat.router)
+    if include_learning and find_spec("learning.mistakes"):
+        from learning import mistakes
+
+        routers.append(mistakes.router)
     if include_learning and find_spec("learning.course"):
         from learning import course
 
@@ -94,7 +102,7 @@ def create_app(
 
     app = FastAPI(
         title="MasteryPath",
-        version="0.4",
+        version="0.5",
         lifespan=lifespan,
         docs_url=None,
         redoc_url=None,
