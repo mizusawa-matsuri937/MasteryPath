@@ -14,7 +14,6 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import httpx
-
 from make_handouts import ROOT, make_pdf
 
 
@@ -26,9 +25,13 @@ def free_address():
 
 
 @contextmanager
-def service(client, db: Path, embedding: str | None):
+def service(client, db: Path, embedding: str | None, *, local_chat: bool = False):
     # Never inherit an external credential, custom data directory or model from a developer's shell.
-    env = {k: v for k, v in os.environ.items() if not k.startswith("MP_")}
+    env = {
+        k: os.environ[k] for k in ("PATH", "LANG", "LC_ALL", "TMPDIR", "SYSTEMROOT") if k in os.environ
+    }
+    if local_chat:
+        env.update(MP_LLM_BASE_URL="http://127.0.0.1:18088/v1", MP_LLM_MODEL="qwen3-4b-instruct-2507")
     env.update(MP_DB=str(db), MP_REMOTE_ENABLED="0")
     if embedding:
         env.update(MP_EMBED_BASE_URL=embedding, MP_EMBED_MODEL="bge-small-zh-v1.5")
