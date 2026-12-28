@@ -34,6 +34,7 @@ type Options =
 
 export function Documents({ library, items, reload }: { library: Library; items?: Material[]; reload: () => void }) {
   const { notify } = useWorkspace()
+  const writable = library.courseId ? library.canManage === true : library.canManage !== false
   const [operation, setOperation] = useState<Options>()
   const action = useAction()
   function open(operation: Options) {
@@ -52,9 +53,10 @@ export function Documents({ library, items, reload }: { library: Library; items?
       {items && <>
         <div className="document-heading">
           <h3>{items.length} 份资料</h3>
-          <button className="btn primary" onClick={() => open({ mode: 'upload' })}><Upload />上传资料</button>
+          {writable && <button className="btn primary" onClick={() => open({ mode: 'upload' })}><Upload />上传资料</button>}
         </div>
-        {!items.length && <button className="empty-library" onClick={() => open({ mode: 'upload' })}>
+        {!items.length && !writable && <p className="muted">教师尚未上传资料。</p>}
+        {!items.length && writable && <button className="empty-library" onClick={() => open({ mode: 'upload' })}>
           <FileUp /><strong>选择第一份资料</strong><span>PDF、Markdown 或 TXT，单个文件不超过 20 MiB</span>
         </button>}
         <div className="document-list">
@@ -70,12 +72,12 @@ export function Documents({ library, items, reload }: { library: Library; items?
                 </div>
                 <div className="tools">
                   <button className="btn compact" onClick={() => open({ mode: 'versions', target: doc })}><History />版本记录</button>
-                  <button className="btn compact" onClick={() => open({ mode: 'upload', target: doc })}><Replace />替换</button>
-                  {(doc.activeVersionId || doc.candidate) &&
+                  {writable && <button className="btn compact" onClick={() => open({ mode: 'upload', target: doc })}><Replace />替换</button>}
+                  {writable && (doc.activeVersionId || doc.candidate) &&
                     <IconButton label={'下架 ' + doc.name} onClick={() => open({ mode: 'archive', target: doc })}><Archive /></IconButton>}
                 </div>
               </div>
-              {doc.candidate && doc.candidate.versionId !== doc.activeVersionId &&
+              {writable && doc.candidate && doc.candidate.versionId !== doc.activeVersionId &&
                 <div className="candidate">
                   <Status value={doc.candidate.status} />
                   <div>
@@ -91,10 +93,10 @@ export function Documents({ library, items, reload }: { library: Library; items?
           ))}
         </div>
       </>}
-      {operation?.mode === 'upload' &&
+      {writable && operation?.mode === 'upload' &&
         <UploadForm library={library} target={operation.target} onClose={close} onUploaded={updated} />}
       {operation?.mode === 'versions' && <HistoryDialog document={operation.target} onClose={close} />}
-      {operation?.mode === 'archive' && (
+      {writable && operation?.mode === 'archive' && (
         <Confirm title="下架这份资料？" submit="确认下架" error={action.error} busy={action.busy} onClose={close}
           onConfirm={() => action.run(async () => {
             await send('/documents/' + key(operation.target.documentId) + '/archive')
@@ -105,7 +107,7 @@ export function Documents({ library, items, reload }: { library: Library; items?
           “{operation.target.name}”将退出检索，待处理的版本会作废。已使用的历史引用仍按权限保留。
         </Confirm>
       )}
-      {operation?.mode === 'retry' && (
+      {writable && operation?.mode === 'retry' && (
         <Confirm title={recovery[operation.candidate.status] || '重试'} submit={operation.candidate.status === 'NEEDS_OCR' ? '允许识别' : '确认重试'}
           error={action.error} busy={action.busy} danger={false} onClose={close}
           onConfirm={() => action.run(async () => {

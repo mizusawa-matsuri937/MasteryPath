@@ -25,6 +25,7 @@ async function fixtures(page: Page, handle: Handler) {
     if (response) return response
     switch (endpoint) {
       case '/session': return route.fulfill({ json: { learnerId: 'a' } })
+      case '/auth/me': return route.fulfill({ json: { learnerId: 'a', account: null, qualification: 'NONE', application: null, canClaim: false } })
       case '/paths': return route.fulfill({ json: { items: [saved] } })
       case '/paths/path-a': return route.fulfill({ json: saved })
       case '/libraries': return route.fulfill({ json: m1.http.libraries.body })

@@ -1,0 +1,27 @@
+{
+  "version": "0.4",
+  "purpose": "DEV-007 交给 M4 的合成显示约定。同一位学习者、同一作答标识跨端重发，服务端重验身份、作业期限与授权字段。",
+  "course": {"id":"course-a","name":"操作系统","term":"2026 秋","role":"STUDENT","teacherName":"合成讲师","studentCount":6},
+  "links": {
+    "join":"#/courses/join?code=012345",
+    "assignment":"#/courses/course-a/assignments/assignment-restricted",
+    "question":"#/courses/course-a/learn/point-a/tutor?assignmentId=assignment-restricted&attemptId=student-attempt-1",
+    "reviews":"#/reviews"
+  },
+  "card": {
+    "source":"ASSIGNMENT","origin":"TEACHER","scopeId":"course-a","pointId":"point-a",
+    "cardVersion":"teacher-card-v1","assignmentId":"assignment-restricted","attemptId":"student-attempt-1",
+    "kind":"SHORT","stem":"先到先服务的英文缩写是什么？","options":[]
+  },
+  "miniSubmit":{"attemptId":"student-attempt-1","answer":"RR"},
+  "webReplay":{"attemptId":"student-attempt-1","answer":"RR"},
+  "restrictedFeedback":{
+    "attemptId":"student-attempt-1","answer":"RR","result":"incorrect","mastery":0,"mastered":false,
+    "savedAt":"2026-12-30T11:00:00.000+00:00","dueAt":"2026-12-30T11:10:00.000+00:00",
+    "direction":"按算法全称的顺序思考。"
+  },
+  "afterExtension":{"at":"2026-12-30T20:00:00+08:00","canSubmit":true,"canExplain":false},
+  "closed":{"at":"2026-12-31T20:00:00+08:00","canSubmit":false,"canExplain":true},
+  "notification":{"messages":1,"count":2,"liveDueCount":1,"source":"GET /reviews"},
+  "failure":{"code":"SESSION_CHANGED","clear":["course","question","source","card","draft","report","mistake"]}
+}

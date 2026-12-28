@@ -1,6 +1,7 @@
 import { BookOpenCheck, ChevronRight, Plus, RefreshCw, Sparkles } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { ApiError, errorText, key, request, send } from '../api'
+import { taskHref } from '../courses/model'
 import { useAction, useLeaveGuard } from '../components/hooks'
 import { IconButton, Loading, Modal, Problem } from '../components/ui'
 import { StudyCard, kindLabels, resultLabels, sourceLabels } from './Card'
@@ -32,6 +33,7 @@ function PointPractice({ scopeId, pointId, pointName, canCreateSelf, readOnly, o
   const [generation, setGeneration] = useState(0)
   const historyRequest = useRef<AbortController | null>(null)
   const coach = !!selected && waitingForCoach(selected)
+  const assignment = selected?.card.assignmentId
   function reload() {
     historyRequest.current?.abort()
     setHistoryError('')
@@ -117,19 +119,21 @@ function PointPractice({ scopeId, pointId, pointName, canCreateSelf, readOnly, o
       <Problem message={error} />
       {selected && (
         <div ref={focus} tabIndex={-1} className="mp-practice-current">
-          <StudyCard card={selected.card} feedback={selected.feedback} allowRetry={!readOnly && !coach}
-            readOnly={readOnly || coach} onIssued={issued} onDenied={clearRestricted}
+          <StudyCard card={selected.card} feedback={selected.feedback} allowRetry={!readOnly && !coach && !assignment}
+            readOnly={readOnly || coach || !!assignment} onIssued={issued} onDenied={clearRestricted}
             onAnswered={feedback => {
               setCurrent({ card: selected.card, feedback })
               reload()
               onAnswered(feedback)
             }}
             onReport={onReport}
-            footer={!readOnly && coach && (
+            footer={assignment ? <p className="mp-card-status">
+              这轮练习来自课程作业。<a href={taskHref(scopeId, assignment)} className="link">查看原作业</a>
+            </p> : !readOnly && coach && (
               <p className="mp-card-status">请回到学习教练，查看这次练习并继续作答。</p>
             )}
           />
-          {!readOnly && selected.card.status === 'RETIRED' &&
+          {!assignment && !readOnly && selected.card.status === 'RETIRED' &&
             <div className="mp-practice-revised">
               <span>旧版记录已保留，可以使用复核通过的版本重新练习。</span>
               <button type="button" className="btn compact" disabled={busy}
