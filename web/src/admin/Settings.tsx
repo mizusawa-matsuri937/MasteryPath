@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { BookOpenCheck, Bot, FileText, LockKeyhole, RotateCcw, Save, Target } from 'lucide-react'
 import { ApiError, request, send } from '../api'
 import { useAction, useLeaveGuard, useResource } from '../components/hooks'
@@ -51,6 +51,10 @@ function Editor({ initial }: { initial: SettingsData }) {
   const effects = groups.filter(group => group.fields.some(name => updates.includes(name)))
   const unavailable = !data.values.model || !data.models.includes(data.values.model)
   useLeaveGuard(!!dirty.length)
+  const feedback = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (conflict || notice || refresh.error) feedback.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [conflict, notice, refresh.error])
 
   function update(name: Parameter, value: string | null) {
     setDraft({ ...draft, [name]: value })
@@ -121,11 +125,13 @@ function Editor({ initial }: { initial: SettingsData }) {
       <small>当前版本 {data.revision} · 所有修改确认后才会保存</small>
       <Refresh disabled={refresh.busy} onClick={reload} />
     </div>
-    <Problem message={conflict}>
-      <button className="link" type="button" onClick={reload} disabled={refresh.busy}>重新读取</button>
-    </Problem>
-    <Problem message={refresh.error} retry={reload} />
-    <Result message={notice} />
+    <div ref={feedback}>
+      <Problem message={conflict}>
+        <button className="link" type="button" onClick={reload} disabled={refresh.busy}>重新读取</button>
+      </Problem>
+      <Problem message={refresh.error} retry={reload} />
+      <Result message={notice} />
+    </div>
     <form className="admin-settings" onSubmit={preview} noValidate>
       <fieldset disabled={refresh.busy}>
         {groups.map(({ icon: Icon, fields, title, effect }) => <section className="admin-group" key={title}>
@@ -141,13 +147,13 @@ function Editor({ initial }: { initial: SettingsData }) {
                   disabled={!data.models.length && draft.model === data.values.model} aria-invalid={!!errors.model}
                   onChange={e => update(name, e.target.value || null)}>
                   {unavailable && <option value={data.values.model || ''}>
-                    {data.values.model ? data.values.model + '（当前不可用）' : '未配置模型'}
+                    {data.values.model ? data.values.model + '（未核验）' : '未配置模型'}
                   </option>}
                   {errors.model && <option disabled value={draft.model || ''}>{draft.model}（不可用）</option>}
                   {data.models.map(model => <option key={model} value={model}>{model}</option>)}
                 </select>
                 {errors.model ? <small className="admin-invalid">{errors.model}</small>
-                  : unavailable && <small>当前模型不可用，可保留原值并修改其他参数。</small>}
+                  : unavailable && <small>{data.values.model ? '当前型号未核验' : '尚未配置模型'}，可保留原值并修改其他参数。</small>}
               </label>)}
           </div>
         </section>)}
@@ -168,7 +174,7 @@ function Editor({ initial }: { initial: SettingsData }) {
     {review && <DecisionDialog title={restoring ? '恢复默认值' : '确认参数变更'}
       reasonLabel="变更依据" confirm={restoring ? '确认恢复默认值' : '确认保存'}
       onClose={() => setReview(undefined)} onSubmit={save}>
-      <div>
+      <div tabIndex={-1} data-initial={updates.length > 2 ? '' : undefined}>
         {restoring && !!dirty.length && <p>恢复成功后，未保存的修改也会丢弃。</p>}
         <table className="admin-changes">
           <thead><tr><th>参数</th><th>当前值</th><th>{restoring ? '默认值' : '新值'}</th></tr></thead>
