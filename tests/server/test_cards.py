@@ -106,3 +106,45 @@ def test_caught_policy_error_does_not_commit_orphan_card(client, study, clock, b
     with store.transaction() as db:
         assert [r[0] for r in db.execute("SELECT id FROM card_versions")] == [valid["cardVersion"]]
         assert [r[0] for r in db.execute("SELECT id FROM attempts")] == [valid["attemptId"]]
+
+
+def test_retire_related_reuses_one_verified_version_without_cross_binding(client, study, clock):
+    from server.assessment import retire_related
+    from server.assessment.cards import register
+
+    other_point = client.get("/api/v1/paths/" + study["scope_id"]).json()["modules"][0]["points"][1][
+        "id"
+    ]
+    with client.app.state.services.database.transaction(write=True) as db:
+
+        def add(origin="AI", **overrides):
+            return register(db, **(study | overrides), origin=origin, card=SINGLE, now=clock.now)
+
+        primary, related = add(), add()
+        with pytest.raises(ApiError):
+            retire_related(db, related, primary)
+        pause_card(db, primary)
+        pause_card(db, related)
+        db.execute("INSERT INTO learners VALUES ('other_author',?)", (clock.now,))
+        for candidate in (
+            primary,
+            "invalid",
+            add("SELF"),
+            add("TEACHER"),
+            add(point_id=other_point),
+            add(learner_id="other_author"),
+        ):
+            with pytest.raises(ApiError) as exc:
+                retire_related(db, related, candidate)
+            assert exc.value.code == "CARD_UNAVAILABLE"
+            assert load_version(db, related)["status"] == "REPORTED"
+        before = db.execute("SELECT COUNT(*) FROM card_versions").fetchone()[0]
+        revised = restore_card(db, primary, SINGLE | {"stem": "复核题干"}, clock.now)
+        retire_related(db, related, revised)
+        assert db.execute("SELECT COUNT(*) FROM card_versions").fetchone()[0] == before + 1
+        for old in (primary, related):
+            assert load_version(db, old)["status"] == "RETIRED"
+            assert load_version(db, old, latest=True)["id"] == revised
+            assert load_version(db, old)["stem"] == SINGLE["stem"]
+        with pytest.raises(ApiError):
+            retire_related(db, related, revised)

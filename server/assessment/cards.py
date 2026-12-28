@@ -129,6 +129,8 @@ def pause_card(db: Connection, card_version: str) -> None:
 
 
 def restore_card(db: Connection, card_version: str, card: dict, now: int) -> str:
+    if not db.in_transaction:
+        raise RuntimeError("题卡复核必须使用显式事务。")
     old = db.execute(
         "SELECT * FROM card_versions WHERE id=? AND origin='AI' AND status='REPORTED'", (card_version,)
     ).fetchone()
@@ -143,10 +145,25 @@ def restore_card(db: Connection, card_version: str, card: dict, now: int) -> str
         origin="AI",
         now=now,
     )
-    db.execute(
-        "UPDATE card_versions SET status='RETIRED',replacement_id=? WHERE id=?", (new_id, card_version)
-    )
+    retire_related(db, card_version, new_id)
     return new_id
+
+
+def retire_related(db: Connection, old_version: str, replacement_version: str) -> None:
+    """复核方已识别同题的报错版本。共用一次修订，保留各版历史，禁止跨范围或跨人。"""
+    if not db.in_transaction:
+        raise RuntimeError("题卡复核必须使用显式事务。")
+    updated = db.execute(
+        """UPDATE card_versions AS old SET status='RETIRED',replacement_id=?
+           WHERE old.id=? AND old.status='REPORTED' AND old.origin='AI'
+             AND EXISTS (SELECT 1 FROM card_versions AS revised
+                         WHERE revised.id=? AND revised.status='ACTIVE' AND revised.origin='AI'
+                           AND revised.scope_id=old.scope_id AND revised.point_id=old.point_id
+                           AND revised.created_by=old.created_by)""",
+        (replacement_version, old_version, replacement_version),
+    )
+    if not updated.rowcount:
+        raise unavailable()
 
 
 def load_version(db: Connection, card_version: str, *, latest: bool = False) -> Row:
