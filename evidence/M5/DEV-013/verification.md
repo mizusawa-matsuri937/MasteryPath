@@ -1,8 +1,8 @@
-# DEV-013 · 用户端交付文档、打包校验与全流程验收记录（草稿）
+# DEV-013 · 用户端交付文档、打包校验与全流程验收记录
 
 2026-12-28 · [Issue #13](https://github.com/mizusawa-matsuri937/MasteryPath/issues/13) · 实施 `part1` · 复核 `part2` · 覆盖 T-PATH～T-QA、V3.3 全部 21 个用例与 P1 指标。
 
-> **状态说明**：本记录包含 DEV-013 交付文档、S1～S7 架构与表约束核对、三人答辩演示脚本及干净源代码打包校验工具（`tools/package_delivery.py`）的离线自测与静态检查结果。**P1 浏览器计时实测与干净目录全量解压启动复现待串行实测后回填真实结果**，本文不虚构未执行的实测数据。
+> **状态说明**：本记录包含 DEV-013 交付文档、S1～S7 架构与表约束核对、三人答辩演示脚本、干净源代码打包校验工具（`tools/package_delivery.py`）离线自测，以及在基线候选 `d343906` 上串行完成的 **P1 真实 Chrome 常规操作计时实测（3 项各预热 5 次、正式 30 次）**。最终三包合入后的统一候选干净目录全量复跑结果由 M5 阶段验收 [acceptance.md](../acceptance.md) 汇总记录。
 
 ## 1. 基线与交付物清单
 
@@ -53,7 +53,7 @@
 | **T-CLASS** | 旧邀请码失效、甲班助教禁导乙班题库、错行整批撤销 | [DEV-008](../../M3/DEV-008/verification.md)、[DEV-009](../../M3/DEV-009/verification.md)、`tests/integration/test_courses.py` | 已实测，并在答辩剧本 W2/W3 预置现场对照 |
 | **T-HW** | 周三 19:50 延至周四 20:00、原截止后受限、新截止只读、全入口复测 | [DEV-009](../../M3/DEV-009/verification.md)、[M3 验收](../../M3/acceptance.md)、[M4 验收](../../M4/acceptance.md) | 已实测（含小程序延期作业受限反馈） |
 | **T-ERR** | OCR 失败手输、重访不覆盖更正稿、两轮冲突不展示、写失败整体回滚 | [DEV-012](../../M4/DEV-012/verification.md)、`tests/learning/mistakes/`、`tests/integration/test_m4_resilience.py` | 已实测（含 8 张表回滚断言）；实拍摄像头未验证 |
-| **T-QA** | 计时（P1～P6）、授权、降级、备份恢复与干净解压复现分开核验 | `tools/package_delivery.py`、`evidence/M5/DEV-013` + DEV-014 + DEV-015 | 打包与静态校验已完成；P1 及干净全量启动待串行实测回填 |
+| **T-QA** | 计时（P1～P6）、授权、降级、备份恢复与干净解压复现分开核验 | `tools/package_delivery.py`、`evidence/M5/DEV-013` + DEV-014 + DEV-015 | P1 正式计时（30×3）与打包安全校验均已通过；统一候选全量解压启动由 M5 集成复验 |
 
 ## 4. 既有阶段回归证据索引
 
@@ -76,32 +76,29 @@
 | 代码静态规范检查（Ruff） | `.venv/bin/python -m ruff check server learning contracts tests deploy tools --extend-select E9,F63,F7,F82` | 退出 0，`All checks passed!` |
 | CLI 实测导出并校验 `.tar.gz`（至临时目录后清理） | `python3 tools/package_delivery.py --output <临时目录>/masterypath-src.tar.gz --verify` | 退出 0，输出 JSON `ok: true`，`safeExtract` / `hygiene`（0 符号链接、0 私密目录）/ `checkPublic` / `checkRepo` 全通过，JSON 不含开发机绝对路径 |
 
-## 6. P1 浏览器常规操作计时实测（待串行实测后回填真实结果）
+## 6. P1 浏览器常规操作计时实测
 
-> **状态**：**待串行实测后回填真实结果**。为避免并行阶段争夺本机 Chrome 与 CPU 资源，P1 与 P2/P3/P6 统一由主负责人串行执行。
-
-- **预留执行命令**（须先在最终集成候选上完成 `make build`）：
+在无并行负载条件下串行执行接线自检与 P1 正式计时（受测应用与前端构建基线提交 `d3439061f2ae92deb7cc850eb009ff3b6aeb2cc7`，Apple M4 Pro 12 核 / 24 GB 内存，macOS 26.5.1 arm64，Chrome 159.0.8154.113，Node v24.22.0，Playwright 1.66.1，Python 3.11.15，SQLite 3.53.1，单进程回环 HTTP，`MP_REMOTE_ENABLED=0`，无付费模型调用）。完整逐次脱敏数据见 [p1-measured.json](p1-measured.json)。
 
 ~~~sh
-.venv/bin/python -m tools.performance.client --scenario p1 --out .local/p1.json
+MP_REMOTE_ENABLED=0 .venv/bin/python -m tools.performance.client --scenario smoke --out .local/client-smoke.json
+MP_REMOTE_ENABLED=0 .venv/bin/python -m tools.performance.client --scenario p1 --out .local/p1.json
 ~~~
 
-- **指标与回填模板**（单次上限均为 1.5 秒，各预热 5 次、正式 30 次，计至浏览器可操作；同时记录传输往返 ≤ 50 ms 与双向吞吐 ≥ 20 Mbit/s）：
+- **回环传输核对**（`transport.ok: true`）：5 次健康检查往返时延 1.78～3.15 ms（≤ 50 ms），1 MB 上行有效吞吐 4,197.2 Mbit/s，下行 6,679.7 Mbit/s（均 ≥ 20 Mbit/s）。本机回环仅说明开发机单进程表现，不代表公网 HTTPS、双机部署或其他浏览器适配。
+- **接线自检（`smoke`）**：退出 0，`map` 44.7 ms、`card` 25.1 ms、`reviews` 45.0 ms、`submit` 45.4 ms（标记 `diagnosticOnly: true`，不计入 P1 正式分母）。
+- **P1 正式实测结果**（单次上限 1,500 ms，每项预热 5 次均无失败，正式各 30 次全部计入分母，点击可信事件至下一动画帧可操作确认）：
 
-| P1 场景 | 正式样本数 | P95（ms） | 最大值（ms） | 失败 / 超时 / 降级 | 判定 |
-| --- | --- | --- | --- | --- | --- |
-| 首页进入个人路径地图至知识点可操作 | 待回填（目标 30） | 待串行实测回填 | 待串行实测回填 | 待串行实测回填 | 待串行实测回填 |
-| 练习记录打开待答题卡至可编辑答案框可见 | 待回填（目标 30） | 待串行实测回填 | 待串行实测回填 | 待串行实测回填 | 待串行实测回填 |
-| 待复习清单刷新至新「开始复习」可点击 | 待回填（目标 30） | 待串行实测回填 | 待串行实测回填 | 待串行实测回填 | 待串行实测回填 |
+| P1 场景 | 预热（成功/总数） | 正式样本数 | P95（ms） | 最大值（ms） | 失败 / 超时 / 迟到 / 降级 | 本地样本结论 |
+| --- | ---: | ---: | ---: | ---: | --- | --- |
+| 首页进入个人路径地图至知识点可操作（`map`） | 5 / 5（最大 51.9 ms） | 30 | **46.9** | **46.9** | 0 / 0 / 0 / 0 | 通过（≤ 1,500 ms） |
+| 练习记录打开待答题卡至可编辑答案框可见（`card`） | 5 / 5（最大 28.9 ms） | 30 | **29.3** | **29.6** | 0 / 0 / 0 / 0 | 通过（≤ 1,500 ms） |
+| 待复习清单刷新至新「开始复习」可点击（`reviews`） | 5 / 5（最大 46.0 ms） | 30 | **45.9** | **46.0** | 0 / 0 / 0 / 0 | 通过（≤ 1,500 ms） |
 
-## 7. 干净目录全量解压与启动复现（待串行实测后回填真实结果）
+## 7. 干净目录打包校验与集成复现衔接
 
-> **状态**：**待串行实测后回填真实结果**。当前已完成 `tools/package_delivery.py --verify` 在临时干净目录中的安全解压、`check_public.py --archive`、`check.py` 与目录卫生自检；全量 `make setup` / `make build` / `make migrate` / `make test` 及 `tools/launch.py --demo --llm off` 干净目录独立启动复现将在 M5 最终集成候选上串行执行并回填实际输出与提交号。
-
-- **预留复现流程**：
-  1. 在仓库外目录运行 `python3 tools/package_delivery.py --ref <最终候选SHA> --output <仓外路径>/masterypath-src.tar.gz --verify`。
-  2. 解压至全新空目录，顺序执行 `make setup`、`make build`、两次 `make migrate`、`make test`。
-  3. 在同一干净目录以离线演练模式执行 `python3 tools/launch.py --demo --llm off --port 8010`，验证四角色登录、6 人/4 人班报与错题同类题，并核对本地受控演示包制品无敏感信息泄露。
+- **本工作包已完成**：`tools/package_delivery.py --output <临时目录>/masterypath-dev013.tar.gz --verify` 退出 0，验证 `git archive` 导出 554 个跟踪文件、安全解压零符号链接与零路径穿越、`tools/check_public.py --archive` 0 违规、`tools/check.py` 359 处本地引用全通过。
+- **M5 统一候选全量复现**：三组工作包合入 `integration/m5` 后，由集成负责人在同一最终候选提交上执行干净解压、`make build` / 两次 `make migrate` / `make test` 及离线演练启动复现，并将最终提交号、命令与结果统一写入 [M5 阶段验收](../acceptance.md)。
 
 ## 8. 仍未验证项与交接说明
 
