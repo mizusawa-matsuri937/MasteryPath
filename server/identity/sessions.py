@@ -1,7 +1,7 @@
 """一个账号会话至多携带一份旧访客空间的临时认领资格。客户端无法指定源或目标。"""
 
 from secrets import token_urlsafe
-from sqlite3 import Connection, Row
+from sqlite3 import Connection, IntegrityError, Row
 
 from fastapi import Request, Response
 
@@ -34,10 +34,12 @@ def new_guest(db: Connection, now: int, previous: tuple[str, int] | None = None)
         learner, expiry = previous
         seconds = max(1, (expiry - now) // 1000)
     token = token_urlsafe(32)
-    db.execute(
+    created = db.execute(
         "INSERT INTO sessions(token_hash,learner_id,created_at,expires_at) VALUES(?,?,?,?)",
         (session_hash(token), learner, now, expiry),
     )
+    if created.rowcount != 1:
+        raise IntegrityError("guest session was not stored")
     return token, learner, seconds
 
 
@@ -127,11 +129,13 @@ def sign_in(
             raise ApiError(409, "CLAIM_PENDING", "此旧空间正在另一会话中等待确认。")
     token = token_urlsafe(32)
     digest = session_hash(token)
-    db.execute(
+    created = db.execute(
         """INSERT INTO account_sessions(token_hash,account_id,created_at,expires_at,guest_id,guest_expires_at)
                   VALUES(?,?,?,?,?,?)""",
         (digest, row["id"], now, now + LOGIN_SECONDS * 1000, *(guest or (None, None))),
     )
+    if created.rowcount != 1:
+        raise IntegrityError("account session was not stored")
     return token, identity(db, row["learner_id"], digest, now)
 
 
