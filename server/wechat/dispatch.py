@@ -13,6 +13,7 @@ from server.identity import require_account
 from server.review.schedule import BEIJING_OFFSET, due
 
 from .adapter import ProviderFailure, WeChat, provider
+from .persistence import ensure_none, write_one
 
 
 @dataclass(frozen=True)
@@ -68,7 +69,8 @@ def _reserve(
     app, template = gateway.config.app_id, gateway.config.template_id
     attempt = status == "IN_FLIGHT"
     delivery = identifier()
-    db.execute(
+    write_one(
+        db,
         """INSERT INTO wechat_deliveries(
              id,day,account_id,app_id,template_id,subscription_revision,point_count,status,
              attempted,created_at,completed_at,outcome
@@ -95,13 +97,12 @@ def _reserve(
         ),
     )
     if attempt:
-        updated = db.execute(
+        write_one(
+            db,
             """UPDATE wechat_subscriptions SET remaining=remaining-1,revision=revision+1,updated_at=?
                WHERE account_id=? AND app_id=? AND template_id=? AND revision=? AND remaining>0""",
             (now, account_id, app, template, plan.revision),
         )
-        if updated.rowcount != 1:
-            raise RuntimeError("微信授权状态变更，取消投递。")
     return status, plan, delivery
 
 
@@ -122,26 +123,35 @@ def receipt(database: Database, delivery_id: str, outcome: str, now: int) -> boo
         raise ValueError("未知的投递结果。")
     status = {"ACCEPTED": "SENT", "UNAUTHORIZED": "UNAUTHORIZED"}.get(outcome, "FAILED")
     with database.transaction(write=True) as db:
-        saved = db.execute(
+        row = db.execute(
+            "SELECT * FROM wechat_deliveries WHERE id=? AND status='IN_FLIGHT'", (delivery_id,)
+        ).fetchone()
+        if not row:
+            return False
+        write_one(
+            db,
             """UPDATE wechat_deliveries SET status=?,outcome=?,completed_at=?
                WHERE id=? AND status='IN_FLIGHT'""",
             (status, outcome, now, delivery_id),
         )
-        if not saved.rowcount:
-            return False
         if status == "UNAUTHORIZED":
-            row = db.execute("SELECT * FROM wechat_deliveries WHERE id=?", (delivery_id,)).fetchone()
             # Do not remove a newer grant accepted while the request was in flight.
+            prior = (
+                row["account_id"],
+                row["app_id"],
+                row["template_id"],
+                row["subscription_revision"] + 1,
+            )
             db.execute(
                 """UPDATE wechat_subscriptions SET remaining=0,revision=revision+1,updated_at=?
                    WHERE account_id=? AND app_id=? AND template_id=? AND revision=?""",
-                (
-                    now,
-                    row["account_id"],
-                    row["app_id"],
-                    row["template_id"],
-                    row["subscription_revision"] + 1,
-                ),
+                (now, *prior),
+            )
+            ensure_none(
+                db,
+                """SELECT 1 FROM wechat_subscriptions
+                   WHERE account_id=? AND app_id=? AND template_id=? AND revision=?""",
+                prior,
             )
     return True
 
@@ -186,6 +196,11 @@ def dispatch(
                    WHERE status='IN_FLIGHT' AND created_at<=?""",
                 (now, now - 600_000),
             )
+            ensure_none(
+                db,
+                "SELECT 1 FROM wechat_deliveries WHERE status='IN_FLIGHT' AND created_at<=?",
+                (now - 600_000,),
+            )
         accounts = db.execute(
             """SELECT DISTINCT a.id FROM accounts a JOIN review_rounds r ON a.learner_id=r.learner_id
                WHERE r.status='SCHEDULED' AND r.due_at<=?""",
@@ -196,7 +211,7 @@ def dispatch(
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--database", type=Path)
     parser.add_argument("--send", action="store_true", help="明确授权后才实际投递")
     args = parser.parse_args()

@@ -12,6 +12,7 @@ from server.inputs import Input
 
 from . import challenges as auth
 from .adapter import Gateway
+from .persistence import write_one
 
 router = APIRouter()
 
@@ -77,7 +78,7 @@ def confirm(data: ConfirmNew, session: Current, gateway: Gateway, request: Reque
         account = platform.provision(db, data.displayName, now, confirmed=True)
         auth.link(db, app, account, subject, now)
         token, result = platform.establish(db, session, account, now)
-        db.execute("DELETE FROM wechat_challenges WHERE digest=?", (ticket["digest"],))
+        write_one(db, "DELETE FROM wechat_challenges WHERE digest=?", (ticket["digest"],))
     sessions.cookie(request, response, token, sessions.LOGIN_SECONDS)
     return result
 
@@ -175,7 +176,8 @@ def approve(data: Approve, session: Current, gateway: Gateway):
                 raise auth.conflict()
             auth.verify_link(db, app, account, subject)
             pairing = f"{randbelow(1_000_000):06d}"
-        db.execute(
+        write_one(
+            db,
             """UPDATE wechat_challenges SET status='APPROVED',account_id=?,subject=?,scanner_digest=?,pairing_hash=?
                WHERE digest=?""",
             (
@@ -200,13 +202,16 @@ def _pairing(db, row, data):
         return None
     errors = row["pairing_errors"] + 1
     if errors >= 5:
-        db.execute(
+        write_one(
+            db,
             """UPDATE wechat_challenges SET pairing_errors=5,status='CANCELLED',subject=NULL,
                pairing_hash=NULL WHERE digest=?""",
             (row["digest"],),
         )
         return ApiError(409, "QR_CANCELLED", "配对码错误次数已达上限，请重新扫码。")
-    db.execute("UPDATE wechat_challenges SET pairing_errors=? WHERE digest=?", (errors, row["digest"]))
+    write_one(
+        db, "UPDATE wechat_challenges SET pairing_errors=? WHERE digest=?", (errors, row["digest"])
+    )
     return ApiError(422, "PAIRING_MISMATCH", "配对码不正确，请在小程序查看后重试。")
 
 
@@ -244,7 +249,8 @@ def poll(data: Poll, session: Current, gateway: Gateway, request: Request, respo
                 auth.link(db, app, account, subject, now)
                 identity = sessions.identity(db, learner, session.digest, now)
         if mismatch is None:
-            db.execute(
+            write_one(
+                db,
                 """UPDATE wechat_challenges SET status='CONSUMED',subject=NULL,pairing_hash=NULL
                    WHERE digest=?""",
                 (row["digest"],),
@@ -261,7 +267,8 @@ def poll(data: Poll, session: Current, gateway: Gateway, request: Request, respo
 def cancel(data: Challenge, session: Current, gateway: Gateway):
     with session.transaction(write=True) as (db, _):
         row = auth.read(db, gateway, data.challengeId, session.services.clock(), owner_session=session)
-        db.execute(
+        write_one(
+            db,
             "UPDATE wechat_challenges SET status='CANCELLED',subject=NULL,pairing_hash=NULL WHERE digest=?",
             (row["digest"],),
         )

@@ -10,6 +10,7 @@ from server.inputs import Input
 
 from . import challenges as auth
 from .adapter import Gateway
+from .persistence import ensure_none, write_one
 
 router = APIRouter()
 
@@ -82,7 +83,7 @@ def _cancel(db, account, learner, now):
     # A delayed acceptance on another device cannot revive a cancelled authorization.
     pending = db.execute(
         """UPDATE wechat_challenges SET status='CANCELLED' WHERE
-           purpose='GRANT' AND account_id=? AND status='WAITING'""",
+           purpose='GRANT' AND account_id=? AND status IN ('WAITING','APPROVED')""",
         (account,),
     ).rowcount
     revoked = db.execute(
@@ -90,6 +91,13 @@ def _cancel(db, account, learner, now):
            WHERE account_id=? AND remaining>0""",
         (now, account),
     ).rowcount
+    ensure_none(
+        db,
+        """SELECT 1 FROM wechat_challenges WHERE purpose='GRANT'
+           AND account_id=? AND status IN ('WAITING','APPROVED')""",
+        (account,),
+    )
+    ensure_none(db, "SELECT 1 FROM wechat_subscriptions WHERE account_id=? AND remaining>0", (account,))
     if pending or revoked:
         audit(db, learner, "WECHAT_UNSUBSCRIBED", account, now, reason="取消微信复习摘要")
 
@@ -121,12 +129,14 @@ def subscribe(data: Subscription, session: Current, gateway: Gateway):
             if data.result != row["decision"]:
                 raise ApiError(409, "GRANT_USED", "已处理该次授权，请重新发起。")
             return _status(db, learner, gateway)
-        db.execute(
+        write_one(
+            db,
             "UPDATE wechat_challenges SET status='CONSUMED',decision=? WHERE digest=?",
             (data.result, session_hash(data.grantId)),
         )
         if data.result == "accept":
-            db.execute(
+            write_one(
+                db,
                 """INSERT INTO wechat_subscriptions(
                     app_id,account_id,template_id,remaining,revision,updated_at
                    ) VALUES (?,?,?,1,1,?) ON CONFLICT(app_id,account_id) DO UPDATE SET

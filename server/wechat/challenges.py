@@ -11,6 +11,7 @@ from server.identity import audit, platform, require_account
 from server.inputs import Input
 
 from .adapter import WeChat
+from .persistence import ensure_none, write_one
 
 ChallengeId = Annotated[
     str, StringConstraints(min_length=32, max_length=80, pattern=r"^[a-zA-Z0-9_-]+$")
@@ -28,11 +29,9 @@ def exchange(session: Session, gateway: WeChat, code: str) -> str:
         now = session.services.clock()
         digest = session_hash(gateway.config.app_id + ":" + code)
         db.execute("DELETE FROM wechat_spent_codes WHERE expires_at<=?", (now,))
-        saved = db.execute(
-            "INSERT OR IGNORE INTO wechat_spent_codes VALUES(?,?)", (digest, now + 600_000)
-        )
-        if not saved.rowcount:
+        if db.execute("SELECT 1 FROM wechat_spent_codes WHERE code_hash=?", (digest,)).fetchone():
             raise ApiError(409, "WECHAT_CODE_USED", "凭证已使用，请重新授权。")
+        write_one(db, "INSERT INTO wechat_spent_codes VALUES(?,?)", (digest, now + 600_000))
     return gateway.exchange(code)
 
 
@@ -73,7 +72,8 @@ def link(db: Connection, app: str, account_id: str, subject: str, now: int):
         return
     learner = db.execute("SELECT learner_id FROM accounts WHERE id=?", (account_id,)).fetchone()[0]
     require_account(db, learner)
-    db.execute(
+    write_one(
+        db,
         "INSERT INTO wechat_bindings(app_id,subject,account_id,bound_at) VALUES(?,?,?,?)",
         (app, subject, account_id, now),
     )
@@ -113,9 +113,16 @@ def create(
         db.execute(
             "DELETE FROM wechat_challenges WHERE owner_digest=? AND purpose='NEW'", (session.digest,)
         )
+    ensure_none(
+        db,
+        """SELECT 1 FROM wechat_challenges
+           WHERE owner_digest=? AND purpose=? AND status IN ('WAITING','APPROVED')""",
+        (session.digest, purpose),
+    )
     token = token_urlsafe(32)
     expiry = now + (300_000 if purpose == "GRANT" else 120_000)
-    db.execute(
+    write_one(
+        db,
         """INSERT INTO wechat_challenges(
              digest,app_id,purpose,owner_digest,subject,account_id,template_id,created_at,expires_at,status
            ) VALUES(?,?,?,?,?,?,?,?,?,'WAITING')""",
