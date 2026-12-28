@@ -8,6 +8,7 @@ from contracts.materials import Chunk, Original, Parsed
 from .context import ApiError, Session, denied, identifier, timestamp
 from .http import FILE_LIMIT
 from .libraries import require_library
+from .settings import index_options
 
 MEDIA_TYPES = {
     ".pdf": "application/pdf",
@@ -148,7 +149,10 @@ def upload(
         )
         db.execute("INSERT INTO version_originals(version_id,content) VALUES (?,?)", (vid, content))
         db.execute("UPDATE documents SET latest_candidate_id=? WHERE id=?", (vid, doc_id))
-    return _prepare(session, Original(library, doc_id, vid, filename, media, content, allow_ocr), 1)
+        original = Original(
+            library, doc_id, vid, filename, media, content, allow_ocr, **index_options(db)
+        )
+    return _prepare(session, original, 1)
 
 
 def stale() -> ApiError:
@@ -181,6 +185,7 @@ def retry(session: Session, version_id: str, allow_ocr: bool) -> dict:
             row["media_type"],
             original_bytes(db, version_id),
             allow_ocr,
+            **index_options(db),
         )
         # 同一版本也可能有两个重试，只有最后一次可以写回。
         generation = row["generation"] + 1

@@ -12,7 +12,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from contracts.materials import LibraryEngine
 
-from . import documents, libraries, workspace
+from . import documents, libraries, settings, workspace
 from .assessment.routes import router as assessment_router
 from .context import (
     COOKIE_NAME,
@@ -45,6 +45,7 @@ def create_app(
 ) -> FastAPI:
     routers = [
         auth.router,
+        settings.router,
         workspace.router,
         libraries.router,
         documents.router,
@@ -84,7 +85,7 @@ def create_app(
 
     app = FastAPI(
         title="MasteryPath",
-        version="0.3",
+        version="0.4",
         lifespan=lifespan,
         docs_url=None,
         redoc_url=None,

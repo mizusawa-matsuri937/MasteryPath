@@ -1,12 +1,12 @@
 """认证、会话轮换和确认旧空间归属。失败计数在拒绝响应之前提交。"""
 
-from importlib.util import find_spec
 from sqlite3 import Connection, Row
 
 from fastapi import APIRouter, Request, Response
 
 from server.context import ApiError, Current
 from server.inputs import Input
+from server.settings import values
 
 from . import accounts, passwords, sessions
 
@@ -22,12 +22,8 @@ def _failed() -> ApiError:
 
 
 def _counter_policy(db: Connection) -> tuple[int, int]:
-    if find_spec("server.settings"):
-        from server.settings import values
-
-        config = values(db)
-        return config["loginAttempts"], config["lockMinutes"]
-    return 5, 15
+    config = values(db)
+    return config["loginAttempts"], config["lockMinutes"]
 
 
 def _authenticate(

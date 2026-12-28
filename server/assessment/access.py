@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from sqlite3 import Connection, Row
 
 from server.context import ApiError, denied
+from server.settings import values
 
 
 @dataclass(frozen=True)
@@ -51,4 +52,4 @@ def update_mistake(db: Connection, binding: Row, result: str, now: int) -> None:
 
 def threshold(db: Connection) -> float:
     """M3 配置读口。只影响下一次有效判分。"""
-    return 0.80
+    return values(db)["masteryThreshold"]
