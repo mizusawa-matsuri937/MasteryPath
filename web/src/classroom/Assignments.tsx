@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, BookOpen, CalendarClock, ChevronRight, CircleCheck, ClipboardList, MessageCircle, Plus } from 'lucide-react'
 import { key, send } from '../api'
 import { Loading, Problem } from '../components/ui'
@@ -77,6 +77,13 @@ export function Assignments({ course }: { course: ClassroomCourse }) {
 type DetailProps = { course: ClassroomCourse; detailId: string; onProgress: () => void }
 export function AssignmentDetail({ course, detailId, onProgress }: DetailProps) {
   const { value: task, error, pending, refresh, denied } = useAssignments<TaskDetail>(taskPath(detailId), course.id)
+  // Keep drafts only while this learner is allowed to submit on this assignment.
+  const drafts = useRef(new Map<string, string>())
+  useLayoutEffect(() => {
+    const answers = drafts.current
+    if (!task?.canSubmit || task.status !== 'OPEN') answers.clear()
+    return () => answers.clear()
+  }, [course.id, course.role, detailId, task?.canSubmit, task?.status])
   const [extending, setExtending] = useState(false)
   const [selected, setSelected] = useState('')
   const [notice, setNotice] = useState('')
@@ -129,7 +136,7 @@ export function AssignmentDetail({ course, detailId, onProgress }: DetailProps) 
             <div className="cr-task-current">
               <h3>第 {task.cards.indexOf(item) + 1} 题 · {item.pointName}</h3>
               {teacher ? <Prompt item={item} /> :
-                <StudentQuestion key={item.cardVersion} item={item} task={task} paused={!!error}
+                <StudentQuestion key={item.cardVersion} item={item} task={task} drafts={drafts.current} paused={!!error}
                   denied={denied} refresh={refresh} onProgress={onProgress} />}
             </div>
           </div>}
@@ -153,8 +160,9 @@ function Prompt({ item }: { item: TaskItem }) {
   )
 }
 
-function StudentQuestion({ task, item, refresh, denied, onProgress, paused }: {
-  task: TaskDetail; item: TaskItem; paused: boolean; refresh: () => void; denied: () => void; onProgress: () => void
+function StudentQuestion({ task, item, refresh, denied, onProgress, paused, drafts }: {
+  task: TaskDetail; item: TaskItem; drafts: Map<string, string>; paused: boolean
+  refresh: () => void; denied: () => void; onProgress: () => void
 }) {
   const { busy, run, error, setError } = useCourseAction(denied)
   // On every fresh assignment response prefer the server's current binding and visibility rules.
@@ -185,7 +193,7 @@ function StudentQuestion({ task, item, refresh, denied, onProgress, paused }: {
     ? { ...feedback, explanation: undefined, correctAnswer: undefined } : feedback
   return (
     <>
-      <StudyCard card={card} feedback={allowed} readOnly={!canSubmit} allowRetry={canSubmit}
+      <StudyCard card={card} drafts={drafts} feedback={allowed} readOnly={!canSubmit} allowRetry={canSubmit}
         onIssued={next => accept({ card: next, feedback: null })} onDenied={denied}
         onAnswered={() => { refresh(); onProgress() }} onReport={refresh} />
       <Problem message={error} retry={refresh} />
