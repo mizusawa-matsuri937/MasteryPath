@@ -10,11 +10,11 @@ function summary(row) {
   }
 }
 
-function question(item, task) {
+function question(item, task, index) {
   const visible = item.canExplain && task.status !== 'UPCOMING' &&
     (task.status === 'CLOSED' || (!task.hintMode && !!item.feedback))
   return {
-    version: item.cardVersion, pointId: item.pointId, point: item.pointName, label: labels[item.kind],
+    number: index + 1, version: item.cardVersion, pointId: item.pointId, point: item.pointName, label: labels[item.kind],
     stem: item.stem, options: item.options, attemptId: item.card && item.card.attemptId,
     result: item.feedback ? results[item.feedback.result] : '', answer: item.feedback ? item.feedback.answer : '',
     reference: visible ? item.correctAnswer || '' : '', explanation: visible ? item.explanation || '' : '',
@@ -22,6 +22,7 @@ function question(item, task) {
 }
 
 studyPage({
+  batch: { classes: 30, tasks: 20, questions: 5 },
   data: { classes: [], course: null, tasks: [], task: null, questions: [], extensions: [], checkIn: 0 },
   async read(live) {
     const { courseId, assignmentId } = this.args
@@ -38,7 +39,7 @@ studyPage({
     if (task.scopeId !== courseId || task.id !== assignmentId) throw problem('这份作业不属于当前班级。')
     return {
       course, task: summary(task), checkIn: Math.min(60000, assignmentTime(task) || 60000),
-      questions: task.status === 'UPCOMING' ? [] : task.cards.map(item => question(item, task)),
+      questions: task.status === 'UPCOMING' ? [] : task.cards.map((item, index) => question(item, task, index)),
       extensions: task.extensions.map(ext => api.stamp(ext.previousDeadline) + ' → ' + api.stamp(ext.deadline)),
     }
   },

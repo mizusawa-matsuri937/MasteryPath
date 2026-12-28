@@ -2,6 +2,7 @@ const { api, go, key, studyPage, RELOAD } = require('../../components/study-kit/
 const { courses, invitation } = require('../../components/study-kit/learning')
 
 studyPage({
+  batch: { list: 30 },
   data: { list: [], code: '', preview: null, joined: '' },
 
   async read() {

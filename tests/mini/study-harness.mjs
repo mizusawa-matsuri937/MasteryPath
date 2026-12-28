@@ -29,7 +29,7 @@ export function native(name, options = {}) {
   }
   const redirect = ({ url }) => urls.push(url)
   const wx = {
-    navigateTo: redirect, redirectTo: redirect, switchTab: redirect, showToast() {},
+    navigateTo: redirect, redirectTo: redirect, switchTab: redirect, showToast() {}, pageScrollTo() {},
     showModal: ({ success }) => success({ confirm: true }), ...platform,
   }
   function load(path) {

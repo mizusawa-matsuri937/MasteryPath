@@ -24,7 +24,7 @@
       <view class="question">{{item.question}}</view>
       <view class="mini-status">导师　{{item.method}}</view>
       <view class="muted tight" wx:if="{{item.notice}}">{{item.notice}}</view>
-      <view class="prompt" user-select>{{item.text}}</view>
+      <view class="prompt"><text user-select>{{item.text}}</text></view>
       <button wx:if="{{!item.complete && active}}" class="btn compact tight" data-retry="{{item.id}}" bindtap="ask" disabled="{{!!busy}}">重发原问题</button>
       <button class="reference" wx:for="{{item.citations}}" wx:key="id" wx:for-item="ref" wx:for-index="position" data-index="{{index}}" data-number="{{ref.number}}" disabled="{{!!busy}}" bindtap="cite">[{{ref.number}}] {{ref.title}}　›</button>
       <view class="note" wx:if="{{citation && citation.questionId === item.id}}">
@@ -54,6 +54,6 @@
         </view>
       </view>
     </view>
-    <button class="btn space" wx:if="{{earlier}}" bindtap="more" disabled="{{!!busy}}">更早的问答</button>
+    <template is="pager" data="{{page:pages.turns}}"/>
   </block>
 </view>

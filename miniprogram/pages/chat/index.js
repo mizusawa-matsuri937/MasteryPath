@@ -3,8 +3,9 @@ const { catalog, scopeEntry } = require('../../components/study-kit/learning')
 const { completion, turn, position } = require('./history')
 
 studyPage({
+  batch: { turns: 10 },
   data: {
-    topic: '', course: false, active: false, assignment: false, turns: [], text: '', earlier: false,
+    topic: '', course: false, active: false, assignment: false, turns: [], text: '',
     citation: null, reporting: '', reason: '', note: '',
   },
   async read() {
@@ -16,13 +17,11 @@ studyPage({
     const selected = scopeEntry(rows, pointId)
     const entries = history.items.filter(item => item.scopeId === scopeId && item.pointId === pointId &&
       (!assignmentId || assignmentId === item.assignmentId) && (!attemptId || attemptId === item.attemptId))
-    const limit = this.limit || 12
     return {
       course, topic: selected.name, active: selected.active, assignment: !!assignmentId,
-      text: this.draft.text || '', earlier: entries.length > limit, turns: entries.slice(-limit).reverse().map(turn),
+      text: this.draft.text || '', turns: entries.reverse().map(turn),
     }
   },
-  more() { this.limit = (this.limit || 12) + 12; this.refresh() },
   type(e) { this.draft.text = e.detail.value; this.setData({ text: this.draft.text }) },
   ask(e) {
     const source = e.currentTarget.dataset.retry
@@ -40,6 +39,7 @@ studyPage({
       const raw = await api.send('/tutor/ask', data)
       if (!live()) return
       completion(raw, data.pointId)
+      this.cursors.turns = 1
       if (!source) this.draft.text = ''
       return RELOAD
     })

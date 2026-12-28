@@ -7,6 +7,7 @@
       <view class="title">选择教学班</view>
       <view class="subtitle">拍照校对，或手动记录一道错题。</view>
       <template is="class-list" data="{{list:classes}}"/>
+      <template is="pager" data="{{page:pages.classes}}"/>
       <button class="link" bindtap="courses">加入课程</button>
     </block>
     <block wx:elif="{{mode === 'list'}}">
@@ -14,6 +15,9 @@
         <view class="title">我的错题</view>
         <button class="btn primary compact" bindtap="create">＋ 录入错题</button>
       </view>
+      <picker class="tight" wx:if="{{groups.length > 1}}" mode="selector" range="{{groups}}" value="{{group}}" bindchange="chooseGroup" disabled="{{!!busy}}">
+        <view class="select">目录范围　{{groups[group]}} <text>⌄</text></view>
+      </picker>
       <view class="between space">
         <picker class="grow" mode="selector" range="{{choices}}" range-key="label" value="{{filterPoint}}" data-type="point" bindchange="filter">
           <view class="select">{{choices[filterPoint].label}} <text>⌄</text></view>
@@ -34,6 +38,7 @@
         </view>
         <text class="chevron">›</text>
       </button>
+        <template is="pager" data="{{page:pages.rows}}"/>
     </block>
     <block wx:elif="{{mode === 'detail'}}">
       <view class="between">
@@ -69,6 +74,7 @@
           <view class="prompt">{{item.stem}}</view>
           <view class="muted">我的作答　{{item.answer}}</view>
         </view>
+          <template is="pager" data="{{page:pages.history}}"/>
       </view>
     </block>
     <block wx:elif="{{form}}">
@@ -112,7 +118,10 @@
           <button class="link" bindtap="apply">采用建议</button>
         </view>
         <view class="field space">所属知识点</view>
-        <picker class="tight" mode="selector" wx:if="{{points.length}}" range="{{points}}" range-key="label" value="{{index < 0 ? 0 : index}}" bindchange="point" disabled="{{!!busy}}">
+        <picker class="tight" wx:if="{{groups.length > 1}}" mode="selector" range="{{groups}}" value="{{group}}" bindchange="chooseGroup" disabled="{{!!busy}}">
+        <view class="select">目录范围　{{groups[group]}} <text>⌄</text></view>
+      </picker>
+        <picker class="tight" mode="selector" wx:if="{{groups.length}}" range="{{choices}}" range-key="label" value="{{filterPoint}}" bindchange="point" disabled="{{!!busy}}">
           <view class="select">{{pointName}} <text>⌄</text></view>
         </picker>
         <view class="note" wx:else>本班暂无可选知识点，请联系任课教师。</view>
@@ -120,7 +129,7 @@
         <picker class="tight" mode="selector" range="{{causes}}" value="{{causeIndex}}" bindchange="cause" disabled="{{!!busy}}">
           <view class="select">{{causes[causeIndex]}} <text>⌄</text></view>
         </picker>
-        <button class="btn primary space" bindtap="save" disabled="{{!!busy || index < 0 || conflict}}">{{busy || (mode === 'edit' ? '保存更正' : '确认保存并建立第 1 轮')}}</button>
+        <button class="btn primary space" bindtap="save" disabled="{{!!busy || index === -1 || conflict}}">{{busy || (mode === 'edit' ? '保存更正' : '确认保存并建立第 1 轮')}}</button>
       </block>
       <view wx:if="{{conflict}}" class="error">
         另一端已更改这道错题。此处保留你的草稿，请核对后再编辑。

@@ -16,7 +16,8 @@ function denied(error) {
 
 function go(name, params, replace) {
   const url = api.url(name, params || {})
-  const navigate = replace ? wx.redirectTo : wx.navigateTo
+  const deep = typeof getCurrentPages === 'function' && getCurrentPages().length >= 9
+  const navigate = replace || deep ? wx.redirectTo : wx.navigateTo
   navigate({ url, fail: () => wx.showToast({ title: '无法打开，请返回后再试。', icon: 'none' }) })
 }
 
@@ -27,12 +28,23 @@ function modal(title, content, confirmText) {
   }))
 }
 
+// Subdivide large catalogs and histories before they cross the native setData bridge.
+function pageSlice(page, field, cursor) {
+  const { data, size } = page.collections[field]
+  const total = Math.ceil(data.length / size)
+  const current = Math.max(1, Math.min(total, cursor || 1))
+  page.cursors[field] = current
+  const rows = data.slice((current - 1) * size, current * size)
+  return { rows, pager: { field, current, total } }
+}
+
 // Every foreground entry revalidates access. Leaving invalidates requests already in flight.
 function studyPage(spec) {
-  const empty = Object.assign({ loading: true, busy: '', error: '', blocked: false }, spec.data)
+  const empty = Object.assign({ pages: {}, loading: true, busy: '', error: '', blocked: false }, spec.data)
   const clear = page => {
     page.generation++
     page.visible = false
+    page.collections = {}
     clearTimeout(page.timer)
     page.setData(empty)
   }
@@ -41,6 +53,7 @@ function studyPage(spec) {
     onLoad(query) {
       this.args = Object.assign({}, query)
       this.draft = {}
+      this.cursors = {}
       this.generation = 0
       this.owner = api.learnerId()
     },
@@ -60,6 +73,7 @@ function studyPage(spec) {
     onUnload() {
       this.generation++
       this.visible = false
+      this.collections = {}
       this.draft = {}
       this.pending = null
       this.owner = ''
@@ -72,11 +86,20 @@ function studyPage(spec) {
       if (!this.live(this.generation) || this.data.busy) return
       const id = ++this.generation
       clearTimeout(this.timer)
+      this.collections = {}
       this.setData(empty)
       try {
         const value = await this.read(() => this.live(id))
         if (!this.live(id)) return
-        this.setData(Object.assign({ loading: false }, value))
+        const pages = {}
+        for (const field of Object.keys(spec.batch || {})) {
+          if (!Array.isArray(value[field])) continue
+          this.collections[field] = { data: value[field], size: spec.batch[field] }
+          const { rows, pager } = pageSlice(this, field, this.cursors[field])
+          value[field] = rows
+          pages[field] = pager
+        }
+        this.setData(Object.assign({ loading: false, pages }, value))
         if (this.afterRead) this.afterRead()
         if (this.pending) {
           const pending = this.pending
@@ -87,8 +110,17 @@ function studyPage(spec) {
         if (this.live(id)) this.failed(error, true)
       }
     },
+    turnPage(event) {
+      if (!this.live(this.generation) || this.data.busy || this.data.blocked) return
+      const { field, step } = event.currentTarget.dataset
+      if (!this.collections[field]) return
+      const { rows, pager } = pageSlice(this, field, this.cursors[field] + Number(step))
+      this.setData({ [field]: rows, pages: { ...this.data.pages, [field]: pager } })
+      wx.pageScrollTo({ scrollTop: 0, duration: 150 })
+    },
     failed(error, initial) {
       if (denied(error)) {
+        this.collections = {}
         this.draft = {}
         this.pending = null
         clearTimeout(this.timer)
