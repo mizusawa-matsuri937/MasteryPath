@@ -254,3 +254,19 @@ def test_atomic_failure_rolls_back_all_issued_versions(book, monkeypatch):
     with book.database.transaction() as db:
         assert db.execute("SELECT count(*) FROM attempts").fetchone()[0] == 0
         assert db.execute("SELECT count(*) FROM card_versions WHERE origin='AI'").fetchone()[0] == 0
+
+
+def test_newly_restricted_mistake_discards_inflight_candidate_before_second_call(book, monkeypatch):
+    key = create(book)
+
+    def new_assignment():
+        publish(book)
+        return draft()
+
+    model = mock(monkeypatch, new_assignment)
+    received = similar(book, key, 3)
+    assert len(model.calls) == 1
+    assert [q["cardVersion"] for q in received["items"]] == [book.alternative]
+    assert "FCFS" not in str(received) and "correctAnswer" not in str(received)
+    with book.database.transaction() as db:
+        assert db.execute("SELECT count(*) FROM card_versions WHERE origin='AI'").fetchone()[0] == 0

@@ -7,7 +7,7 @@ from typing import Self
 from fastapi import APIRouter
 from pydantic import Field, field_validator, model_validator
 
-from learning.providers.remote import ProviderError, safe_for_chunk_export
+from learning.providers.remote import ProviderError
 from server.context import ApiError, Current, denied, identifier, timestamp
 from server.inputs import Input, ObjectId, require_content
 
@@ -326,10 +326,6 @@ def review(report_id: str, session: Current, confirm: Confirm | None = None):
         point = shared.require_point(db, learner, row["scope_id"], row["point_id"])
         candidate = json.loads(row["correction"])
         _check_revision(db, learner, row["scope_id"], candidate, now)
-        if not safe_for_chunk_export(
-            [point["name"], candidate["stem"], *(opt["text"] for opt in candidate["options"])]
-        ):
-            raise ApiError(422, "UNSAFE_INPUT", "题面可能含个人信息，请去除后再复核。")
         chat = shared.get_chat(db)
     try:
         answer = cards.independent_answer(chat, point["name"], candidate)
