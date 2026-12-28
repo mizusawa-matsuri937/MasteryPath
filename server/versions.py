@@ -3,7 +3,7 @@
 from pathlib import Path
 from sqlite3 import Connection, Error, Row
 
-from contracts.materials import Original, Parsed
+from contracts.materials import Chunk, Original, Parsed
 
 from .context import ApiError, Session, denied, identifier, timestamp
 from .http import FILE_LIMIT
@@ -34,7 +34,9 @@ def validate_file(filename: str, content: bytes) -> str:
     if media == "application/pdf":
         if b"%PDF-" not in content[:1024]:
             raise ApiError(422, "UNREADABLE_FILE", "PDF 文件头无效，请检查后重传。")
-    elif b"\x00" in content or content.startswith(b"%PDF-"):
+    elif (
+        b"\x00" in content and not content.startswith((b"\xff\xfe", b"\xfe\xff"))
+    ) or content.startswith(b"%PDF-"):
         raise ApiError(422, "UNREADABLE_FILE", "文件内容与文本格式不符。")
     return media
 
@@ -160,6 +162,17 @@ def retry(session: Session, version_id: str, allow_ocr: bool) -> dict:
             raise stale()
         if row["status"] == "NEEDS_OCR" and not allow_ocr:
             raise ApiError(422, "OCR_REQUIRED", "请先确认扫描件识别。")
+        # 已提取正文后只补建索引，避免再次发送扫描页。处理期间保留该状态，宕机也可补建。
+        engine = session.services.engine
+        pending = None
+        if (
+            row["status"] == "PENDING_INDEX"
+            and hasattr(engine, "pending_chunks")
+            and hasattr(engine, "rebuild")
+        ):
+            pending = engine.pending_chunks(db, version_id)
+            if not pending:
+                raise unavailable()
         original = Original(
             row["library_id"],
             row["document_id"],
@@ -171,21 +184,29 @@ def retry(session: Session, version_id: str, allow_ocr: bool) -> dict:
         )
         # 同一版本也可能有两个重试，只有最后一次可以写回。
         generation = row["generation"] + 1
-        db.execute(
-            """UPDATE document_versions SET generation=?,status='PROCESSING',allow_ocr=?,
-               code=NULL,message=NULL WHERE id=?""",
-            (generation, allow_ocr, version_id),
-        )
-    return _prepare(session, original, generation)
+        if pending is not None:
+            db.execute("UPDATE document_versions SET generation=? WHERE id=?", (generation, version_id))
+        else:
+            db.execute(
+                """UPDATE document_versions SET generation=?,status='PROCESSING',allow_ocr=?,
+                   code=NULL,message=NULL WHERE id=?""",
+                (generation, allow_ocr, version_id),
+            )
+    return _prepare(session, original, generation, pending)
 
 
-def _prepare(session: Session, original: Original, generation: int) -> dict:
+def _prepare(
+    session: Session, original: Original, generation: int, pending: list[Chunk] | None = None
+) -> dict:
     engine = session.services.engine
     try:
-        parsed = engine.prepare(original)
+        parsed = engine.rebuild(pending) if pending is not None else engine.prepare(original)
     except (OSError, RuntimeError, ValueError):
         # 外部实现异常不得将异常原文、临时路径或请求内容返回给浏览器。
-        parsed = Parsed("FAILED", code="PARSE_FAILED", message="资料处理失败，请重试或重新上传。")
+        if pending is not None:
+            parsed = Parsed("PENDING_INDEX", pending, "INDEX_UNAVAILABLE", "向量服务暂不可用，请重试。")
+        else:
+            parsed = Parsed("FAILED", code="PARSE_FAILED", message="资料处理失败，请重试或重新上传。")
     if parsed.status in ("READY", "PENDING_INDEX") and not parsed.chunks:
         parsed = Parsed("FAILED", code="EMPTY_DOCUMENT", message="没有识别到正文，请检查后重新上传。")
     try:

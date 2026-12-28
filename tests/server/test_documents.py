@@ -319,3 +319,53 @@ def test_bounds_and_missing_original_and_missing_position(browser):
         unavailable = c.get(f"{API}/versions/{vid}/{suffix}")
         assert unavailable.status_code == 410 and unavailable.json()["code"] == "SOURCE_UNAVAILABLE"
     assert not search(c, path, "x").json()["hits"]
+
+
+def test_bom_text_reaches_the_decoder():
+    from server.versions import validate_file
+
+    for bom, encoding in [(b"\xff\xfe", "utf-16-le"), (b"\xfe\xff", "utf-16-be")]:
+        assert validate_file("资料.txt", bom + "第 1 章".encode(encoding)) == "text/plain"
+
+
+def test_rebuild_uses_saved_chunks_without_resending_scan(factory):
+    class Rebuilder(ControlledEngine):
+        prepared = 0
+        rebuilt = 0
+
+        def prepare(self, original):
+            self.prepared += 1
+            assert original.allow_ocr
+            return Parsed("PENDING_INDEX", [Chunk("scan1", "已校对正文", page=1)])
+
+        def pending_chunks(self, db, version_id):
+            state = db.execute(
+                "SELECT status FROM document_versions WHERE id=?", (version_id,)
+            ).fetchone()
+            assert state["status"] == "PENDING_INDEX"
+            row = db.execute(
+                "SELECT id,text,page FROM chunks WHERE version_id=?", (version_id,)
+            ).fetchone()
+            return [Chunk(row["id"], row["text"], page=row["page"])]
+
+        def rebuild(self, chunks):
+            self.rebuilt += 1
+            assert chunks == [Chunk("scan1", "已校对正文", page=1)]
+            if self.rebuilt == 1:
+                raise RuntimeError("SYNTHETIC_UPSTREAM_ERROR")
+            return Parsed("READY", chunks)
+
+    engine = Rebuilder()
+    with TestClient(factory(engine=engine)) as c:
+        c.get(API + "/session")
+        lib, _ = setup(c)
+        scan = upload(c, lib, b"%PDF-scanned", filename="scan.pdf", allowOcr="true").json()
+        endpoint = f"{API}/versions/{scan['versionId']}/retry"
+        assert c.post(endpoint, json={}).json()["status"] == "PENDING_INDEX"
+        engine.fail_write = True
+        assert c.post(endpoint, json={}).status_code == 503
+        assert docs(c, lib)[0]["candidate"]["status"] == "PENDING_INDEX"
+        engine.fail_write = False
+        assert c.post(endpoint, json={}).json()["status"] == "READY"
+        assert (engine.prepared, engine.rebuilt) == (1, 3)
+        assert c.get(f"{API}/versions/{scan['versionId']}/chunks/scan1").json()["text"] == "已校对正文"
