@@ -3,7 +3,7 @@ from typing import Literal
 from fastapi import APIRouter
 from pydantic import ConfigDict, Field
 
-from server.context import Current
+from server.context import ApiError, Current
 from server.inputs import Input, ObjectId
 from server.workspace import require_path
 
@@ -75,7 +75,14 @@ def attempt_history(scopeId: str, pointId: str, session: Current):
             (learner, scopeId, pointId),
         )
         now = session.services.clock()
-        return {"items": [get_attempt(db, learner, r["id"], now) for r in ids]}
+        items = []
+        for row in ids:
+            try:
+                items.append(get_attempt(db, learner, row["id"], now))
+            except ApiError as exc:
+                if exc.code != "ANSWER_RESTRICTED":
+                    raise
+        return {"items": items}
 
 
 @router.post("/attempts/{attempt_id}/retry", status_code=201)

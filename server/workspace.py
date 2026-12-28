@@ -66,7 +66,7 @@ def _record(db: Connection, learner: str, path: str, now: int) -> dict:
     return view
 
 
-def _save_map(
+def save_map(
     db: Connection,
     scope: str,
     learner_id: str,
@@ -183,7 +183,7 @@ def save_path(path: str, data: PathUpdate, session: Current):
             raise ApiError(409, "REVISION_CONFLICT", "已有更新，请重新读取后再保存。")
         now = session.services.clock()
         set_libraries(db, learner, path, data.libraryIds)
-        _save_map(db, path, learner, data.modules, now, session.services.on_deactivate)
+        save_map(db, path, learner, data.modules, now, session.services.on_deactivate)
         db.execute(
             "UPDATE paths SET topic=?, goal=?, revision=revision+1 WHERE id=?",
             (data.topic, data.goal, path),

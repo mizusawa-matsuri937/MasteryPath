@@ -37,7 +37,7 @@ def test_course_port_isolates_shared_question_and_rechecks_current_deadline(
             learners[a["id"]] for a in SAMPLE["actors"] if a.get("canPractice") and a["scopeId"] == scope
         }
 
-        def require_scope(db, learner_id, scope_id):
+        def require_scope(db, learner_id, scope_id, *, student=False):
             if scope_id != scope or learner_id not in members:
                 raise denied()
             return "COURSE"

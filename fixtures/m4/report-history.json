@@ -1,0 +1,33 @@
+{
+  "purpose": "用于 M4 个人与班级报告的合成输入。每条 events 的首答发生在 at，后续按 stepSeconds 间隔重新签发。个人值仅是内部验证依据，教师端禁止输出原列表。",
+  "scopeId":"alpha",
+  "pointId":"first",
+  "timeZone":"Asia/Shanghai",
+  "start":"2026-12-30T00:00:00+08:00",
+  "stepSeconds":1,
+  "events":[
+    {"student":"s1","at":"2026-12-30T19:00:00+08:00","result":"incorrect","attempts":44},
+    {"student":"s2","at":"2026-12-30T19:01:00+08:00","result":"correct","attempts":1},
+    {"student":"s3","at":"2026-12-30T19:02:00+08:00","result":"correct","attempts":2},
+    {"student":"s4","at":"2026-12-30T19:03:00+08:00","result":"correct","attempts":3},
+    {"student":"s6","at":"2026-12-30T19:04:00+08:00","result":"ungraded","attempts":1},
+    {"student":"s5","at":"2026-12-30T19:05:00+08:00","result":"correct","attempts":4},
+    {"student":"s1","at":"2026-12-30T19:10:43+08:00","result":"correct","attempts":1}
+  ],
+  "checkpoints":[
+    {"end":"2026-12-30T19:05:00+08:00","graded":50,"distinctGraded":4,"disclose":false,"mean":null},
+    {"end":"2026-12-30T19:10:43+08:00","graded":54,"distinctGraded":5,"disclose":true,"mean":0.4},
+    {"end":"2026-12-30T19:10:44+08:00","graded":55,"distinctGraded":5,"disclose":true,"mean":0.44}
+  ],
+  "review":{"student":"s1","firstDueAt":"2026-12-30T19:10:43+08:00","end":"2026-12-30T19:10:44+08:00","due":1,"completed":1},
+  "comparableTopics":[
+    {"topic":"调度算法","students":["s1","s2","s3","s4","s1"]},
+    {"topic":"时间片","students":["s1","s2","s3"]},
+    {"topic":"上下文切换","students":["s3","s5"]}
+  ],
+  "unionChecks":[
+    {"topics":[0,1],"distinct":4,"disclose":false},
+    {"topics":[0,1,2],"distinct":5,"disclose":true}
+  ],
+  "differenceCase":{"whole":6,"largeSubset":5,"smallSubset":1,"doNotReleaseTogether":["whole","largeSubset"]}
+}
