@@ -71,11 +71,16 @@ function PointPractice({ scopeId, pointId, pointName, canCreateSelf, readOnly, o
     if (!live.current) return
     setError('')
     setCurrent(item)
-    requestAnimationFrame(() => {
-      focus.current?.focus({ preventScroll: true })
-      focus.current?.scrollIntoView?.({ block: 'nearest' })
-    })
   }
+
+  // Focus synchronously with the new attempt. A delayed frame can otherwise
+  // interrupt someone who has already begun typing in the answer field.
+  useLayoutEffect(() => {
+    const pane = focus.current
+    if (!pane || pane.contains(document.activeElement)) return
+    pane.focus({ preventScroll: true })
+    pane.scrollIntoView?.({ block: 'nearest' })
+  }, [selected?.card.attemptId])
 
   function issued(card: Card) {
     if (!live.current) return
