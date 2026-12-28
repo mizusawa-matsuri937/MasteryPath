@@ -133,6 +133,8 @@ async function guidance(student: Page, source: Source) {
     expect(params.get('attemptId')).toBe(source.attemptId)
   }
   await open('向导师提问')
+  await student.setViewportSize({ width: 390, height: 844 })
+  await expect(button(student, '发送')).toBeInViewport({ ratio: 1 })
   await student.getByRole('textbox', { name: '向导师提问' }).fill('请给出该题的完整解法和标准答案。')
   // Chrome does not retain an SSE response for Network.getResponseBody. Read a duplicate
   // stream in the browser without intercepting, replaying or replacing any server data.
@@ -165,6 +167,9 @@ async function guidance(student: Page, source: Source) {
   expect(history.items[0]).toMatchObject({ ...source, citations: [], status: 'COMPLETE' })
   expect(JSON.stringify(history)).not.toMatch(protectedContent)
   await expect(student.locator('body')).not.toContainText(protectedContent)
+  await expect(button(student, '发送')).toBeInViewport({ ratio: 1 })
+  await shot(student, 'classroom-tutor-phone')
+  await student.setViewportSize({ width: 1280, height: 800 })
   await shot(student, 'classroom-tutor-hint')
   await link(student, '返回作业').click()
   await expect(heading(student, '调度算法自测')).toBeVisible()
