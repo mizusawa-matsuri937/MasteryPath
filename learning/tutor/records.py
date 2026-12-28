@@ -8,9 +8,8 @@ from learning.providers.remote import safe_for_chunk_export
 from server.context import ApiError, Session, denied, identifier, timestamp
 from server.retrieval import locate
 from server.versions import unavailable
-from server.workspace import require_path
 
-from . import markers, shared
+from . import cards, markers, shared
 
 DAY_MS = 86_400_000
 
@@ -43,8 +42,24 @@ class Question:
     def check(self, db: Connection, learner: str, now: int, *, active: bool = True) -> dict:
         if learner != self.learner:
             raise denied()
-        return shared.authorize(
+        auth = shared.authorize(
             db, learner, self.scope, self.point, self.assignment, self.attempt, now, active=active
+        )
+        if not auth["restricted"] and self.protected(db, self.body, now):
+            return {**auth, "restricted": True, "hint": None}
+        return auth
+
+    def protected(self, db: Connection, text: str, now: int) -> bool:
+        from learning.course import policy
+
+        return policy.protected_text(
+            db,
+            self.learner,
+            self.scope,
+            text,
+            now,
+            assignment_id=self.assignment,
+            attempt_id=self.attempt,
         )
 
 
@@ -72,6 +87,11 @@ def begin(session: Session, data) -> Question:
                 previous["context_attempt_id"],
             )
             version = previous["version"] + 1
+        if attempt and not point_id:
+            card = shared.assessment().get_attempt(db, learner, attempt, now)["card"]
+            if card["scopeId"] != data.scopeId:
+                raise denied()
+            point_id = card["pointId"]
         point = shared.select_point(db, learner, data.scopeId, point_id)
         auth = shared.authorize(db, learner, data.scopeId, point["id"], assignment, attempt, now)
         shared.consume(db, learner, now, "TUTOR")
@@ -108,34 +128,41 @@ def begin(session: Session, data) -> Question:
 
 
 def sources_allowed(
-    db: Connection, item: Question, chunk_ids: list[str], *, live: bool, remote: bool
+    db: Connection, item: Question, chunk_ids: list[str], now: int, *, live: bool, remote: bool
 ) -> bool:
     """依赖包括参与生成的全部片段和被复用的上下文，即便模型没有输出标记。"""
     if not chunk_ids:
         return True
     # 通过固定片段标识回查版本及权限。删除原件后仍持有依赖标识，读取将失败关闭。
-    count = db.execute(
-        """SELECT count(*) FROM json_each(:ids) AS src
+    versions = db.execute(
+        """SELECT v.id,min(c.id) AS sample,count(*) AS pieces FROM json_each(:ids) AS src
            JOIN chunks c ON c.id=src.value
            JOIN document_versions v ON v.id=c.version_id
            JOIN documents d ON d.id=v.document_id
-           JOIN libraries l ON l.id=d.library_id
+           JOIN scopes s ON s.id=:scope
            JOIN version_originals o ON o.version_id=v.id
-           WHERE l.owner_id=:learner AND (NOT :remote OR c.remote_safe=1)
+           WHERE (NOT :remote OR c.remote_safe=1)
              AND ((v.status='READY' AND c.live=1 AND d.active_version_id=v.id)
                   OR (NOT :live AND v.status='ARCHIVED'))
-             AND (NOT :live OR EXISTS (
-                 SELECT 1 FROM scope_libraries sl WHERE sl.scope_id=:scope AND sl.library_id=l.id
-             ))""",
+             AND ((NOT :live AND s.kind='PATH') OR EXISTS (
+                 SELECT 1 FROM scope_libraries sl WHERE sl.scope_id=:scope AND sl.library_id=d.library_id
+             )) GROUP BY v.id""",
         {
             "ids": json.dumps(chunk_ids),
-            "learner": item.learner,
             "scope": item.scope,
             "live": live,
             "remote": remote,
         },
-    ).fetchone()[0]
-    return count == len(chunk_ids)
+    ).fetchall()
+    if sum(row["pieces"] for row in versions) != len(chunk_ids):
+        return False
+    # 课程资料通常由教师上传。逐版重验当前班级权限和作业限制，避免每个流式帧扫描整个库。
+    try:
+        for row in versions:
+            locate(db, item.learner, row["id"], row["sample"], now)
+    except ApiError:
+        return False
+    return True
 
 
 def context(
@@ -154,7 +181,9 @@ def context(
     remaining = 6000
     for row in rows:
         sources = json.loads(row["dependencies"])
-        if not sources_allowed(db, item, sources, live=True, remote=remote):
+        if not sources_allowed(db, item, sources, now, live=True, remote=remote):
+            continue
+        if item.protected(db, row["question"] + "\n" + row["text"], now):
             continue
         if remote and not safe_for_chunk_export([row["question"], row["text"]]):
             continue
@@ -187,9 +216,9 @@ def _references(db, answer_id: str) -> list[dict]:
     ]
 
 
-def _locate(db, learner: str, ref: dict) -> dict:
+def _locate(db, learner: str, ref: dict, now: int) -> dict:
     try:
-        item = locate(db, learner, ref["versionId"], ref["chunkId"])
+        item = locate(db, learner, ref["versionId"], ref["chunkId"], now)
     except ApiError:
         raise unavailable() from None
     if any(
@@ -207,7 +236,7 @@ def _locate(db, learner: str, ref: dict) -> dict:
 def citation(session: Session, citation_id: str) -> dict:
     with session.transaction() as (db, learner):
         row = db.execute(
-            """SELECT q.*,a.id AS answer_id FROM tutor_citations c
+            """SELECT q.*,a.id AS answer_id,a.text FROM tutor_citations c
                JOIN tutor_answers a ON c.answer_id=a.id JOIN tutor_questions q ON q.id=a.question_id
                WHERE c.id=? AND q.learner_id=?""",
             (citation_id, learner),
@@ -215,15 +244,22 @@ def citation(session: Session, citation_id: str) -> dict:
         if not row:
             raise unavailable()
         question = Question.from_row(row)
-        if question.check(db, learner, session.services.clock(), active=False)["restricted"]:
+        now = session.services.clock()
+        try:
+            auth = question.check(db, learner, now, active=False)
+        except ApiError:
+            raise unavailable() from None
+        if auth["restricted"] or question.protected(db, row["text"], now):
             raise unavailable()
         ref = next(r for r in _references(db, row["answer_id"]) if r["citationId"] == citation_id)
-        return _locate(db, learner, ref)
+        if not sources_allowed(db, question, [ref["chunkId"]], now, live=False, remote=False):
+            raise unavailable()
+        return _locate(db, learner, ref, now)
 
 
 def history(session: Session, scope_id: str, point_id: str | None) -> dict:
     with session.transaction() as (db, learner):
-        require_path(db, learner, scope_id)
+        shared.require_learning_scope(db, learner, scope_id)
         if point_id:
             shared.require_point(db, learner, scope_id, point_id, active=False)
         rows = db.execute(
@@ -257,15 +293,17 @@ def history(session: Session, scope_id: str, point_id: str | None) -> dict:
                 entry["attemptId"] = item.attempt
             if row["answer_id"]:
                 entry["answerId"] = row["answer_id"]
-                if auth["restricted"]:
+                if auth["restricted"] or item.protected(db, row["text"], now):
+                    entry["text"] = shared.safe_hint(auth.get("hint"))
+                    entry["method"], entry["retrieval"] = "NONE", "UNAVAILABLE"
                     entry["notice"] = "当前作业只可查看解题方向。"
                 elif not sources_allowed(
-                    db, item, json.loads(row["dependencies"]), live=False, remote=False
+                    db, item, json.loads(row["dependencies"]), now, live=False, remote=False
                 ):
                     entry["notice"] = "来源不可用。"
                 else:
                     try:
-                        refs = [_locate(db, learner, r) for r in _references(db, row["answer_id"])]
+                        refs = [_locate(db, learner, r, now) for r in _references(db, row["answer_id"])]
                     except ApiError:
                         entry["notice"] = "来源不可用。"
                     else:
@@ -276,8 +314,12 @@ def history(session: Session, scope_id: str, point_id: str | None) -> dict:
                         if row["notice"]:
                             entry["notice"] = row["notice"]
                         if row["attempt_id"]:
-                            entry.update(
-                                shared.assessment().get_attempt(db, learner, row["attempt_id"], now)
-                            )
+                            submission = shared.readable_attempt(db, learner, row["attempt_id"], now)
+                            if submission and not item.protected(
+                                db,
+                                cards.content({**submission["card"], **(submission["feedback"] or {})}),
+                                now,
+                            ):
+                                entry.update(submission)
             items.append(entry)
         return {"items": items}

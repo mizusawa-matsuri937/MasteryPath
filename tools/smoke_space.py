@@ -26,17 +26,21 @@ def free_address():
 
 @contextmanager
 def service(
-    client, db: Path, embedding: str | None, *, local_chat: bool = False, clock: Path | None = None
+    client,
+    db: Path,
+    embedding: str | None,
+    *,
+    deepseek: bool = False,
+    clock: Path | None = None,
+    root: Path = ROOT,
 ):
     # Never inherit an external credential, custom data directory or model from a developer's shell.
     env = {
         k: os.environ[k] for k in ("PATH", "LANG", "LC_ALL", "TMPDIR", "SYSTEMROOT") if k in os.environ
     }
-    if local_chat:
-        env.update(MP_LLM_BASE_URL="http://127.0.0.1:18088/v1", MP_LLM_MODEL="qwen3-4b-instruct-2507")
     env.update(MP_DB=str(db), MP_REMOTE_ENABLED="0")
     if embedding:
-        env.update(MP_EMBED_BASE_URL=embedding, MP_EMBED_MODEL="bge-small-zh-v1.5")
+        env.update(MP_EMBED_BASE_URL=embedding, MP_EMBED_MODEL="unreachable-probe")
     cmd = [
         sys.executable,
         "-m",
@@ -50,6 +54,13 @@ def service(
         "--log-level",
         "warning",
     ]
+    if deepseek:
+        if root != ROOT or clock or embedding:
+            raise ValueError("外部探针仅适用于当前版本、独立时钟和内置索引。")
+        for name in ("MP_EVAL_LEDGER", "MP_DEEPSEEK_KEY_FILE"):
+            if name in os.environ:
+                env[name] = os.environ[name]
+        cmd = [sys.executable, "-m", "tools.verification_api", "--port", str(client.base_url.port)]
     if clock:
         # The test-only server checks that MP_DB is separate. The application has no clock route.
         env.pop("MP_DB")
@@ -64,7 +75,7 @@ def service(
             "--port",
             str(client.base_url.port),
         ]
-    process = subprocess.Popen(cmd, cwd=ROOT, env=env)
+    process = subprocess.Popen(cmd, cwd=root, env=env)
     try:
         deadline = time.monotonic() + 20
         while process.poll() is None and time.monotonic() < deadline:
@@ -94,8 +105,7 @@ def checked(response, status=200):
     return response.json()
 
 
-def exercise(db, c, bge):
-    embedding = "http://127.0.0.1:18089/v1" if bge else None
+def exercise(db, c):
     target = "The scheduler selects a ready task."
 
     def post(uri, **body):
@@ -104,7 +114,7 @@ def exercise(db, c, bge):
     def search():
         return checked(c.post(f"paths/{pid}/search", json={"query": "scheduler"}))
 
-    with service(c, db, embedding) as proc1:
+    with service(c, db, None) as proc1:
         me = checked(c.get("session"))["learnerId"]
         assert not checked(c.get("paths"))["items"]
         path = post("paths", topic="操作系统", goal="复盘调度算法", libraryIds=[])
@@ -148,7 +158,7 @@ def exercise(db, c, bge):
         )
         assert pending["status"] == "PENDING_INDEX"
         assert search()["hits"][0]["versionId"] == first["versionId"]
-    with service(c, db, embedding) as proc3:
+    with service(c, db, None) as proc3:
         assert proc2 != proc3
         ready = checked(c.post(f"versions/{pending['versionId']}/retry", json={}))
         assert ready["status"] == "READY"
@@ -169,20 +179,17 @@ def exercise(db, c, bge):
     print(
         "通过 · 三次进程启动、会话/地图/原件持久化、双用户隔离、TXT/MD/PDF、向量故障、补建、历史页和外键"
     )
-    print(
-        "索引", "BGE 小型中文模型" if bge else "本地词元向量", "· 旧版 8 页 → 同范围关键词 → 新版 10 页"
-    )
+    print("索引", "词元向量（无需模型权重）", "· 旧版 8 页 → 同范围关键词 → 新版 10 页")
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--bge", action="store_true", help="使用已启动的回环 BGE 模型")
-    args = parser.parse_args()
+    parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         with free_address() as addr:
             url = addr + "/api/v1/"
         with httpx.Client(base_url=url, trust_env=False, timeout=45) as client:
-            exercise(Path(tmp) / "isolated.sqlite3", client, args.bge)
+            exercise(Path(tmp) / "isolated.sqlite3", client)
 
 
 if __name__ == "__main__":

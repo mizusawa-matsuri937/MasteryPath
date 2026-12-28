@@ -83,9 +83,13 @@
 .study-content:not(.study-tutor) { padding-top: 29px; }
 
 /* Dialogue */
-.tutor { display: flex; flex-direction: column; gap: 13px; min-height: 370px; height: calc(var(--available) - 152px); }
+.study-pane.study-chat { display: flex; flex-direction: column; height: var(--available); min-height: 510px; }
+.study-chat > :not(.study-content) { flex: none; }
+.study-chat > .study-content { flex: 1; min-height: 280px; }
+.tutor { display: flex; flex-direction: column; gap: 13px; height: 100%; }
+.tutor > :not(.tutor-scroll) { flex: none; }
 .tutor-scroll {
-  overflow-y: auto; min-height: 170px; flex: 1; padding: 23px 8px 8px;
+  overflow-y: auto; min-height: 84px; flex: 1; padding: 23px 8px 8px;
   margin-inline: -8px; scroll-padding-block: 16px;
 }
 .tutor-empty { min-height: 95%; display: grid; place-items: center; align-content: center; text-align: center; }
@@ -190,7 +194,6 @@
   .study-navigation { display: none; }
   .input.study-mobile { display: block; margin-top: 12px; }
   .study-pane { border: none; }
-  .tutor { height: calc(var(--available) - 230px); }
   .review-item { flex-wrap: wrap; }
 }
 @media (max-width:800px) {

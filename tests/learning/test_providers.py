@@ -127,7 +127,7 @@ def test_dense_vectors_aggregate_segments_in_source_order():
             },
         )
 
-    encoder = ModelEncoder(service(handle), "bge-example")
+    encoder = ModelEncoder(service(handle), "synthetic-encoder")
     first, second = encoder.encode(["学" * 700, "习" * 10])
     assert np.allclose(first, [0.8, 0.6])
     assert np.allclose(second, np.ones(2) / np.sqrt(2))

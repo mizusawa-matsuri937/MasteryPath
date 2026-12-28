@@ -34,18 +34,22 @@ class Advance(Input):
 class Snapshot:
     run: Row
     point: dict
-    restricted: bool
+    hint: str | None
 
 
 def parameters(db: Connection) -> tuple[float, int]:
     """运行开始时固定目标与上限。后续参数变更不影响已有运行。"""
-    return 0.80, 12
+    from server import settings
+
+    values = settings.values(db)
+    return values["masteryThreshold"], values["coachSteps"]
 
 
 def refresh(db: Connection, run: Row, now: int) -> Snapshot | None:
     """先核对运行绑定的原始来源。失权只记录终止状态，不将旧内容返回。"""
     learner, scope, point_id = run["learner_id"], run["scope_id"], run["point_id"]
     try:
+        point = shared.require_point(db, learner, scope, point_id, active=False)
         auth = shared.authorize(
             db,
             learner,
@@ -54,9 +58,8 @@ def refresh(db: Connection, run: Row, now: int) -> Snapshot | None:
             run["assignment_id"],
             run["context_attempt_id"],
             now,
-            active=False,
+            active=bool(point["active"]) and run["status"] in state.ACTIVE,
         )
-        point = shared.require_point(db, learner, scope, point_id, active=False)
     except ApiError as exc:
         if exc.code != "ACCESS_DENIED" and exc.status != 403:
             raise
@@ -66,13 +69,22 @@ def refresh(db: Connection, run: Row, now: int) -> Snapshot | None:
         run = state.reconcile(db, run, now)
         if not point["active"]:
             run = state.finish(db, run, "FAILED", "POINT_INACTIVE", now)
+        elif run["status"] == "WAITING_ANSWER":
+            pending = db.execute(
+                "SELECT attempt_id FROM coach_steps WHERE run_id=? AND number=?",
+                (run["id"], run["step_count"]),
+            ).fetchone()
+            if auth["restricted"] or not views.submission(db, run, pending["attempt_id"], now):
+                # 等待中的自由练习受新作业限制，不能再展示原题或等待一份不允许提交的答案。
+                run = state.finish(db, run, "FAILED", "ACCESS_DENIED", now)
         elif run["status"] == "RUNNING":
             # 其他入口的有效作答也可能使同一知识点达标，但不能代替本轮等待的答案。
-            if run["mastery"] != point["mastery"]:
+            changed = run["mastery"] != point["mastery"]
+            if changed:
                 db.execute("UPDATE coach_runs SET mastery=? WHERE id=?", (point["mastery"], run["id"]))
                 run = state.read(db, learner, run["id"])
-            run = state.check_end(db, run, now)
-    return Snapshot(run, point, auth["restricted"])
+            run = state.check_end(db, run, now, graded=changed or point["mastered"])
+    return Snapshot(run, point, views.guidance(auth))
 
 
 def forbidden():
@@ -102,11 +114,14 @@ def start(data: Start, session: Current):
             now,
         )
         if current:
-            if auth["assignmentId"] != current.run["assignment_id"]:
+            if (
+                auth["assignmentId"] != current.run["assignment_id"]
+                or data.attemptId != current.run["context_attempt_id"]
+            ):
                 return error(
                     409, "COACH_SOURCE_CONFLICT", "该知识点已有其他来源的练习，请先继续或结束它。"
                 )
-            return views.view(db, current.run, current.restricted, now)
+            return views.view(db, current.run, current.hint, now)
         point = shared.require_point(db, learner, data.scopeId, data.pointId)
         if point["mastered"]:
             raise ApiError(409, "POINT_MASTERED", "该知识点已掌握，可以继续自主练习。")
@@ -124,7 +139,7 @@ def start(data: Start, session: Current):
             target=target,
             max_steps=max_steps,
         )
-        return views.view(db, run, auth["restricted"], now)
+        return views.view(db, run, views.guidance(auth), now)
 
 
 @router.get("")
@@ -143,7 +158,7 @@ def history(scopeId: str, pointId: str, session: Current):
             current = refresh(db, run, now)
             if not current:
                 return forbidden()
-            items.append(views.view(db, current.run, current.restricted, now))
+            items.append(views.view(db, current.run, current.hint, now))
         return {"items": items}
 
 
@@ -154,7 +169,7 @@ def restore(run_id: str, session: Current):
         current = refresh(db, state.read(db, learner, run_id), now)
         if not current:
             return forbidden()
-        return views.view(db, current.run, current.restricted, now)
+        return views.view(db, current.run, current.hint, now)
 
 
 @router.post("/{run_id}/stop")
@@ -165,7 +180,7 @@ def stop(run_id: str, session: Current):
         if not current:
             return forbidden()
         run = state.finish(db, current.run, "STOPPED", "USER_STOPPED", now)
-        return views.view(db, run, current.restricted, now)
+        return views.view(db, run, current.hint, now)
 
 
 def issue_quiz(db: Connection, run: Row, now: int, proposed: dict | None, text: str) -> Row:
@@ -195,8 +210,10 @@ def issue_quiz(db: Connection, run: Row, now: int, proposed: dict | None, text: 
 
 def record(db: Connection, current: Snapshot, now: int, step: decision.Decision) -> Row:
     run = current.run
-    if current.restricted:
-        step = decision.restricted_step(run["step_count"])
+    if current.hint:
+        step = decision.restricted_step(run["step_count"], current.hint)
+    elif views.protected(db, run, step.text, now):
+        step = decision.restricted_step(run["step_count"], decision.RESTRICTED_HINT)
     if step.action == "QUIZ":
         return issue_quiz(db, run, now, step.card, step.text)
     if step.action == "REVIEW":
@@ -205,7 +222,7 @@ def record(db: Connection, current: Snapshot, now: int, step: decision.Decision)
             return state.append(db, run, now, "HINT", step.text)
         return state.append(db, run, now, "REVIEW", step.text, review_id=wrong["attemptId"])
     if step.action == "SEARCH":
-        hits = shared.current_hits(db, run["learner_id"], run["scope_id"], step.hits or [])
+        hits = shared.current_hits(db, run["learner_id"], run["scope_id"], step.hits or [], now)
         if not hits:
             return state.append(
                 db, run, now, "EXPLAIN", "资料库中未找到相关内容，以下讲解未引用资料。\n" + step.text
@@ -233,17 +250,36 @@ def advance(run_id: str, session: Current, data: Advance):
             or expected < run["step_count"]
             or (run["ticket"] and run["expires_at"] > now)
         ):
-            return views.view(db, run, current.restricted, now)
+            return views.view(db, run, current.hint, now)
         shared.consume(db, learner, now, "COACH")
-        request = views.context(db, run, current.point, current.restricted, now)
+        request = views.context(db, run, current.point, current.hint, now)
+        chat = None if current.hint else shared.get_chat(db)
         ticket = identifier()
         # 进程异常退出时允许超时后重新决策，迟到的响应不会写入第二步。
         db.execute(
             "UPDATE coach_runs SET ticket=?,expires_at=? WHERE id=?", (ticket, now + 30_000, run_id)
         )
 
+    def check():
+        # 模型给出动作建议后，出题或检索是新的外部调用。旧会话、过期决策不能再次发出。
+        with session.transaction() as (db, learner):
+            active = state.read(db, learner, run_id)
+            if active["ticket"] != ticket:
+                raise decision.DecisionFailed("ACCESS_DENIED")
+            auth = shared.authorize(
+                db,
+                learner,
+                active["scope_id"],
+                active["point_id"],
+                active["assignment_id"],
+                active["context_attempt_id"],
+                session.services.clock(),
+            )
+            if auth["restricted"]:
+                raise shared.restricted_error()
+
     try:
-        result = decision.decide(session, request)
+        result = decision.decide(session, request, chat, check)
     except decision.DecisionFailed as exc:
         result = str(exc)
     except ProviderError:
@@ -277,6 +313,8 @@ def apply_decision(
             return forbidden()
         run = current.run
         if run["status"] == "RUNNING" and run["ticket"] == ticket:
+            if current.hint:
+                result = decision.restricted_step(run["step_count"], current.hint)
             if isinstance(result, str):
                 run = state.finish(db, run, "FAILED", result, now)
             elif (
@@ -289,4 +327,4 @@ def apply_decision(
                 run = record(db, current, now, result)
             if run["reason"] == "ACCESS_DENIED":
                 return forbidden()
-        return views.view(db, run, current.restricted, now)
+        return views.view(db, run, current.hint, now)

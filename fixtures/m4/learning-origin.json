@@ -1,0 +1,66 @@
+{
+  "version": "0.4",
+  "purpose": "M3 到 M4 的合成输入，标识是供测试对齐的别名。实际题版、作业、作答人和错题来源必须由服务端核实。",
+  "origin": {
+    "source": "ASSIGNMENT",
+    "scopeId": "course-a",
+    "pointId": "point-a",
+    "cardVersion": "teacher-card-v1",
+    "assignmentId": "assignment-restricted",
+    "attemptId": "student-attempt-1"
+  },
+  "actor": "s1",
+  "question": {
+    "questionId": "question-a",
+    "assignmentId": "assignment-restricted",
+    "attemptId": "student-attempt-1",
+    "scopeId": "course-a",
+    "pointId": "point-a",
+    "question": "先到先服务的英文缩写是什么？"
+  },
+  "confirmation": {
+    "mistakeId": "mistake-1",
+    "questionId": "question-a",
+    "stem": "先到先服务的英文缩写是什么？",
+    "answer": "RR",
+    "confirmedAt": "2026-12-30T19:05:00+08:00",
+    "pointId": "point-a",
+    "cause": "概念不清",
+    "round": 1,
+    "understoodCount": 0
+  },
+  "revision": {
+    "mistakeId": "mistake-1",
+    "changedAt": "2026-12-31T08:00:00+08:00",
+    "before": {"cause": "概念不清"},
+    "after": {"cause": "审题不清"}
+  },
+  "submit": {"attemptId": "student-attempt-1", "answer": "RR"},
+  "saved": {
+    "attemptId": "student-attempt-1",
+    "result": "incorrect",
+    "answer": "RR",
+    "mastery": 0,
+    "mastered": false,
+    "dueAt": "2026-12-30T11:10:00.000+00:00",
+    "savedAt": "2026-12-30T11:00:00.000+00:00",
+    "direction": "按算法全称的顺序思考。"
+  },
+  "retries": [
+    {"at": "2026-12-30T20:00:00+08:00", "sameSnapshot": true, "canExplain": false},
+    {"at": "2026-12-31T20:00:00+08:00", "sameSnapshot": true, "canExplain": true}
+  ],
+  "similar": {
+    "source": "SIMILAR",
+    "scopeId": "course-a",
+    "pointId": "point-a",
+    "cardVersion": "teacher-card-comparison",
+    "assignmentId": "assignment-restricted",
+    "attemptId": "similar-1",
+    "mistakeId": "mistake-1"
+  },
+  "reportInputs": [
+    {"endExclusive": "2026-12-31T00:00:00+08:00", "cause": "概念不清", "lastMastery": 0, "validLearners": 1, "distinctAskers": 1, "discloseClassDetail": false},
+    {"endExclusive": "2027-01-01T00:00:00+08:00", "cause": "审题不清", "lastMastery": 0, "validLearners": 1, "distinctAskers": 1, "discloseClassDetail": false}
+  ]
+}

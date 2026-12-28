@@ -1,0 +1,38 @@
+{
+  "purpose": "M3 交接的合成样例。ID 均虚构，角色按课程授权，回执仅为测试输入。",
+  "version": "0.4",
+  "actors": [
+    {"id": "teacher", "qualification": "APPROVED", "admin": false, "roles": {"alpha":"TEACHER","beta":"STUDENT"}},
+    {"id": "helper", "qualification": "NONE", "admin": false, "roles": {"alpha":"ASSISTANT","beta":"STUDENT"}},
+    {"id": "manager", "qualification": "NONE", "admin": true, "roles": {}},
+    {"id": "s1", "qualification": "PENDING", "admin": false, "roles": {"alpha":"STUDENT"}},
+    {"id": "s2", "qualification": "NONE", "admin": false, "roles": {"alpha":"STUDENT"}},
+    {"id": "s3", "qualification": "NONE", "admin": false, "roles": {"alpha":"STUDENT"}},
+    {"id": "s4", "qualification": "NONE", "admin": false, "roles": {"alpha":"STUDENT"}},
+    {"id": "s5", "qualification": "NONE", "admin": false, "roles": {"alpha":"STUDENT"}},
+    {"id": "s6", "qualification": "NONE", "admin": false, "roles": {"alpha":"STUDENT"}}
+  ],
+  "binding": [
+    {"subject":"confirmed-new","account":null,"confirmed":false,"expected":"CONFIRM_REQUIRED"},
+    {"subject":"confirmed-new","account":null,"confirmed":true,"expected":"CREATE_ORDINARY"},
+    {"subject":"existing","account":"s1","confirmed":true,"expected":"REUSE_ACCOUNT"},
+    {"subject":"existing","account":"s2","confirmed":true,"expected":"BINDING_CONFLICT"},
+    {"subject":"temporary-lock","account":"s3","locked":true,"expected":"ACCOUNT_LOCKED"},
+    {"subject":"disabled","account":"s4","disabled":true,"expected":"ACCOUNT_DISABLED"}
+  ],
+  "notificationCases": [
+    {"user":"s1","date":"2026-12-30","subscribed":true,"duePoints":["first","second","first"],"deliveryId":"receipt-1","callbacks":["SENT","SENT"],"messages":1,"summaryCount":2,"openAfterReschedule":1},
+    {"user":"s2","date":"2026-12-30","subscribed":false,"duePoints":["first"],"callbacks":[],"messages":0},
+    {"user":"s3","date":"2026-12-30","subscribed":true,"duePoints":[],"callbacks":[],"messages":0},
+    {"user":"s4","date":"2026-12-30","subscribed":true,"duePoints":["second"],"deliveryId":"receipt-2","callbacks":["FAILED","FAILED"],"messages":0,"inAppCount":1}
+  ],
+  "crossClient": {
+    "attemptId":"student-attempt-1",
+    "submittedBy":"s1",
+    "submittedAnswer":"RR",
+    "expectedResult":"incorrect",
+    "webReplay":"SAME_AUTHORIZED_FEEDBACK",
+    "differentAnswer":"ATTEMPT_CONFLICT",
+    "otherLearner":"ACCESS_DENIED"
+  }
+}

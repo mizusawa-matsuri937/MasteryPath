@@ -1,7 +1,8 @@
-"""M2 live scenarios. Start the two loopback models first. Never uses remote providers."""
+"""Opt-in DeepSeek acceptance with synthetic input and a shared API request counter."""
 
 from __future__ import annotations
 
+import argparse
 import json
 import sqlite3
 import sys
@@ -13,7 +14,6 @@ import httpx
 from make_handouts import make_pdf
 from smoke_space import checked, free_address, service
 
-BGE = "http://127.0.0.1:18089/v1"
 SENTENCE = "The scheduler selects a ready task."
 QUESTION = "请根据讲义简要回答，scheduler 从什么状态的任务中挑选下一项？请引用原文。"
 
@@ -76,7 +76,7 @@ def exercise(db, client):
         assert row["status"] == "READY"
         return row
 
-    with service(client, db, BGE, local_chat=True):
+    with service(client, db, None, deepseek=True):
         learner = get("session")["learnerId"]
         path = post("paths", 201, topic="操作系统", goal="理解进程调度和内存管理。", libraryIds=[])
         scope = path["id"]
@@ -207,6 +207,11 @@ def exercise(db, client):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument(
+        "--deepseek", action="store_true", required=True, help="将合成样例发给已授权的 DeepSeek 服务"
+    )
+    parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         with free_address() as address:
             url = address + "/api/v1/"

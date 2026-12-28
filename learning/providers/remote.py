@@ -5,9 +5,12 @@ import os
 import re
 import unicodedata
 from dataclasses import dataclass, field
+from pathlib import Path
 from urllib.parse import urlsplit
 
 import httpx
+
+from . import quota
 
 
 class ProviderError(Exception):
@@ -113,8 +116,18 @@ class Endpoint:
     def client(self, timeout: float) -> httpx.Client:
         self.validate()
         headers = {"Authorization": f"Bearer {self.key}"} if self.key else {}
+        counter = os.getenv("MP_EVAL_LEDGER")
+
+        def meter(request: httpx.Request):
+            if counter:
+                try:
+                    quota.charge(Path(counter), request)
+                except quota.QuotaError:
+                    raise ProviderError("VERIFICATION_LIMIT") from None
+
         return httpx.Client(
             headers=headers,
+            event_hooks={"request": [meter]} if counter else None,
             timeout=timeout,
             trust_env=False,
             follow_redirects=False,

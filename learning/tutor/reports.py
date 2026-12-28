@@ -48,7 +48,29 @@ def _record(db: Connection, learner: str, report_id: str) -> Row:
     return row
 
 
+def _answer_source(db: Connection, learner: str, answer_id: str) -> Question:
+    row = db.execute(
+        """SELECT q.* FROM tutor_answers a JOIN tutor_questions q ON q.id=a.question_id
+           WHERE a.id=? AND q.learner_id=?""",
+        (answer_id, learner),
+    ).fetchone()
+    if not row:
+        raise denied()
+    return Question.from_row(row)
+
+
 def _view(db, learner, row, now):
+    from learning.course import policy
+
+    scope = row["scope_id"]
+    kind = shared.require_learning_scope(db, learner, scope)
+    if row["answer_id"]:
+        question = _answer_source(db, learner, row["answer_id"])
+        auth = question.check(db, learner, now, active=False)
+        attempt = question.attempt
+    else:
+        attempt = row["attempt_id"]
+        auth = shared.authorize(db, learner, scope, row["point_id"], None, attempt, now, active=False)
     entry = {
         "id": row["id"],
         "scopeId": row["scope_id"],
@@ -63,8 +85,30 @@ def _view(db, learner, row, now):
         entry["answerId"] = row["answer_id"]
     if row["attempt_id"]:
         entry["attemptId"] = row["attempt_id"]
-        entry["card"] = shared.assessment().get_attempt(db, learner, row["attempt_id"], now)["card"]
-    if row["correction"]:
+    if auth["assignmentId"]:
+        entry["assignmentId"] = auth["assignmentId"]
+    if auth["restricted"] or policy.protected_text(
+        db, learner, scope, row["reason"], now, assignment_id=auth["assignmentId"], attempt_id=attempt
+    ):
+        entry["reason"] = "作业限制期间暂不展示反馈正文。"
+        return entry
+    if row["attempt_id"]:
+        submission = shared.readable_attempt(db, learner, attempt, now)
+        if not submission:
+            entry["reason"] = "作业限制期间暂不展示反馈正文。"
+            return entry
+        card = submission["card"]
+        if not policy.protected_text(
+            db,
+            learner,
+            scope,
+            cards.content(card),
+            now,
+            assignment_id=auth["assignmentId"],
+            attempt_id=attempt,
+        ):
+            entry["card"] = card
+    if kind == "PATH" and row["correction"]:
         entry["correction"] = json.loads(row["correction"])
     if row["replacement"]:
         entry["replacementVersion"] = row["replacement"]
@@ -101,14 +145,7 @@ def report(data: Report, session: Current):
                     return _view(db, learner, existing, now)
                 blocked = True
         else:
-            row = db.execute(
-                """SELECT q.* FROM tutor_answers a JOIN tutor_questions q ON q.id=a.question_id
-                   WHERE a.id=? AND q.learner_id=?""",
-                (data.answerId, learner),
-            ).fetchone()
-            if not row:
-                raise denied()
-            item = Question.from_row(row)
+            item = _answer_source(db, learner, data.answerId)
             item.check(db, learner, now, active=False)
             scope, point, version = item.scope, item.point, data.answerId
         report_id = identifier()
@@ -142,14 +179,22 @@ def report(data: Report, session: Current):
 def reports(session: Current, scopeId: ObjectId | None = None):
     with session.transaction() as (db, learner):
         if scopeId:
-            require_path(db, learner, scopeId)
+            shared.require_learning_scope(db, learner, scopeId)
         rows = db.execute(
-            """SELECT r.* FROM learning_reports r JOIN paths p ON p.id=r.scope_id
-               WHERE r.learner_id=? AND p.owner_id=? AND (? IS NULL OR r.scope_id=?)
+            """SELECT r.* FROM learning_reports r
+               WHERE r.learner_id=? AND (? IS NULL OR r.scope_id=?)
                ORDER BY r.created_at DESC,r.rowid DESC""",
-            (learner, learner, scopeId, scopeId),
+            (learner, scopeId, scopeId),
         )
-        return {"items": [_view(db, learner, row, session.services.clock()) for row in rows]}
+        items = []
+        for row in rows:
+            try:
+                items.append(_view(db, learner, row, session.services.clock()))
+            except ApiError as exc:
+                # 已退出的班级不再出现在全局列表；指定范围时仍明确拒绝。
+                if scopeId or exc.code != "ACCESS_DENIED":
+                    raise
+        return {"items": items}
 
 
 def _editable(db, learner, report_id, now):
@@ -217,8 +262,8 @@ def review(report_id: str, session: Current, confirm: Confirm | None = None):
         if row["status"] != "CORRECTED" or not row["correction"]:
             raise ApiError(409, "CORRECTION_REQUIRED", "请先提交修订稿。")
         point = shared.require_point(db, learner, row["scope_id"], row["point_id"])
+        chat = shared.get_chat(db)
     candidate = json.loads(row["correction"])
-    chat = shared.get_chat()
     try:
         answer = cards.independent_answer(chat, point["name"], candidate)
         accepted = (

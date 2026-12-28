@@ -4,7 +4,6 @@ import os
 from contextlib import asynccontextmanager
 from importlib.util import find_spec
 from pathlib import Path
-from secrets import token_urlsafe
 
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import RedirectResponse
@@ -13,22 +12,22 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from contracts.materials import LibraryEngine
 
-from . import documents, libraries, workspace
+from . import documents, libraries, settings, workspace
 from .assessment.routes import router as assessment_router
 from .context import (
     COOKIE_NAME,
-    COOKIE_SECONDS,
     Clock,
     DeactivateHook,
     ObserveHook,
     Services,
     find_learner,
-    identifier,
     session_hash,
     system_time,
 )
+from .courses.routes import router as course_router
 from .db import ROOT, Database
 from .http import ApiBoundary, install_error_handlers
+from .identity import auth, governance, sessions
 from .migrate import MIGRATION_DIRS, migrate
 from .review.routes import router as review_router
 from .review.schedule import deactivate
@@ -45,10 +44,25 @@ def create_app(
     include_learning: bool = True,
     migration_dirs: tuple[Path, ...] = MIGRATION_DIRS,
 ) -> FastAPI:
-    routers = [workspace.router, libraries.router, documents.router, assessment_router, review_router]
+    routers = [
+        auth.router,
+        governance.router,
+        settings.router,
+        course_router,
+        workspace.router,
+        libraries.router,
+        documents.router,
+        assessment_router,
+        review_router,
+    ]
     hooks = [deactivate]
     if on_deactivate:
         hooks.append(on_deactivate)
+    revoke = None
+    if include_learning and find_spec("learning.course"):
+        from learning import course
+
+        routers.append(course.router)
     if include_learning and find_spec("learning.tutor"):
         from learning import tutor
 
@@ -58,6 +72,7 @@ def create_app(
 
         routers.append(coach.router)
         hooks.append(coach.deactivate)
+        revoke = getattr(coach, "revoke", None)
         if observe is None:
             observe = coach.observe
 
@@ -74,12 +89,12 @@ def create_app(
 
             selected = create_engine()
         migrate(db, migration_dirs)
-        app.state.services = Services(db, selected, clock or system_time, on_disabled, observe)
+        app.state.services = Services(db, selected, clock or system_time, on_disabled, observe, revoke)
         yield
 
     app = FastAPI(
         title="MasteryPath",
-        version="0.3",
+        version="0.4",
         lifespan=lifespan,
         docs_url=None,
         redoc_url=None,
@@ -105,23 +120,9 @@ def create_app(
                 learner_id = find_learner(db, session_hash(token), services.clock())
                 if learner_id:
                     return {"learnerId": learner_id}
-        token, learner_id = token_urlsafe(32), identifier()
         with services.database.transaction(write=True) as db:
-            now = services.clock()
-            db.execute("INSERT INTO learners(id,created_at) VALUES (?,?)", (learner_id, now))
-            db.execute(
-                "INSERT INTO sessions(token_hash,learner_id,created_at,expires_at) VALUES (?,?,?,?)",
-                (session_hash(token), learner_id, now, now + COOKIE_SECONDS * 1000),
-            )
-        response.set_cookie(
-            COOKIE_NAME,
-            token,
-            max_age=COOKIE_SECONDS,
-            httponly=True,
-            secure=request.url.scheme == "https",
-            samesite="strict",
-            path="/",
-        )
+            token, learner_id, seconds = sessions.new_guest(db, services.clock())
+        sessions.cookie(request, response, token, seconds)
         return {"learnerId": learner_id}
 
     for router in routers:

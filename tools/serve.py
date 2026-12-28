@@ -36,11 +36,40 @@ def deepseek_key(path: Path) -> str:
         raise ValueError("请先运行 python3 tools/serve.py configure-deepseek，或配置 MP_LLM_API_KEY。")
     if os.name == "posix" and stat.S_IMODE(path.stat().st_mode) & 0o077:
         raise ValueError("密钥文件不能向其他用户开放，请重新配置。")
-    return path.read_text(encoding="ascii").strip()
+    try:
+        value = path.read_text(encoding="ascii").strip()
+    except (OSError, UnicodeError):
+        raise ValueError("本机密钥文件无法读取，请重新配置。") from None
+    if not value or not value.isprintable() or any(c.isspace() for c in value):
+        raise ValueError("本机密钥格式无效，请重新配置。")
+    return value
 
 
-def configure(env: MutableMapping[str, str], model: str, bge: bool, keyfile: Path = KEY) -> None:
+def configure(env: MutableMapping[str, str], model: str, keyfile: Path = KEY) -> None:
+    if model == "env":
+        return
+    if model not in ("deepseek", "off"):
+        raise ValueError("只支持已授权的 API 或离线模式。")
+    for name in tuple(env):
+        if (
+            name.startswith("MP_EMBED_")
+            or (name.startswith("MP_OCR_") and name != "MP_OCR_LANG")
+            or (model == "off" and name.startswith("MP_LLM_"))
+        ):
+            env.pop(name)
+    if model == "off":
+        env["MP_REMOTE_ENABLED"] = "0"
+        return
     if model == "deepseek":
+        if "MP_EVAL_LEDGER" in env:
+            from learning.providers import quota
+
+            try:
+                used, limit = quota.status(Path(env["MP_EVAL_LEDGER"]))
+                if used >= limit:
+                    raise ValueError("已达到本次验证上限。")
+            except quota.QuotaError as exc:
+                raise ValueError(str(exc)) from None
         key = env.get("MP_LLM_API_KEY") or deepseek_key(keyfile)
         env.update(
             MP_REMOTE_ENABLED="1",
@@ -48,25 +77,12 @@ def configure(env: MutableMapping[str, str], model: str, bge: bool, keyfile: Pat
             MP_LLM_MODEL="deepseek-flash",
             MP_LLM_API_KEY=key,
         )
-    elif model == "local":
-        env.pop("MP_LLM_API_KEY", None)
-        env.update(
-            MP_LLM_BASE_URL="http://127.0.0.1:18088/v1",
-            MP_LLM_MODEL="qwen3-4b-instruct-2507",
-        )
-    if bge:
-        env.pop("MP_EMBED_API_KEY", None)
-        env.update(
-            MP_EMBED_BASE_URL="http://127.0.0.1:18089/v1",
-            MP_EMBED_MODEL="bge-small-zh-v1.5",
-        )
 
 
 def main():
     parser = argparse.ArgumentParser(description="在本机启动 MasteryPath 或私下配置开发用的模型服务。")
     parser.add_argument("action", choices=["start", "configure-deepseek"], nargs="?", default="start")
-    parser.add_argument("--llm", choices=["env", "local", "deepseek"], default="env")
-    parser.add_argument("--bge", action="store_true", help="启用本机 18089 端口的 BGE 向量服务")
+    parser.add_argument("--llm", choices=["off", "deepseek"], default="off")
     parser.add_argument("--port", type=int, default=8000)
     args = parser.parse_args()
     if args.action == "configure-deepseek":
@@ -76,18 +92,18 @@ def main():
             print("保留原配置。")
             return
         save_key(KEY, getpass.getpass("输入 DeepSeek API Key（输入不显示）> ").strip())
-        print("已保存至本机受限文件。本次未调用 API。仅 --llm deepseek 会使用该文件。")
+        print("已保存至本机受限文件。本次未调用 API。使用启动器将启用 DeepSeek，--llm off 可保持离线。")
         return
     if not (ROOT / "web/dist/index.html").is_file():
         parser.error("请在项目根目录先执行 make build。")
     if not 1 <= args.port <= 65535:
         parser.error("端口范围为 1～65535。")
-    configure(os.environ, args.llm, args.bge)
+    sys.path.insert(0, str(ROOT))
+    configure(os.environ, args.llm)
     if args.llm == "deepseek":
         print("已显式启用 DeepSeek。只提交获准的去标识样本，调用可能产生费用。", flush=True)
     import uvicorn
 
-    sys.path.insert(0, str(ROOT))
     uvicorn.run("server.main:app", host="127.0.0.1", port=args.port, access_log=False)
 
 

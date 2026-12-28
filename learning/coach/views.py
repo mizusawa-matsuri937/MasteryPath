@@ -5,7 +5,7 @@ from __future__ import annotations
 from sqlite3 import Connection, Row
 
 from learning.providers.remote import safe_for_chunk_export
-from learning.tutor import shared
+from learning.tutor import cards, shared
 from server import retrieval
 from server.context import ApiError, timestamp
 
@@ -13,8 +13,40 @@ from . import state
 from .decision import RESTRICTED_HINT, Context
 
 
+def guidance(auth: dict) -> str | None:
+    if auth["restricted"]:
+        return "作业提示模式。" + shared.safe_hint(auth.get("hint"))
+    return None
+
+
+def protected(db: Connection, run: Row, text: str, now: int) -> bool:
+    from learning.course import policy
+
+    return policy.protected_text(
+        db,
+        run["learner_id"],
+        run["scope_id"],
+        text,
+        now,
+        assignment_id=run["assignment_id"],
+        attempt_id=run["context_attempt_id"],
+    )
+
+
+def submission(db: Connection, run: Row, attempt_id: str, now: int) -> dict | None:
+    item = shared.readable_attempt(db, run["learner_id"], attempt_id, now)
+    if not item:
+        return None
+    body = cards.content({**item["card"], **(item["feedback"] or {})})
+    return None if protected(db, run, body, now) else item
+
+
 def recent_wrong(db: Connection, run: Row, now: int, *, attempt_id: str | None = None) -> dict | None:
     """只从同一人的同点、同来源已判错且未停推的题中选择，开放题不会进入。"""
+    if run["assignment_id"] and run["context_attempt_id"]:
+        if attempt_id and attempt_id != run["context_attempt_id"]:
+            return None
+        attempt_id = run["context_attempt_id"]
     candidate = db.execute(
         """SELECT a.id FROM attempts a JOIN answers b ON a.id=b.attempt_id
            JOIN card_versions v ON v.id=a.card_version
@@ -33,21 +65,21 @@ def recent_wrong(db: Connection, run: Row, now: int, *, attempt_id: str | None =
     ).fetchone()
     if not candidate:
         return None
-    return shared.assessment().get_attempt(db, run["learner_id"], candidate["id"], now)["card"]
+    item = submission(db, run, candidate["id"], now)
+    return item["card"] if item else None
 
 
-def context(db: Connection, run: Row, point: dict, restricted: bool, now: int) -> Context:
+def context(db: Connection, run: Row, point: dict, hint: str | None, now: int) -> Context:
     history = []
     for step in state.steps(db, run):
         brief = {"action": step["action"], "result": step["result"]}
-        if not restricted and step["attempt_id"]:
-            card = shared.assessment().get_attempt(db, run["learner_id"], step["attempt_id"], now)[
-                "card"
-            ]
-            if card["status"] == "ACTIVE" and safe_for_chunk_export([card["stem"]]):
+        if not hint and step["attempt_id"]:
+            item = submission(db, run, step["attempt_id"], now)
+            card = item["card"] if item else None
+            if card and card["status"] == "ACTIVE" and safe_for_chunk_export([card["stem"]]):
                 brief["stem"] = card["stem"][:180]
         history.append(brief)
-    wrong = None if restricted else recent_wrong(db, run, now)
+    wrong = None if hint else recent_wrong(db, run, now)
     return Context(
         run["scope_id"],
         point["name"],
@@ -58,15 +90,16 @@ def context(db: Connection, run: Row, point: dict, restricted: bool, now: int) -
         run["max_steps"],
         history,
         wrong["stem"][:300] if wrong and safe_for_chunk_export([wrong["stem"]]) else None,
-        restricted,
+        hint,
+        bool(run["assignment_id"]),
     )
 
 
-def _reading(db: Connection, learner: str, chunk_id: str) -> str:
+def _reading(db: Connection, learner: str, chunk_id: str, now: int) -> str:
     chunk = db.execute("SELECT version_id FROM chunks WHERE id=?", (chunk_id,)).fetchone()
     if chunk:
         try:
-            item = retrieval.locate(db, learner, chunk["version_id"], chunk_id)
+            item = retrieval.locate(db, learner, chunk["version_id"], chunk_id, now)
             location = f"第 {item['page']} 页" if item.get("page") else f"第 {item['paragraph']} 段"
             history = " · 历史版本" if item["historical"] else ""
             return (
@@ -78,7 +111,7 @@ def _reading(db: Connection, learner: str, chunk_id: str) -> str:
     return "来源不可用。"
 
 
-def view(db: Connection, run: Row, restricted: bool, now: int) -> dict:
+def view(db: Connection, run: Row, hint: str | None, now: int) -> dict:
     result = {
         "runId": run["id"],
         "scopeId": run["scope_id"],
@@ -94,6 +127,8 @@ def view(db: Connection, run: Row, restricted: bool, now: int) -> dict:
     }
     if run["assignment_id"]:
         result["assignmentId"] = run["assignment_id"]
+    if run["context_attempt_id"]:
+        result["attemptId"] = run["context_attempt_id"]
     if run["ended_at"] is not None:
         result.update(reason=run["reason"], endedAt=timestamp(run["ended_at"]))
     for step in state.steps(db, run):
@@ -103,18 +138,23 @@ def view(db: Connection, run: Row, restricted: bool, now: int) -> dict:
             "action": step["action"],
             "createdAt": timestamp(step["created_at"]),
         }
-        if restricted:
-            text = RESTRICTED_HINT
+        if hint:
+            text = "请回到作业题卡继续独立作答。" if step["action"] == "END" else hint
         elif step["chunk_id"]:
-            text += "\n" + _reading(db, run["learner_id"], step["chunk_id"])
+            text += "\n" + _reading(db, run["learner_id"], step["chunk_id"], now)
         elif step["review_id"]:
             wrong = recent_wrong(db, run, now, attempt_id=step["review_id"])
             text = f"回想这道题「{wrong['stem']}」\n{text}" if wrong else "这道题目前不可用。"
-        if step["attempt_id"]:
-            item = shared.assessment().get_attempt(db, run["learner_id"], step["attempt_id"], now)
-            data.update(card=item["card"], feedback=item["feedback"])
-            if run["status"] == "WAITING_ANSWER" and step["number"] == run["step_count"]:
-                result["pendingCard"] = item["card"]
+        if not hint and protected(db, run, text, now):
+            text = RESTRICTED_HINT
+        if not hint and step["attempt_id"]:
+            item = submission(db, run, step["attempt_id"], now)
+            if item:
+                data.update(card=item["card"], feedback=item["feedback"])
+                if run["status"] == "WAITING_ANSWER" and step["number"] == run["step_count"]:
+                    result["pendingCard"] = item["card"]
+            else:
+                text = RESTRICTED_HINT
         data["text"] = text
         result["steps"].append(data)
     return result

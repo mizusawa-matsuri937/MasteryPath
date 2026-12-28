@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
@@ -17,6 +16,7 @@ from learning.coach import routes
 from learning.providers.remote import ProviderError
 from learning.tutor import shared
 from server.main import create_app
+from tests.learning.probe_cli import options
 
 API = "/api/v1"
 RUNS = f"{API}/coach/runs"
@@ -53,11 +53,7 @@ def submit(c, run, answer):
 
 
 def probe():
-    # 本机可选验收。仅连接两个独立的回环服务，不使用环境中的任何云端凭据。
-    for key in list(os.environ):
-        if key.startswith("MP_"):
-            del os.environ[key]
-    os.environ.update(MP_LLM_BASE_URL="http://127.0.0.1:18088/v1", MP_LLM_MODEL="qwen3-4b-instruct-2507")
+    options(requires_chat=True)
     with TemporaryDirectory() as root:
         path = Path(root) / "space.sqlite3"
         with TestClient(create_app(path)) as c:
@@ -150,7 +146,7 @@ class SyntheticChat:
 @pytest.fixture
 def model(monkeypatch):
     chat = SyntheticChat()
-    monkeypatch.setattr(shared, "get_chat", lambda: chat)
+    monkeypatch.setattr(shared, "get_chat", lambda db: chat)
     return chat
 
 

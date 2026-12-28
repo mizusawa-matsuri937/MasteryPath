@@ -119,14 +119,19 @@ def counts(db: Connection, learner_id: str, scope_id: str, start: int, end: int,
     return {"completed": row["completed"], "due": row["due"]}
 
 
-PERSONAL_ROUNDS = """
-    SELECT r.*,p.name AS point_name,path.topic AS scope_name,path.kind AS scope_kind,progress.mastery
+AUTHORIZED_ROUNDS = """
+    SELECT r.*,p.name AS point_name,coalesce(path.topic,c.name) AS scope_name,
+           s.kind AS scope_kind,progress.mastery
     FROM review_rounds r
-    JOIN paths path ON path.id=r.scope_id AND path.owner_id=r.learner_id
+    JOIN scopes s ON r.scope_id=s.id
+    LEFT JOIN paths path ON path.id=r.scope_id AND path.owner_id=r.learner_id
+    LEFT JOIN courses c ON c.id=r.scope_id AND c.active=1
+    LEFT JOIN course_members m ON c.id=m.course_id AND m.learner_id=r.learner_id AND m.role='STUDENT'
     JOIN points p ON p.id=r.point_id AND p.scope_id=r.scope_id AND p.active=1
     JOIN progress ON progress.learner_id=r.learner_id AND progress.scope_id=r.scope_id
                      AND progress.point_id=r.point_id
     WHERE r.learner_id=? AND r.status='SCHEDULED'
+          AND (path.id IS NOT NULL OR m.learner_id IS NOT NULL)
 """
 
 
@@ -146,13 +151,13 @@ def item(row: Row, now: int) -> dict:
 
 def due(db: Connection, learner_id: str, now: int) -> list[dict]:
     rows = db.execute(
-        PERSONAL_ROUNDS + " AND r.due_at<=? ORDER BY r.due_at,r.opened_at,r.rowid", (learner_id, now)
+        AUTHORIZED_ROUNDS + " AND r.due_at<=? ORDER BY r.due_at,r.opened_at,r.rowid", (learner_id, now)
     )
     return [item(r, now) for r in rows]
 
 
 def get_round(db: Connection, learner_id: str, round_id: str) -> Row:
-    row = db.execute(PERSONAL_ROUNDS + " AND r.id=?", (learner_id, round_id)).fetchone()
+    row = db.execute(AUTHORIZED_ROUNDS + " AND r.id=?", (learner_id, round_id)).fetchone()
     if not row:
         raise denied()
     return row
