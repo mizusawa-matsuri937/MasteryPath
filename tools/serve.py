@@ -1,0 +1,100 @@
+"""Development launcher. No outbound model requests unless a model is configured."""
+
+from __future__ import annotations
+
+import argparse
+import getpass
+import os
+import stat
+import sys
+import tempfile
+from collections.abc import MutableMapping
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+KEY = ROOT / ".local" / "credentials" / "deepseek.key"
+
+
+def save_key(path: Path, value: str) -> None:
+    if not value or not value.isascii() or not value.isprintable() or any(c.isspace() for c in value):
+        raise ValueError("请输入非空且不含空格的密钥。")
+    if path.parent.is_symlink() or path.parent.parent.is_symlink() or path.is_symlink():
+        raise ValueError("凭据目录不能是符号链接。")
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False, encoding="ascii") as tmp:
+        tmp.write(value)
+    os.replace(tmp.name, path)
+
+
+def deepseek_key(path: Path) -> str:
+    if (
+        not path.is_file()
+        or path.is_symlink()
+        or path.parent.is_symlink()
+        or path.parent.parent.is_symlink()
+    ):
+        raise ValueError("请先运行 python3 tools/serve.py configure-deepseek，或配置 MP_LLM_API_KEY。")
+    if os.name == "posix" and stat.S_IMODE(path.stat().st_mode) & 0o077:
+        raise ValueError("密钥文件不能向其他用户开放，请重新配置。")
+    return path.read_text(encoding="ascii").strip()
+
+
+def configure(env: MutableMapping[str, str], model: str, bge: bool, keyfile: Path = KEY) -> None:
+    if model == "deepseek":
+        key = env.get("MP_LLM_API_KEY") or deepseek_key(keyfile)
+        env.update(
+            MP_REMOTE_ENABLED="1",
+            MP_LLM_BASE_URL="https://api.deepseek.com",
+            MP_LLM_MODEL="deepseek-flash",
+            MP_LLM_API_KEY=key,
+        )
+    elif model == "local":
+        env.pop("MP_LLM_API_KEY", None)
+        env.update(
+            MP_LLM_BASE_URL="http://127.0.0.1:18088/v1",
+            MP_LLM_MODEL="qwen3-4b-instruct-2507",
+        )
+    if bge:
+        env.pop("MP_EMBED_API_KEY", None)
+        env.update(
+            MP_EMBED_BASE_URL="http://127.0.0.1:18089/v1",
+            MP_EMBED_MODEL="bge-small-zh-v1.5",
+        )
+
+
+def main():
+    parser = argparse.ArgumentParser(description="在本机启动 MasteryPath 或私下配置开发用的模型服务。")
+    parser.add_argument("action", choices=["start", "configure-deepseek"], nargs="?", default="start")
+    parser.add_argument("--llm", choices=["env", "local", "deepseek"], default="env")
+    parser.add_argument("--bge", action="store_true", help="启用本机 18089 端口的 BGE 向量服务")
+    parser.add_argument("--port", type=int, default=8000)
+    args = parser.parse_args()
+    if args.action == "configure-deepseek":
+        if not sys.stdin.isatty():
+            parser.error("请在本人终端交互输入，请勿把密钥写入命令、聊天或日志。")
+        if KEY.exists() and input("已有本地配置。输入 YES 才会替换 > ").strip() != "YES":
+            print("保留原配置。")
+            return
+        save_key(KEY, getpass.getpass("输入 DeepSeek API Key（输入不显示）> ").strip())
+        print("已保存至本机受限文件。本次未调用 API。仅 --llm deepseek 会使用该文件。")
+        return
+    if not (ROOT / "web/dist/index.html").is_file():
+        parser.error("请在项目根目录先执行 make build。")
+    if not 1 <= args.port <= 65535:
+        parser.error("端口范围为 1～65535。")
+    configure(os.environ, args.llm, args.bge)
+    if args.llm == "deepseek":
+        print("已显式启用 DeepSeek。只提交获准的去标识样本，调用可能产生费用。", flush=True)
+    import uvicorn
+
+    sys.path.insert(0, str(ROOT))
+    uvicorn.run("server.main:app", host="127.0.0.1", port=args.port, access_log=False)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (KeyboardInterrupt, EOFError):
+        raise SystemExit("操作已取消。") from None
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from None
