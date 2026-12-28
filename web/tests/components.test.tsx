@@ -9,7 +9,8 @@ import type { Path } from '../src/model'
 
 const path = fixture.http.saved.body as Path
 const workspace = {
-  paths: [path], libraries: fixture.http.libraries.body.items,
+  reviews: { value: { items: [] }, loading: false, reload: vi.fn(), error: undefined },
+  refreshStudy: vi.fn(), paths: [path], libraries: fixture.http.libraries.body.items,
   session: { learnerId: 'a' },
   updatePath: vi.fn(), updateLibrary: vi.fn(), removeLibrary: vi.fn(),
   newLibrary: vi.fn(), newPath: vi.fn(), notify: vi.fn(),

@@ -5,7 +5,7 @@ import { useResource } from '../components/hooks'
 import { Loading, Modal, Problem } from '../components/ui'
 import type { Chunk, Hit, List, Version } from '../model'
 
-export function position(chunk: Chunk) {
+export function position(chunk: Pick<Chunk, 'page' | 'paragraph' | 'endParagraph'>) {
   if (chunk.page) return '第 ' + chunk.page + ' 页'
   if (chunk.paragraph) return '第 ' + chunk.paragraph +
     (chunk.endParagraph && chunk.endParagraph !== chunk.paragraph ? '–' + chunk.endParagraph : '') + ' 段'

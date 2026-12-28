@@ -1,28 +1,53 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
-  ArrowDown, ArrowUp, BookOpen, Boxes, ChevronDown, ChevronRight, GitFork,
-  Layers, LibraryBig, Lightbulb, Link2, ListTree, Network, Pencil, Plus, Search, Shapes, Waypoints,
+  ArrowDown, ArrowUp, BookOpen, BookOpenCheck, Boxes, CalendarClock, ChevronDown, ChevronRight, GitFork, MessageSquareText, Route,
+  Layers, LibraryBig, Lightbulb, Link2, ListTree, Network, Pencil, Plus, Search, Shapes, WandSparkles, Waypoints,
 } from 'lucide-react'
-import { key, send } from '../api'
+import { key, request, send } from '../api'
 import { useAction } from '../components/hooks'
 import { IconButton, Problem } from '../components/ui'
-import { activePoints, libraryHref, type Hit, type Path, type Point, type SearchResult } from '../model'
+import { activePoints, libraryHref, recommendedPoint, studyHref, type Hit, type Path, type Point, type SearchResult } from '../model'
 import { useWorkspace } from '../workspace'
 import { SourceDialog, position } from '../library/Sources'
 import { Editor, type EditMode } from './Editor'
 
+import { fromProposal, type Draft, type Proposal } from './draft'
+import { Reschedule } from '../study/Reviews'
+import { formatTime, percentage } from '../study/types'
 import { MapOverview } from './MapOverview'
 
 const icons = { '概念': Lightbulb, '流程': GitFork, '记忆': BookOpen, '设计': Shapes }
 export function PathPage({ path }: { path: Path }) {
   const [edit, setEdit] = useState<EditMode>()
+  const [proposal, setProposal] = useState<Draft>()
+  const generation = useAction()
+  const generating = useRef<AbortController | null>(null)
+  useEffect(() => () => generating.current?.abort(), [])
+  const generate = () => generation.run(async () => {
+    const controller = new AbortController()
+    generating.current = controller
+    try {
+      const result = await request<Proposal>('/maps/draft', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scopeId: path.id }), signal: controller.signal,
+      })
+      if (controller.signal.aborted) return
+      setProposal(fromProposal(path, result))
+      setEdit('map')
+    } catch (error) {
+      if (!controller.signal.aborted) throw error
+    } finally {
+      generating.current = null
+    }
+  })
   const [addedLibrary, setAddedLibrary] = useState<string>()
   const [overview, setOverview] = useState(false)
   const [selected, setSelected] = useState<string>()
   const [hidden, setHidden] = useState<string[]>([])
   const points = activePoints(path)
-  const active = points.find(p => p.id === selected) ?? points[0]
-  const current = points.indexOf(active)
+  const active = points.find(p => p.id === selected) ?? recommendedPoint(path)
+  const [rescheduling, setRescheduling] = useState(false)
+  const current = active ? points.indexOf(active) : -1
   function select(point: Point) {
     setSelected(point.id)
     const owner = path.modules.find(m => m.points.some(p => p.id === point.id))
@@ -34,12 +59,19 @@ export function PathPage({ path }: { path: Path }) {
       <div className="page-heading">
         <div className="path-header">
           <h1>{path.topic}
-            <IconButton label="编辑路径" onClick={() => setEdit('details')}><Pencil /></IconButton>
+            <IconButton disabled={generation.busy} label="编辑路径" onClick={() => setEdit('details')}><Pencil /></IconButton>
           </h1>
           {path.goal && <p>{path.goal}</p>}
         </div>
-        <button className="btn" onClick={() => setEdit('libraries')}><Link2 />关联资料库</button>
+        <div className="tools path-tools">
+          <button className="btn" disabled={generation.busy} onClick={() => setEdit('libraries')}><Link2 />关联资料库</button>
+          <button className="btn" onClick={generation.busy ? () => generating.current?.abort() : generate}><WandSparkles />
+            {generation.busy ? '取消生成' : path.modules.length ? '重新生成地图' : '生成地图'}
+          </button>
+        </div>
       </div>
+      {generation.busy && <p className="generation-failure muted" role="status">正在根据学习目标拟定地图，确认前不会更改当前路径。</p>}
+      {generation.error && <div className="generation-failure"><Problem message={generation.error} retry={generate} /></div>}
       <div className={overview ? 'map-layout full-map' : 'map-layout'}>
         <div className="map">
           <div className="section-heading">
@@ -52,7 +84,7 @@ export function PathPage({ path }: { path: Path }) {
                 <button aria-pressed={!overview} onClick={() => setOverview(false)}><ListTree />目录</button>
                 <button aria-pressed={overview} onClick={() => setOverview(true)}><Network />全图</button>
               </div>
-              <button className="btn compact" onClick={() => setEdit('map')}><Pencil />编辑地图</button>
+              <button className="btn compact" disabled={generation.busy} onClick={() => setEdit('map')}><Pencil />编辑地图</button>
             </div>}
           </div>
           {!path.modules.length ? (
@@ -60,7 +92,7 @@ export function PathPage({ path }: { path: Path }) {
               <span className="symbol"><Waypoints /></span>
               <h3>从第一个模块开始</h3>
               <p>用模块划分学习阶段，再把要掌握的知识点放进模块。</p>
-              <button className="btn primary" onClick={() => setEdit('map')}><Plus />添加模块</button>
+              <button className="btn primary" disabled={generation.busy} onClick={() => setEdit('map')}><Plus />添加模块</button>
             </section>
           ) : overview ? <MapOverview path={path} selectedId={active?.id} onSelect={select} /> : (
             <ol className="module-list">
@@ -76,12 +108,21 @@ export function PathPage({ path }: { path: Path }) {
                   {!hidden.includes(module.id) && <div className="points">
                     {module.points.map(point => {
                       const Icon = icons[point.type]
+                      if (!point.active) return (
+                        <a className="point archived-point" key={point.id} href={studyHref(path.id, point.id)}
+                          aria-label={point.name + ' · 查看历史'}>
+                          <span className="type-icon"><Icon /></span>
+                          <span className="point-name">{point.name}</span>
+                          <span>已停用</span><span className="link">查看历史</span><ChevronRight />
+                        </a>
+                      )
                       return (
-                        <button className="point" key={point.id} disabled={!point.active}
+                        <button className="point" key={point.id}
                           aria-pressed={active?.id === point.id} onClick={() => select(point)}>
                           <span className="type-icon" data-kind={point.type}><Icon /></span>
                           <span className="point-name">{point.name}</span>
-                          <span>{point.active ? point.type : '已停用'}</span>
+                          {point.mastery != null && <span className="point-score">{percentage(point.mastery)}</span>}
+                          <span>{point.type}</span>
                           <ChevronRight />
                         </button>
                       )
@@ -105,16 +146,33 @@ export function PathPage({ path }: { path: Path }) {
                 </div>
               </div>
               <h2>{active.name}</h2>
-              <span className="tag green">{active.type}</span>
+              <div className="point-progress">
+                <span className="tag green">{active.type}</span>
+                <span>掌握度 {percentage(active.mastery)}{active.mastered && ' · 已掌握'}</span>
+              </div>
+              {active.mastery != null && <progress aria-label="掌握度" max={1} value={active.mastery} />}
+              {active.dueAt && <div className="point-date"><CalendarClock /><span>复习 {formatTime(active.dueAt)}</span>
+                {active.roundId && <button className="link" onClick={() => setRescheduling(true)}>改期</button>}
+              </div>}
+              <div className="study-actions">
+                <a className="btn primary" href={studyHref(path.id, active.id)}><MessageSquareText />向导师提问</a>
+                <a className="btn" href={studyHref(path.id, active.id, 'coach')}><Route />学习教练</a>
+                <a className="btn" href={studyHref(path.id, active.id, 'practice')}><BookOpenCheck />题卡练习</a>
+              </div>
             </div>
-          ) : <div className="draft-hint"><Boxes /><div><strong>路径草稿</strong>
+          ) : points.length ? <div className="draft-hint"><BookOpenCheck /><div><strong>已掌握全部知识点</strong>
+            <p>在地图中选择一个知识点继续学习或练习。</p>
+          </div></div> : <div className="draft-hint"><Boxes /><div><strong>路径草稿</strong>
             <p>有了可学知识点，就能在这里选点查找资料。</p>
           </div></div>}
-          <Resources key={path.revision + ':' + active?.id} path={path} point={active} link={id => { setAddedLibrary(id); setEdit('libraries') }} />
+          <Resources key={path.revision + ':' + active?.id} path={path} point={active} link={id => { generating.current?.abort(); setAddedLibrary(id); setEdit('libraries') }} />
         </section>
       </div>
-      {edit && <Editor path={path} mode={edit} addedLibrary={addedLibrary}
-        onClose={() => { setEdit(undefined); setAddedLibrary(undefined) }} />}
+      {rescheduling && active?.dueAt && active.roundId &&
+        <Reschedule item={{ scopeId: path.id, roundId: active.roundId, pointName: active.name, dueAt: active.dueAt }}
+          onClose={() => setRescheduling(false)} />}
+      {edit && <Editor path={path} mode={edit} proposal={proposal} addedLibrary={addedLibrary}
+        onClose={() => { setEdit(undefined); setAddedLibrary(undefined); setProposal(undefined); generation.setError('') }} />}
     </div>
   )
 }

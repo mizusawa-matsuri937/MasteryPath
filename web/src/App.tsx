@@ -1,21 +1,31 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  AlertCircle, ArrowUpRight, CheckCircle2, Info, ChevronRight, CircleHelp, House, LibraryBig, Map, PanelLeft,
+  AlertCircle, ArrowUpRight, CalendarClock, CheckCircle2, Flag, Info, ChevronRight, CircleHelp, House, LibraryBig, Map as MapIcon, PanelLeft,
   Plus, Search, UserRound, X,
 } from 'lucide-react'
-import { bootstrap, directory, errorText } from './api'
+import { bootstrap, directory, errorText, key, request } from './api'
 import { IconButton, Loading, Modal, Problem } from './components/ui'
 import { LibraryPage, NewLibraryDialog } from './library/LibraryPage'
-import { libraryHref, pathHref, type Library } from './model'
+import { libraryHref, pathHref, studyTabs, type Library, type List, type Path, type StudyTab } from './model'
 import { PathPage } from './paths/PathPage'
 import { Home, NewPath } from './paths/Home'
 import { WorkspaceContext, useWorkspace, type WorkspaceData } from './workspace'
 
+import { useResource } from './components/hooks'
+import { StudyPage } from './study/StudyPage'
+import { ReviewPage } from './study/Reviews'
+import { FlagPage } from './study/Flags'
+import type { Review } from './study/types'
+import './study/study.css'
+
 function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/')
-  let id = ''
-  try { id = decodeURIComponent(parts[1] || '') } catch { return { page: 'invalid', id } }
-  return { page: parts[0], id }
+  const tab: StudyTab = parts[3] === 'practice' || parts[3] === 'coach' ? parts[3] : 'tutor'
+  try {
+    return { page: parts[0], id: decodeURIComponent(parts[1] || ''), pointId: decodeURIComponent(parts[2] || ''), tab }
+  } catch {
+    return { page: 'invalid', id: '', pointId: '', tab }
+  }
 }
 
 function upsert<T extends { id: string }>(values: T[], value: T) {
@@ -34,10 +44,31 @@ export function App() {
   const NoticeIcon = notice?.tone === 'error' ? AlertCircle : notice?.tone === 'info' ? Info : CheckCircle2
   const menuButton = useRef<HTMLDivElement>(null)
   const sidebar = useRef<HTMLElement>(null)
-  const [{ page, id }, setRoute] = useState(route)
+  const [{ page, id, pointId, tab }, setRoute] = useState(route)
   const [lookup, setLookup] = useState<{ error?: string }>()
   const [collapsed, setCollapsed] = useState(false)
   const [openMobile, setOpenMobile] = useState(false)
+  const reviews = useResource<List<Review>>(data ? '/reviews' : null)
+  const reloading = useRef(new Map<string, AbortController>())
+  function refreshStudy(scopeId: string) {
+    reviews.reload()
+    if (!data?.paths.some(p => p.id === scopeId)) return
+    reloading.current.get(scopeId)?.abort()
+    const controller = new AbortController()
+    reloading.current.set(scopeId, controller)
+    request<Path>('/paths/' + key(scopeId), { signal: controller.signal }).then(fresh => {
+      if (controller.signal.aborted || fresh.id !== scopeId) return
+      setData(before => {
+        const existing = before?.paths.find(p => p.id === scopeId)
+        return before && existing && existing.revision <= fresh.revision && before.session.learnerId === data.session.learnerId
+          ? { ...before, paths: upsert(before.paths, fresh) } : before
+      })
+    }).catch(() => {
+      if (!controller.signal.aborted) setNotice({ hash: location.hash, tone: 'info', message: '进度未能同步，请刷新页面' })
+    }).finally(() => {
+      if (reloading.current.get(scopeId) === controller) reloading.current.delete(scopeId)
+    })
+  }
   const [popup, setPopup] = useState<'search' | 'help'>()
 
   useEffect(() => {
@@ -96,8 +127,23 @@ export function App() {
     return () => clearTimeout(timer)
   }, [notice])
 
+  useEffect(() => {
+    const pending = reloading.current
+    return () => {
+      pending.forEach(controller => controller.abort())
+      pending.clear()
+    }
+  }, [data?.session.learnerId])
+
+  useEffect(() => {
+    if (page === 'reviews') reviews.reload()
+    const refresh = () => { if (document.visibilityState === 'visible') reviews.reload() }
+    window.addEventListener('focus', refresh)
+    return () => window.removeEventListener('focus', refresh)
+  }, [page, reviews.reload])
+
   const path = data?.paths.find(p => p.id === id)
-  const unknown = !!data && !!id && ((page === 'paths' && !path)
+  const unknown = !!data && !!id && (((page === 'paths' || page === 'learn') && !path)
     || (page === 'libraries' && !data.libraries.some(lib => lib.id === id)))
   // Another tab may have created a path or library after bootstrap.
   useEffect(() => {
@@ -113,6 +159,8 @@ export function App() {
     return () => controller.abort()
   }, [unknown, lookup, data, page, id])
   const title = page === 'paths' ? path?.topic || '学习路径'
+    : page === 'learn' ? studyTabs[tab]
+    : page === 'reviews' ? '待复习' : page === 'flags' ? '报错记录'
     : page === 'libraries' ? '资料库' : '学习空间'
   useEffect(() => { document.title = title + ' · MasteryPath' }, [title])
 
@@ -130,8 +178,11 @@ export function App() {
 
   return (
     <WorkspaceContext.Provider value={{
-      ...data,
-      updatePath: item => setData(data => data && ({ ...data, paths: upsert(data.paths, item) })),
+      ...data, reviews, refreshStudy,
+      updatePath: item => {
+        reviews.reload()
+        setData(data => data && ({ ...data, paths: upsert(data.paths, item) }))
+      },
       updateLibrary: item => setData(data => data && ({ ...data, libraries: upsert(data.libraries, item) })),
       removeLibrary: id => setData(data => data && ({ ...data, libraries: data.libraries.filter(l => l.id !== id) })),
       newPath, newLibrary: onCreated => setLibraryForm({ onCreated }),
@@ -152,9 +203,14 @@ export function App() {
           </button>
           <nav aria-label="主导航">
             <a href="#/" aria-current={!page ? 'page' : undefined}><House />学习空间</a>
+            <a href="#/reviews" aria-current={page === 'reviews' ? 'page' : undefined}>
+              <CalendarClock />待复习
+              {!!reviews.value?.items.length && <span className="due-badge">{reviews.value.items.length}</span>}
+            </a>
             <a href="#/libraries" aria-current={page === 'libraries' ? 'page' : undefined}>
               <LibraryBig />资料库
             </a>
+            <a href="#/flags" aria-current={page === 'flags' ? 'page' : undefined}><Flag />报错记录</a>
           </nav>
           <div className="rail-title">
             我的路径
@@ -163,8 +219,8 @@ export function App() {
           <nav className="rail-paths" aria-label="学习路径">
             {data.paths.map(item => (
               <a key={item.id} href={pathHref(item.id)} title={item.topic}
-                aria-current={page === 'paths' && item.id === id ? 'page' : undefined}>
-                <Map /><span className="truncate">{item.topic}</span>
+                aria-current={(page === 'paths' || page === 'learn') && item.id === id ? 'page' : undefined}>
+                <MapIcon /><span className="truncate">{item.topic}</span>
               </a>
             ))}
             {!data.paths.length && <button className="link subtle" onClick={() => newPath()}><Plus />新建路径</button>}
@@ -180,12 +236,16 @@ export function App() {
             <div ref={menuButton}><IconButton label="切换导航" onClick={toggle}><PanelLeft /></IconButton></div>
             <span className="topbar-divider" />
             {page === 'paths' && <><a href="#/">学习空间</a><ChevronRight /></>}
+            {page === 'learn' && path && <><a href={pathHref(path.id)} className="study-crumb truncate">{path.topic}</a><ChevronRight /></>}
             <span className="truncate">{title}</span>
             <IconButton label="搜索路径和资料库" className="mobile-search" onClick={() => setPopup('search')}><Search /></IconButton>
           </header>
           {unknown && !lookup ? <Loading>正在同步学习空间…</Loading>
             : unknown && lookup?.error ? <div className="content"><Problem message={lookup.error} retry={() => setLookup(undefined)} /></div>
             : !page ? <Home /> : page === 'libraries' && !unknown ? <LibraryPage id={id} />
+            : page === 'reviews' ? <ReviewPage />
+            : page === 'flags' ? <FlagPage />
+            : page === 'learn' && path ? <StudyPage path={path} pointId={pointId} tab={tab} key={id + '/' + pointId + '/' + tab} />
             : page === 'paths' && path ? <PathPage key={id} path={path} />
               : <div className="content"><h1>找不到这个页面</h1><a className="link" href="#/">返回学习空间</a></div>}
         </main>
@@ -206,7 +266,7 @@ function QuickFind({ onClose }: { onClose: () => void }) {
   const { paths, libraries } = useWorkspace()
   const [query, setQuery] = useState('')
   const options = [
-    ...paths.map(p => ({ label: p.topic, href: pathHref(p.id), icon: <Map />, kind: '学习路径' })),
+    ...paths.map(p => ({ label: p.topic, href: pathHref(p.id), icon: <MapIcon />, kind: '学习路径' })),
     ...libraries.map(l => ({ label: l.name, href: libraryHref(l.id), icon: <LibraryBig />, kind: '资料库' })),
   ].filter(o => o.label.toLowerCase().includes(query.trim().toLowerCase()))
   return (
@@ -239,6 +299,8 @@ function Help({ onClose }: { onClose: () => void }) {
         <p>创建学习路径，添加模块和知识点。用上下箭头调整顺序，保存后再选点查找资料。</p>
         <h3>让讲义围绕知识点组织</h3>
         <p>新建资料库，上传 PDF、TXT 或 Markdown，然后在路径里关联这个库。只有生效的版本会进入检索。</p>
+        <h3>提问、练习与复习</h3>
+        <p>从地图选择知识点，向导师提问，跟随教练或做题卡。没有模型时可以自建简答卡。有效判分会更新进度，到期待复习清单自动列出该点。</p>
         <h3>保护你的个人空间</h3>
         <p>数据保存在服务端。当前浏览器的会话是进入该空间的凭据，清除网站数据后可能无法找回。请勿在公用设备保存私人资料。</p>
       </div>

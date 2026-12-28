@@ -29,3 +29,38 @@ test('empty path stays empty until the editor opens; new keys never escape to th
   expect(move(draft.modules, 0, -1)).toBe(draft.modules)
   expect(JSON.stringify(payload(draft))).not.toContain('uiKey')
 })
+
+import { fromProposal } from '../src/paths/draft'
+import { recommendedPoint } from '../src/model'
+import data from '../../fixtures/m2/learning.json'
+import type { Proposal } from '../src/paths/draft'
+
+test('confirmed proposals cannot erase old points or smuggle another scope id', () => {
+  const path = fixture.http.saved.body as Path
+  const proposal = structuredClone(data.map.response) as Proposal
+  const original = JSON.stringify(path)
+  let adjusted = fromProposal(path, proposal)
+  expect(adjusted.modules.at(-1)?.points[0]).toMatchObject({ id: 'point-a', active: false })
+  expect(JSON.stringify(path)).toBe(original)
+  proposal.modules[0].id = 'mod-a'
+  proposal.modules[0].points[0].id = 'point-a'
+  adjusted = fromProposal(path, proposal)
+  expect(adjusted.modules).toHaveLength(3)
+  expect(adjusted.modules[0].points[0]).toMatchObject({ id: 'point-a', active: true })
+  expect(() => fromProposal(path, { ...proposal, scopeId: 'another' })).toThrow()
+  expect(() => fromProposal(path, { ...proposal, revision: 3 })).toThrow()
+  proposal.modules[1].points[0].id = 'point-a'
+  expect(() => fromProposal(path, proposal)).toThrow()
+})
+
+test('lowest unmastered point defaults to first tied item, mastered paths require selection', () => {
+  const path = structuredClone(fixture.http.saved.body) as Path
+  const points = path.modules[0].points
+  points[0].mastery = .6
+  points.push({ ...points[0], id: 'b', mastery: null }, { ...points[0], id: 'c', mastery: 0 })
+  expect(recommendedPoint(path)?.id).toBe('b')
+  points[1].active = false
+  expect(recommendedPoint(path)?.id).toBe('c')
+  points.forEach(p => { p.mastered = true })
+  expect(recommendedPoint(path)).toBeUndefined()
+})
