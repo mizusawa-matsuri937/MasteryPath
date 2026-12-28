@@ -37,7 +37,7 @@ export function Modal({ title, onClose, busy = false, size = '', children }: {
   }, [])
   return (
     <dialog aria-labelledby={id} ref={ref} className={'modal ' + size}
-      onCancel={e => { e.preventDefault(); if (!busy) onClose() }}>
+      onCancel={e => { e.preventDefault(); e.stopPropagation(); if (!busy) onClose() }}>
       <div className="modal-title">
         <h2 id={id}>{title}</h2>
         <IconButton label="关闭" disabled={busy} onClick={onClose}><X /></IconButton>
