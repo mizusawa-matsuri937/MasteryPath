@@ -49,6 +49,7 @@ def refresh(db: Connection, run: Row, now: int) -> Snapshot | None:
     """先核对运行绑定的原始来源。失权只记录终止状态，不将旧内容返回。"""
     learner, scope, point_id = run["learner_id"], run["scope_id"], run["point_id"]
     try:
+        point = shared.require_point(db, learner, scope, point_id, active=False)
         auth = shared.authorize(
             db,
             learner,
@@ -57,9 +58,8 @@ def refresh(db: Connection, run: Row, now: int) -> Snapshot | None:
             run["assignment_id"],
             run["context_attempt_id"],
             now,
-            active=False,
+            active=bool(point["active"]) and run["status"] in state.ACTIVE,
         )
-        point = shared.require_point(db, learner, scope, point_id, active=False)
     except ApiError as exc:
         if exc.code != "ACCESS_DENIED" and exc.status != 403:
             raise
@@ -79,10 +79,11 @@ def refresh(db: Connection, run: Row, now: int) -> Snapshot | None:
                 run = state.finish(db, run, "FAILED", "ACCESS_DENIED", now)
         elif run["status"] == "RUNNING":
             # 其他入口的有效作答也可能使同一知识点达标，但不能代替本轮等待的答案。
-            if run["mastery"] != point["mastery"]:
+            changed = run["mastery"] != point["mastery"]
+            if changed:
                 db.execute("UPDATE coach_runs SET mastery=? WHERE id=?", (point["mastery"], run["id"]))
                 run = state.read(db, learner, run["id"])
-            run = state.check_end(db, run, now)
+            run = state.check_end(db, run, now, graded=changed or point["mastered"])
     return Snapshot(run, point, views.guidance(auth))
 
 
