@@ -6,7 +6,7 @@ from sqlite3 import Connection, Row
 
 from learning.providers.remote import safe_for_chunk_export
 from server.context import ApiError, Session, denied, identifier, timestamp
-from server.retrieval import eligible, locate
+from server.retrieval import locate
 from server.versions import unavailable
 
 from . import cards, markers, shared
@@ -144,7 +144,7 @@ def sources_allowed(
            WHERE (NOT :remote OR c.remote_safe=1)
              AND ((v.status='READY' AND c.live=1 AND d.active_version_id=v.id)
                   OR (NOT :live AND v.status='ARCHIVED'))
-             AND (s.kind='PATH' OR EXISTS (
+             AND ((NOT :live AND s.kind='PATH') OR EXISTS (
                  SELECT 1 FROM scope_libraries sl WHERE sl.scope_id=:scope AND sl.library_id=d.library_id
              )) GROUP BY v.id""",
         {
@@ -156,10 +156,7 @@ def sources_allowed(
     ).fetchall()
     if sum(row["pieces"] for row in versions) != len(chunk_ids):
         return False
-    # 课程资料的所有者通常是教师，必须按班级关系及作业规则判断，而不能按上传者判断。
-    if live:
-        approved = set(eligible(db, item.learner, item.scope, now))
-        return all(row["id"] in approved for row in versions)
+    # 课程资料通常由教师上传。逐版重验当前班级权限和作业限制，避免每个流式帧扫描整个库。
     try:
         for row in versions:
             locate(db, item.learner, row["id"], row["sample"], now)
@@ -317,11 +314,12 @@ def history(session: Session, scope_id: str, point_id: str | None) -> dict:
                         if row["notice"]:
                             entry["notice"] = row["notice"]
                         if row["attempt_id"]:
-                            submission = shared.assessment().get_attempt(
-                                db, learner, row["attempt_id"], now
-                            )
-                            material = {**submission["card"], **(submission["feedback"] or {})}
-                            if not item.protected(db, cards.content(material), now):
+                            submission = shared.readable_attempt(db, learner, row["attempt_id"], now)
+                            if submission and not item.protected(
+                                db,
+                                cards.content({**submission["card"], **(submission["feedback"] or {})}),
+                                now,
+                            ):
                                 entry.update(submission)
             items.append(entry)
         return {"items": items}

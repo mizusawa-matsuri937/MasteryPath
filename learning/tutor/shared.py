@@ -15,6 +15,16 @@ def assessment():
     return service
 
 
+def readable_attempt(db: Connection, learner: str, attempt: str, now: int) -> dict | None:
+    """限制后发布的旧卡时，仅隐藏该卡。失权、存储故障不能当作单张卡不可用。"""
+    try:
+        return assessment().get_attempt(db, learner, attempt, now)
+    except ApiError as exc:
+        if exc.status == 403 and exc.code == "ANSWER_RESTRICTED":
+            return None
+        raise
+
+
 def get_chat(db: Connection) -> Chat:
     """按本次请求读取部署允许的模型。调用时已释放数据库事务。"""
     from server import settings
@@ -53,12 +63,7 @@ def require_point(
 
 
 def require_learning_scope(db: Connection, learner: str, scope: str) -> str:
-    kind = require_scope(db, learner, scope)
-    if kind == "COURSE":
-        from server.courses import require_course
-
-        require_course(db, learner, scope, roles=("STUDENT",))
-    return kind
+    return require_scope(db, learner, scope, student=True)
 
 
 def select_point(db: Connection, learner_id: str, scope_id: str, point_id: str | None) -> dict:

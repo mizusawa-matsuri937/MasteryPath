@@ -34,7 +34,9 @@ def protected(db: Connection, run: Row, text: str, now: int) -> bool:
 
 
 def submission(db: Connection, run: Row, attempt_id: str, now: int) -> dict | None:
-    item = shared.assessment().get_attempt(db, run["learner_id"], attempt_id, now)
+    item = shared.readable_attempt(db, run["learner_id"], attempt_id, now)
+    if not item:
+        return None
     body = cards.content({**item["card"], **(item["feedback"] or {})})
     return None if protected(db, run, body, now) else item
 
