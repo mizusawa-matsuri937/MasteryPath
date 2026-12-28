@@ -3,6 +3,7 @@
 import json
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from secrets import token_urlsafe
 from threading import Barrier
 from types import SimpleNamespace
@@ -12,13 +13,14 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from learning.providers.chat import Chat
 from learning.providers.remote import ProviderError
 from server.context import COOKIE_NAME, Services, session_hash
 from server.db import Database
 from server.http import install_error_handlers
 from server.migrate import migrate
 from server.settings import chat, index_options, router, values
-from server.settings.models import Deployment
+from server.settings.models import Deployment, deployment
 
 URL = "/api/v1/admin/settings"
 DEFAULTS = {
@@ -44,8 +46,14 @@ def lab(tmp_path, clock, monkeypatch):
         "MP_LLM_BASE_URL",
         "MP_LLM_API_KEY",
         "MP_REMOTE_ENABLED",
+        "MP_EVAL_LEDGER",
     ):
         monkeypatch.delenv(key, raising=False)
+
+    def unexpected_network(*_args, **_kwargs):
+        raise AssertionError("测试不允许访问真实网络。")
+
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", unexpected_network)
     store = Database(tmp_path / "settings.sqlite3")
     migrate(store)
     tokens = {role: token_urlsafe(32) for role in ("guest", "member", "admin")}
@@ -244,20 +252,39 @@ def test_missing_settings_never_falls_back_after_upgrade(lab):
 
 @pytest.fixture
 def catalog(monkeypatch):
-    monkeypatch.setenv("MP_LLM_BASE_URL", "http://127.0.0.1:18088/v1")
+    synthetic = token_urlsafe(15)
+    monkeypatch.setenv("MP_LLM_BASE_URL", "https://api.deepseek.com/v1")
     monkeypatch.setenv("MP_LLM_MODEL", "model-a")
     monkeypatch.setenv("MP_LLM_MODELS", "model-a, model-b, offline")
-    state = SimpleNamespace(ids=["model-b", "unknown", "model-a"], status=200, calls=0)
+    monkeypatch.setenv("MP_LLM_API_KEY", synthetic)
+    monkeypatch.setenv("MP_REMOTE_ENABLED", "1")
+    state = SimpleNamespace(
+        ids=["model-b", "unknown", "model-a"],
+        status=200,
+        calls=0,
+        url="https://api.deepseek.com/v1/models",
+        reply=None,
+        synthetic=synthetic,
+    )
 
-    def discover(_client, request, **kwargs):
+    def discover(request):
         state.calls += 1
-        assert "authorization" not in request.headers
-        assert request.method == "GET" and str(request.url) == "http://127.0.0.1:18088/v1/models"
-        return httpx.Response(
-            state.status, json={"data": [{"id": name} for name in state.ids]}, request=request
-        )
+        assert request.method == "GET" and str(request.url) == state.url
+        assert not request.content and not request.url.params
+        assert request.headers.get("authorization") == "Bearer " + synthetic
+        if state.reply:
+            return state.reply(request)
+        return httpx.Response(state.status, json={"data": [{"id": name} for name in state.ids]})
 
-    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", discover)
+    # 即使生产地址被错误改动，所有传输也只在进程内完成。
+    transport = httpx.MockTransport(discover)
+    original = Chat.from_env
+
+    def isolated(cls):
+        provider = original()
+        return cls(replace(provider.endpoint, transport=transport), provider.model)
+
+    monkeypatch.setattr(Chat, "from_env", classmethod(isolated))
     return state
 
 
@@ -290,6 +317,7 @@ def test_selection_requires_approval_and_fresh_service_status(lab, catalog, monk
 
 
 def test_no_probe_to_disabled_remote_or_invalid_endpoint(lab, catalog, monkeypatch):
+    monkeypatch.delenv("MP_REMOTE_ENABLED")
     for url in ("https://example.invalid", "http://127.0.0.1:bad", "http://localhost/v1?param=1"):
         monkeypatch.setenv("MP_LLM_BASE_URL", url)
         result = lab.client.get(URL)
@@ -310,11 +338,11 @@ def test_removed_deployment_can_restore_without_offering_a_stale_model(lab, cata
         assert chat(db).model == ""
 
 
-def test_unresponsive_service_preserves_configuration_and_rejects_new_model(lab, catalog, monkeypatch):
-    def timeout(_transport, request):
+def test_unresponsive_service_preserves_configuration_and_rejects_new_model(lab, catalog):
+    def timeout(request):
         raise httpx.ReadTimeout("timeout")
 
-    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", timeout)
+    catalog.reply = timeout
     snapshot = lab.client.get(URL).json()
     assert snapshot["models"] == []
     assert lab.client.put(URL, json=change(model="model-b", coachSteps=2)).status_code == 422
@@ -331,3 +359,130 @@ def test_approved_remote_default_is_never_probed_by_the_settings_screen(lab, cat
     assert lab.client.put(URL, json=change(model="model-b")).status_code == 422
     assert lab.client.put(URL, json=change(model="model-a", lockMinutes=2)).status_code == 200
     assert catalog.calls == 0 and len(events(lab)) == 1
+
+
+@pytest.mark.parametrize("path", ["", "/v1"])
+def test_official_catalog_filters_malformed_and_unapproved_ids(lab, catalog, monkeypatch, caplog, path):
+    caplog.set_level("DEBUG")
+    monkeypatch.setenv("MP_LLM_BASE_URL", "https://api.deepseek.com" + path + "/")
+    catalog.url = "https://api.deepseek.com" + path + "/models"
+    catalog.reply = lambda request: httpx.Response(
+        200,
+        json={
+            "object": "list",
+            "data": [
+                {"id": "model-b", "name": catalog.synthetic},
+                {"id": "other"},
+                None,
+                {},
+                {"id": None},
+                {"id": ["invalid"]},
+                {"id": catalog.synthetic},
+                {"id": "model-a"},
+                {"id": "model-a"},
+            ],
+        },
+    )
+    response = lab.client.get(URL)
+    assert response.json()["models"] == ["model-a", "model-b"]
+    saved = lab.client.put(URL, json=change(model="model-b"))
+    assert saved.status_code == 200 and catalog.calls == 2
+    assert catalog.synthetic not in response.text + saved.text + repr(deployment()) + caplog.text
+    assert all(catalog.synthetic not in str(tuple(event)) for event in events(lab))
+    with lab.store.transaction() as db:
+        assert chat(db).model == "model-b"
+    assert catalog.calls == 2
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        "http://api.deepseek.com",
+        "https://api.deepseek.com.example.invalid",
+        "https://api.deepseek.com@example.invalid",
+        "https://user@api.deepseek.com",
+        "https://api.deepseek.com:444",
+        "https://api.deepseek.com/v1/other",
+        "https://api.deepseek.com/v1/../v1",
+        "https://api.deepseek.com?path=/v1",
+        "https://api.deepseek.com/v1#fragment",
+        "https://example.invalid/v1",
+        "http://localhost:9099/v1",
+    ],
+)
+def test_no_authenticated_catalog_request_to_other_deployments(lab, catalog, monkeypatch, address):
+    monkeypatch.setenv("MP_LLM_BASE_URL", address)
+    response = lab.client.get(URL)
+    assert response.json()["models"] == []
+    assert lab.client.put(URL, json=change(model="model-b")).status_code == 422
+    assert catalog.calls == 0 and not events(lab)
+    assert catalog.synthetic not in response.text and address not in response.text
+
+
+@pytest.mark.parametrize(
+    ("option", "value"),
+    [
+        ("MP_REMOTE_ENABLED", "0"),
+        ("MP_REMOTE_ENABLED", ""),
+        ("MP_LLM_API_KEY", ""),
+        ("MP_LLM_API_KEY", "   "),
+        ("MP_LLM_MODEL", ""),
+        ("MP_LLM_MODEL", "not a valid model"),
+    ],
+)
+def test_disabled_or_incomplete_deployment_cannot_send_requests(
+    lab, catalog, monkeypatch, option, value
+):
+    monkeypatch.setenv(option, value)
+    snapshot = lab.client.get(URL).json()
+    assert snapshot["values"]["model"] is None and snapshot["models"] == []
+    assert lab.client.put(URL, json=change(coachSteps=4)).status_code == 200
+    with lab.store.transaction() as db:
+        assert chat(db).model == ""
+    assert catalog.calls == 0
+
+
+@pytest.mark.parametrize("status", [301, 302, 307, 308, 401, 429, 500])
+def test_failures_do_not_follow_redirects_or_disclose_details(lab, catalog, caplog, status):
+    caplog.set_level("DEBUG")
+    catalog.reply = lambda request: httpx.Response(
+        status,
+        headers={"location": "https://example.invalid/redirect"},
+        json={"data": [{"id": "model-b"}], "error": catalog.synthetic},
+    )
+    snapshot = lab.client.get(URL)
+    assert snapshot.json()["models"] == [] and catalog.calls == 1
+    rejected = lab.client.put(URL, json=change(model="model-b"))
+    assert rejected.status_code == 422 and rejected.json()["code"] == "MODEL_UNAVAILABLE"
+    assert catalog.calls == 2 and not events(lab)
+    assert catalog.synthetic not in snapshot.text + rejected.text + caplog.text
+
+
+def test_transport_exception_and_malformed_response_do_not_escape(lab, catalog, caplog):
+    caplog.set_level("DEBUG")
+
+    def failed(request):
+        raise httpx.ConnectError(catalog.synthetic, request=request)
+
+    for reply in [
+        failed,
+        lambda request: httpx.Response(200, text=catalog.synthetic),
+        lambda request: httpx.Response(200, json={"data": {"id": "model-b"}}),
+        lambda request: httpx.Response(200, json={"error": catalog.synthetic}),
+    ]:
+        catalog.reply = reply
+        response = lab.client.get(URL)
+        assert response.status_code == 200 and not response.json()["models"]
+        assert catalog.synthetic not in response.text + caplog.text
+    assert catalog.calls == 4 and not events(lab)
+
+
+def test_deployment_rotation_during_probe_requires_a_fresh_check(lab, catalog, monkeypatch):
+    def rotate(request):
+        monkeypatch.setenv("MP_LLM_API_KEY", token_urlsafe(18))
+        return httpx.Response(200, json={"data": [{"id": "model-b"}]})
+
+    catalog.reply = rotate
+    result = lab.client.put(URL, json=change(model="model-b"))
+    assert result.status_code == 409 and result.json()["code"] == "REVISION_CONFLICT"
+    assert catalog.calls == 1 and not events(lab)
