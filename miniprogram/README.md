@@ -2,22 +2,31 @@
 
 原生 JS、WXML 和 WXSS 工程。学习者通过同一后端查看 Web 上的知识点、作业、历史记录和到期复习，拍照或手动整理错题。课程配置、教师审核、题库导入和建路径在 Web 端完成。
 
-## 在开发工具上体验
+## 无测试号时预览外观
 
 从完整仓库根目录运行以下命令。项目构建无需小程序 npm 包。
 
 ~~~sh
 python3 tools/wechat.py prepare --tourist
-python3 tools/launch.py --demo --llm off
 ~~~
 
-第一条命令打印独立项目副本路径。在微信开发者工具中导入该目录，选择小程序并编译。第二条命令启动同机演练服务。以本机生成的合成学习者账号登录小程序和 Web，两个客户端要指向同一数据库。停止服务用 Ctrl+C。游客 AppID 只适合本机开发预览，微信换证、扫码确认与消息投递依赖真实的平台配置。
+命令会打印独立项目副本路径。在微信开发者工具中导入该目录，选择小程序并编译。游客模式仅用于检查编译和静态外观。服务端会核对小程序来源，游客模式不提供已认证的业务联调。
 
 仓库的 `project.config.json` 保持域名校验开启，`config.js` 的 `apiBase` 用于请求、文件上传和下载。仅开发工具的回环地址副本关闭域名校验。手机不能用本机回环地址访问电脑服务。
 
 ## 在授权环境接入微信
 
-已获授权时，在本人终端使用 `python3 tools/wechat.py configure` 交互录入开发配置。AppID 只写入受控副本。AppSecret 留在服务端，避免在源码、聊天、调试日志或截屏中记录。运行 `python3 tools/wechat.py prepare` 生成本机副本，用 `.venv/bin/python tools/wechat.py serve --demo` 启动隔离换证服务。该开发服务关闭生成和推送。
+项目根目录准备好后端依赖和 Web 构建后，在持有开发权限的本人终端执行下列命令。首次配置通过本机交互录入，已有配置可跳过第一行。AppID 随构建进入受控的工程副本，AppSecret 仅供服务端读取。避免在源码、命令参数、聊天、调试日志或截屏中记录私有配置。
+
+~~~sh
+python3 tools/wechat.py configure
+python3 tools/wechat.py prepare
+.venv/bin/python tools/wechat.py serve --demo
+~~~
+
+导入第二条命令显示的目录，在微信开发者工具选择已授权的测试号并编译。第三条命令为本次演练建立独立数据库，关闭生成和推送。小程序和 Web 使用同一服务及同一账号。第一次通过微信建档的账号没有现成作业，体验既有课程可先用演练学生账号登录两端。请用尚未关联过的微信身份与该账号绑定，避免先创建另一账号。每次重新生成工程都需导入新副本。停止服务用 Ctrl+C。
+
+如遇 `ORIGIN_DENIED`，检查是否误用游客工程、是否导入旧副本，以及当前副本的应用标识是否与后端配置一致。小程序统一携带 `X-MP-Client: miniprogram`，开发者工具的同站请求还需通过官方来源核验。请勿关闭服务端同源检查。
 
 真机使用部署方的 HTTPS 服务。配置微信后台的 request、uploadFile、downloadFile 合法域名，并按应用实际使用情况完成用户隐私保护指引。运行 `python3 tools/wechat.py prepare --api https://example.edu/api/v1`，将示例地址替换为该服务的真实地址，再从开发者工具导入、编译和预览。服务端应用、提醒模板与平台环境要对应。详见[微信服务配置](../server/wechat/README.md)与[换证及消息契约](../contracts/m4-wechat.md)。
 
