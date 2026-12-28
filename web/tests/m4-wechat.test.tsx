@@ -12,7 +12,7 @@ const challenge = (purpose = 'LOGIN', id = 'synthetic-scan') => ({
   purpose, challengeId: id, payload: 'masterypath://wechat/' + id, expiresAt: '2026-12-30T12:00:00Z',
 })
 const denied = (status: number, code: string, message: string) => Response.json({ code, message }, { status })
-const button = (name: string) => screen.getByRole('button', { name, exact: true })
+const button = (name: string) => screen.getByRole('button', { name: value => value === name })
 const click = (name: string) => act(async () => { fireEvent.click(button(name)) })
 const advance = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
 
