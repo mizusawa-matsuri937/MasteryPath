@@ -87,6 +87,51 @@ def _ordinary_locked(db, learner, scope, point, version, now) -> bool:
     return matches(text, _locked(db, learner, scope, now))
 
 
+def require_review(db: Connection, binding: Row, now: int) -> None:
+    """新复习轮只能从本人真实到期且同源的任务发起，不能将原作业重练伪装为复习。"""
+    learner, scope, point = binding["learner_id"], binding["scope_id"], binding["point_id"]
+    access.require_point(db, learner, scope, point)
+    if binding["source"] not in ("ASSIGNMENT", "REVIEW") or binding["mistake_id"] is not None:
+        raise denied()
+    task = _assignment(db, scope, point, binding["assignment_id"], binding["card_version"])
+    due = db.execute(
+        """SELECT 1 FROM review_rounds r
+           JOIN attempts original ON original.id=r.opened_by
+           JOIN attempts parent ON parent.id=? AND parent.learner_id=r.learner_id
+             AND parent.scope_id=r.scope_id AND parent.point_id=r.point_id
+           JOIN answers b ON b.attempt_id=parent.id
+           WHERE r.learner_id=? AND r.scope_id=? AND r.point_id=?
+             AND r.status='SCHEDULED' AND r.due_at<=?
+             AND original.assignment_id=? AND original.mistake_id IS NULL
+             AND parent.assignment_id=original.assignment_id AND parent.card_version=?
+             AND parent.source IN ('ASSIGNMENT','REVIEW') AND b.result!='ungraded'""",
+        (binding["id"], learner, scope, point, now, task["id"], binding["card_version"]),
+    ).fetchone()
+    if not due or now < task["starts_at"]:
+        raise ApiError(409, "REVIEW_NOT_DUE", "请从当前到期的复习任务进入。")
+
+
+def _review_access(db, binding, now):
+    # 已签发的独立练习在完成后仍要能读取。此时原排期可能已结清，不能再要求其到期。
+    known = db.execute(
+        """SELECT 1 FROM attempts WHERE id=:id AND learner_id=:learner_id AND scope_id=:scope_id
+           AND point_id=:point_id AND source='REVIEW' AND assignment_id=:assignment_id
+           AND card_version=:card_version AND parent_attempt_id=:parent_attempt_id""",
+        dict(binding),
+    ).fetchone()
+    if known:
+        return
+    parent = db.execute(
+        """SELECT * FROM attempts WHERE id=:parent_attempt_id AND learner_id=:learner_id
+           AND scope_id=:scope_id AND point_id=:point_id AND card_version=:card_version
+           AND assignment_id=:assignment_id""",
+        dict(binding),
+    ).fetchone()
+    if not parent:
+        raise denied()
+    require_review(db, parent, now)
+
+
 def visibility(db: Connection, binding: Row | dict, now: int) -> Visibility:
     """供签发、作答、重发和历史反馈使用。binding 由服务端创建或取自 attempts。"""
     learner, scope, point = binding["learner_id"], binding["scope_id"], binding["point_id"]
@@ -113,7 +158,11 @@ def visibility(db: Connection, binding: Row | dict, now: int) -> Visibility:
            WHERE t.id=? AND t.learner_id=? AND t.assignment_id=? AND t.card_version=?""",
         (binding["id"], learner, assignment, binding["card_version"]),
     ).fetchone()
-    return window(task, now, bool(submitted))
+    view = window(task, now, bool(submitted))
+    if origin == "REVIEW":
+        _review_access(db, binding, now)
+        return Visibility(now >= task["starts_at"], view.can_explain)
+    return view
 
 
 def _attempt(db, learner, scope, point, assignment, attempt):

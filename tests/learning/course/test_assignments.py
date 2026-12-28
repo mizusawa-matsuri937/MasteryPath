@@ -357,6 +357,7 @@ def test_unbound_card_history_and_review_are_rechecked_on_new_publication(lab):
         assert lab.call("one", f"/attempts/{blocked}", status=403)["code"] == "ANSWER_RESTRICTED"
         assert lab.call("one", f"/attempts/{blocked}/retry", {}, 403)["code"] == "ANSWER_RESTRICTED"
     assert answer(lab, same, status=403)["code"] == "ANSWER_RESTRICTED"
+    assert answer(lab, copy, status=403)["code"] == "ANSWER_RESTRICTED"
     assert lab.call("one", "/attempts?scopeId=course-a&pointId=point-a")["items"] == []
     assert lab.call("one", f"/attempts/{unrelated}")["card"]["stem"] == "内存分配方式有哪些？"
     lab.now = START + 600_000
@@ -389,3 +390,56 @@ def test_hint_off_new_retry_is_unanswered_for_unbound_lookup(lab):
     answer(lab, retry["attemptId"])
     with lab.database.transaction() as db:
         assert not policy.has_restricted(db, "one", "course-a", lab.now)
+
+
+def test_after_deadline_review_is_independent_and_never_changes_assignment(lab):
+    lab.now = START
+    task = publish(lab, deadline=timestamp(START + 300_000))["id"]
+    first = enter(lab, task)["card"]["attemptId"]
+    original = answer(lab, first)
+    assert "correctAnswer" not in original
+    lab.now = START + 300_000
+    frozen = lab.call("one", f"/assignments/{task}")
+    assert frozen["cards"][0]["feedback"]["correctAnswer"] == "FCFS"
+    assert enter(lab, task, status=409)["code"] == "SUBMISSION_CLOSED"
+    assert lab.call("one", f"/attempts/{first}/retry", {}, 409)["code"] == "SUBMISSION_CLOSED"
+    assert lab.call("one", "/reviews")["items"] == []
+    with lab.database.transaction() as db:
+        parent = db.execute("SELECT * FROM attempts WHERE id=?", (first,)).fetchone()
+        with pytest.raises(ApiError, match="复习任务"):
+            policy.require_review(db, parent, lab.now)
+    lab.now = START + 600_000
+    [due] = lab.call("one", "/reviews")["items"]
+    path = f"/reviews/{due['roundId']}/practice"
+    assert lab.call("two", path, {}, 403)["code"] == "ACCESS_DENIED"
+    review = lab.call("one", path, {}, 201)
+    assert review["source"] == "REVIEW" and review["assignmentId"] == task
+    assert review["parentAttemptId"] == first and review["attemptId"] != first
+    saved = answer(lab, review["attemptId"], "FCFS")
+    assert saved["mastery"] == 0.2 and saved["correctAnswer"] == "FCFS"
+    assert answer(lab, review["attemptId"], "FCFS") == saved
+    assert lab.call("one", f"/attempts/{review['attemptId']}/retry", {}, 409)["code"] == "REVIEW_NOT_DUE"
+    assert lab.call("one", "/reviews")["items"] == []
+    assert lab.call("one", f"/assignments/{task}") == frozen | {"serverNow": timestamp(lab.now)}
+    with lab.database.transaction() as db:
+        row = db.execute(
+            "SELECT status,completed_by FROM review_rounds WHERE id=?", (due["roundId"],)
+        ).fetchone()
+        assert tuple(row) == ("COMPLETED", review["attemptId"])
+
+
+def test_review_before_extended_deadline_keeps_hint_mode(lab):
+    lab.now = START
+    task = publish(lab)["id"]
+    parent = enter(lab, task)["card"]["attemptId"]
+    answer(lab, parent)
+    lab.now = EXTENDED_AT
+    lab.call("teacher", f"/assignments/{task}/extend", {"deadline": timestamp(END)})
+    lab.now = INITIAL
+    [due] = lab.call("one", "/reviews")["items"]
+    card = lab.call("one", f"/reviews/{due['roundId']}/practice", {}, 201)
+    assert card["source"] == "REVIEW" and card["assignmentId"] == task
+    saved = answer(lab, card["attemptId"])
+    assert not {"correctAnswer", "explanation"}.intersection(saved)
+    lab.now = END
+    assert answer(lab, card["attemptId"])["correctAnswer"] == "FCFS"
