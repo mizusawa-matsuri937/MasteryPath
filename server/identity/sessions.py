@@ -112,6 +112,12 @@ def sign_in(
     guest = None if claiming else guest_candidate(db, session.digest, now)
     _discard(db, session.digest)
     if guest:
+        if db.execute(
+            """SELECT 1 FROM account_sessions WHERE account_id=? AND guest_id IS NOT NULL
+                         AND revoked_at IS NULL AND guest_expires_at>? AND expires_at>?""",
+            (row["id"], now, now),
+        ).fetchone():
+            raise ApiError(409, "CLAIM_PENDING", "目标账号在另一设备有待处理的旧空间，请先确认或退出。")
         db.execute(
             """UPDATE account_sessions SET guest_id=NULL,guest_expires_at=NULL
                       WHERE guest_id=? AND (revoked_at IS NOT NULL OR expires_at<=? OR guest_expires_at<=?)""",
