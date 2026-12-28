@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  AlertCircle, ArrowUpRight, CalendarClock, CheckCircle2, Flag, Info, ChevronRight, CircleHelp, House, LibraryBig, Map as MapIcon, PanelLeft,
+  AlertCircle, ArrowUpRight, Bell, CalendarClock, GraduationCap, ShieldCheck, CheckCircle2, Flag, Info, ChevronRight, CircleHelp, House, LibraryBig, Map as MapIcon, PanelLeft,
   Plus, Search, UserRound, X,
 } from 'lucide-react'
-import { bootstrap, directory, errorText, key, request } from './api'
+import { directory, errorText, key, request } from './api'
 import { IconButton, Loading, Modal, Problem } from './components/ui'
 import { LibraryPage, NewLibraryDialog } from './library/LibraryPage'
-import { libraryHref, pathHref, studyTabs, type Library, type List, type Path, type StudyTab } from './model'
+import { libraryHref, pathHref, studyTabs, type Library, type List, type Path } from './model'
 import { PathPage } from './paths/PathPage'
 import { Home, NewPath } from './paths/Home'
 import { WorkspaceContext, useWorkspace, type WorkspaceData } from './workspace'
@@ -17,16 +17,9 @@ import { ReviewPage } from './study/Reviews'
 import { FlagPage } from './study/Flags'
 import type { Review } from './study/types'
 import './study/study.css'
-
-function route() {
-  const parts = location.hash.replace(/^#\/?/, '').split('/')
-  const tab: StudyTab = parts[3] === 'practice' || parts[3] === 'coach' ? parts[3] : 'tutor'
-  try {
-    return { page: parts[0], id: decodeURIComponent(parts[1] || ''), pointId: decodeURIComponent(parts[2] || ''), tab }
-  } catch {
-    return { page: 'invalid', id: '', pointId: '', tab }
-  }
-}
+import { AccountPage, SignIn } from './identity/Account'
+import { SessionBoundary, useAccount } from './identity/session'
+import { route, features } from './routes'
 
 function upsert<T extends { id: string }>(values: T[], value: T) {
   return values.some(v => v.id === value.id)
@@ -35,16 +28,23 @@ function upsert<T extends { id: string }>(values: T[], value: T) {
 }
 
 export function App() {
-  const [data, setData] = useState<WorkspaceData>()
-  const [error, setError] = useState('')
-  const [generation, setGeneration] = useState(0)
+  return <SessionBoundary>{initial => <Workspace initial={initial} />}</SessionBoundary>
+}
+
+function Workspace({ initial }: { initial: WorkspaceData }) {
+  const [data, setData] = useState(initial)
+  const { me, messages } = useAccount()
+  const user = me.account
+  const unread = messages.filter(item => !item.readAt).length
   const [pathForm, setPathForm] = useState<{ libraryId?: string }>()
   const [libraryForm, setLibraryForm] = useState<{ onCreated?: (item: Library) => void }>()
   const [notice, setNotice] = useState<{ message: string; tone: 'success' | 'info' | 'error'; hash: string }>()
   const NoticeIcon = notice?.tone === 'error' ? AlertCircle : notice?.tone === 'info' ? Info : CheckCircle2
   const menuButton = useRef<HTMLDivElement>(null)
   const sidebar = useRef<HTMLElement>(null)
-  const [{ page, id, pointId, tab }, setRoute] = useState(route)
+  const [screen, setRoute] = useState(() => route())
+  const { page, id, section: pointId, tab } = screen
+  const feature = features.find(item => page === item.page)
   const [lookup, setLookup] = useState<{ error?: string }>()
   const [collapsed, setCollapsed] = useState(false)
   const [openMobile, setOpenMobile] = useState(false)
@@ -70,17 +70,6 @@ export function App() {
     })
   }
   const [popup, setPopup] = useState<'search' | 'help'>()
-
-  useEffect(() => {
-    const controller = new AbortController()
-    setError('')
-    bootstrap(controller.signal).then(value => {
-      if (!controller.signal.aborted) setData(value)
-    }).catch(error => {
-      if (!controller.signal.aborted) setError(errorText(error))
-    })
-    return () => controller.abort()
-  }, [generation])
 
   useEffect(() => {
     const changed = () => {
@@ -161,15 +150,10 @@ export function App() {
   const title = page === 'paths' ? path?.topic || '学习路径'
     : page === 'learn' ? studyTabs[tab]
     : page === 'reviews' ? '待复习' : page === 'flags' ? '报错记录'
-    : page === 'libraries' ? '资料库' : '学习空间'
+    : page === 'courses' ? '我的课程' : page === 'account' ? (user ? '我的账号' : '登录与注册')
+    : page === 'admin' ? '系统管理'
+    : page === 'libraries' ? '资料库' : feature?.label || '学习空间'
   useEffect(() => { document.title = title + ' · MasteryPath' }, [title])
-
-  if (!data) return (
-    <div className="startup">
-      <div className="brand"><img src="/mark.svg" alt="" />MasteryPath</div>
-      {error ? <Problem message={error} retry={() => setGeneration(g => g + 1)} /> : <Loading>正在打开学习空间…</Loading>}
-    </div>
-  )
 
   const newPath = (libraryId?: string) => setPathForm({ libraryId })
   const close = () => setPopup(undefined)
@@ -210,7 +194,12 @@ export function App() {
             <a href="#/libraries" aria-current={page === 'libraries' ? 'page' : undefined}>
               <LibraryBig />资料库
             </a>
+            <a href="#/courses" aria-current={page === 'courses' ? 'page' : undefined}><GraduationCap />我的课程</a>
+            {features.map(item => <a key={item.page} href={'#/' + item.page} aria-current={page === item.page ? 'page' : undefined}>
+              <item.Icon />{item.label}
+            </a>)}
             <a href="#/flags" aria-current={page === 'flags' ? 'page' : undefined}><Flag />报错记录</a>
+            {user?.isAdmin && <a href="#/admin" aria-current={page === 'admin' ? 'page' : undefined}><ShieldCheck />系统管理</a>}
           </nav>
           <div className="rail-title">
             我的路径
@@ -226,8 +215,12 @@ export function App() {
             {!data.paths.length && <button className="link subtle" onClick={() => newPath()}><Plus />新建路径</button>}
           </nav>
           <div className="profile">
-            <span className="avatar"><UserRound /></span>
-            <div>个人空间<small>当前浏览器</small></div>
+            <a href="#/account" className="identity-link" aria-label={user ? '我的账号' : '登录或注册'} aria-current={page === 'account' ? 'page' : undefined}>
+              <span className="avatar"><UserRound /></span>
+              <span className="truncate">{user?.displayName || '访客空间'}
+                <small>{user ? (user.isAdmin ? '系统管理员' : me.qualification === 'APPROVED' ? '教师已认证' : '个人账号') : '登录或注册'}</small>
+              </span>
+            </a>
             <IconButton label="使用帮助" onClick={() => setPopup('help')}><CircleHelp /></IconButton>
           </div>
         </aside>
@@ -238,11 +231,22 @@ export function App() {
             {page === 'paths' && <><a href="#/">学习空间</a><ChevronRight /></>}
             {page === 'learn' && path && <><a href={pathHref(path.id)} className="study-crumb truncate">{path.topic}</a><ChevronRight /></>}
             <span className="truncate">{title}</span>
+            <div className="account-quick">
+              {user ? <>
+                <a className="mailbox" href="#/account/notifications" aria-label={'通知' + (unread ? '，' + unread + ' 条未读' : '')}>
+                  <Bell />{!!unread && <i className="notify-dot" />}
+                </a>
+                <a className="user-label" href="#/account">我的账号</a>
+              </> : page !== 'account' && <a href="#/account/login">登录 / 注册</a>}
+            </div>
             <IconButton label="搜索路径和资料库" className="mobile-search" onClick={() => setPopup('search')}><Search /></IconButton>
           </header>
           {unknown && !lookup ? <Loading>正在同步学习空间…</Loading>
             : unknown && lookup?.error ? <div className="content"><Problem message={lookup.error} retry={() => setLookup(undefined)} /></div>
             : !page ? <Home /> : page === 'libraries' && !unknown ? <LibraryPage id={id} />
+            : page === 'account' ? <AccountPage tab={id} />
+            : !user && (page === 'courses' || page === 'admin' || feature?.requiresAccount) ? <SignIn returnTo={screen.hash} />
+            : feature ? <feature.View route={screen} key={screen.hash} />
             : page === 'reviews' ? <ReviewPage />
             : page === 'flags' ? <FlagPage />
             : page === 'learn' && path ? <StudyPage path={path} pointId={pointId} tab={tab} key={id + '/' + pointId + '/' + tab} />
