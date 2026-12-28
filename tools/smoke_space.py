@@ -26,7 +26,13 @@ def free_address():
 
 @contextmanager
 def service(
-    client, db: Path, embedding: str | None, *, local_chat: bool = False, clock: Path | None = None
+    client,
+    db: Path,
+    embedding: str | None,
+    *,
+    local_chat: bool = False,
+    clock: Path | None = None,
+    root: Path = ROOT,
 ):
     # Never inherit an external credential, custom data directory or model from a developer's shell.
     env = {
@@ -64,7 +70,7 @@ def service(
             "--port",
             str(client.base_url.port),
         ]
-    process = subprocess.Popen(cmd, cwd=ROOT, env=env)
+    process = subprocess.Popen(cmd, cwd=root, env=env)
     try:
         deadline = time.monotonic() + 20
         while process.poll() is None and time.monotonic() < deadline:
