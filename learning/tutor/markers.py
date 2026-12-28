@@ -10,7 +10,7 @@ from learning.providers.remote import ProviderError
 
 _MARKER = re.compile(r"[\[【［]\s*([0-9]+)\s*[\]】］]")
 _PARTIAL = re.compile(r"[\[【［]\s*[0-9]*\s*\Z")
-_DELIMITER = re.compile(r"`+|[$]{1,2}")
+_DELIMITER = re.compile(r"`+|[$]{1,2}|~+")
 _INDEX = re.compile(r"[A-Za-z_0-9)]")
 _ESCAPED_MATH = {r"\(": r"\)", r"\[": r"\]"}
 
@@ -18,6 +18,8 @@ _ESCAPED_MATH = {r"\(": r"\)", r"\[": r"\]"}
 def fragments(chunks: Iterable[str]) -> Iterator[tuple[str, str | None]]:
     """Yield plain runs or possible references. Only ambiguous suffixes wait for the next packet."""
     end = carry = previous = ""
+    word = ""
+    url = False
     subscript = False
     for part in chain(chunks, (None,)):
         final = part is None
@@ -26,7 +28,16 @@ def fragments(chunks: Iterable[str]) -> Iterator[tuple[str, str | None]]:
         start = i = 0
         while i < len(text):
             c = text[i]
-            if c == "\\" and not end.startswith("`"):
+            if not end:
+                if c.isspace() or c in "<>。，；！？、":
+                    word, url = "", False
+                elif not url:
+                    word = (word + c)[-8:]
+                    url = word.endswith(("http://", "https://"))
+                if url:
+                    i += 1
+                    continue
+            if c == "\\" and not end.startswith(("`", "~")):
                 if i + 1 == len(text) and not final:
                     break
                 pair = text[i : i + 2]
@@ -37,10 +48,14 @@ def fragments(chunks: Iterable[str]) -> Iterator[tuple[str, str | None]]:
                 i += len(pair)
                 previous, subscript = "", False
                 continue
-            if c in "$`" and (not end or c == end[0]):
+            if c in "$`~" and (not end or c == end[0]):
                 delimiter = _DELIMITER.match(text, i)
                 if delimiter.end() == len(text) and not final and len(delimiter[0]) < 32:
                     break
+                if c == "~" and len(delimiter[0]) < 3:
+                    i = delimiter.end()
+                    previous, subscript = "", False
+                    continue
                 if not end:
                     end = delimiter[0]
                 elif delimiter[0] == end:
@@ -55,13 +70,24 @@ def fragments(chunks: Iterable[str]) -> Iterator[tuple[str, str | None]]:
                         raise ProviderError("INVALID_RESPONSE")
                     break
                 if m:
-                    subscript = c == "[" and (subscript or bool(_INDEX.fullmatch(previous)))
-                    if not subscript and not text.startswith("(", m.end()):
+                    after = m.end()
+                    link = text.startswith("[", after)
+                    if not final and link and _PARTIAL.match(text, after) and len(text) - after <= 32:
+                        break
+                    subscript = c == "[" and (
+                        subscript
+                        or previous == "]"
+                        or bool(_INDEX.fullmatch(previous))
+                        or m[1].startswith("0")
+                        or text.startswith(("(", ":"), after)
+                        or (link and not _MARKER.match(text, after))
+                    )
+                    if not subscript:
                         if start < i:
                             yield text[start:i], None
                         yield m[0], m[1]
                         start = m.end()
-                    previous = "]"
+                    previous = "]" if subscript else ""
                     i = m.end()
                     continue
                 # A truncated citation must not create a clickable source.

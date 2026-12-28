@@ -13,6 +13,11 @@ from learning.tutor import markers
         "代码 `看[1]或 [2]`",
         "```py\n[1] + [2]\n```",
         "数字链接 [1](notes)",
+        "https://example.invalid/[1]",
+        "标签[1][图表] 和 [图表][1]",
+        "定义 [1]: https://example.invalid",
+        "~~~\na = [1]\n~~~",
+        "b[i][1]、[0]、[01]",
     ],
 )
 def test_math_and_code_are_not_citations_even_when_split_between_packets(sample):
