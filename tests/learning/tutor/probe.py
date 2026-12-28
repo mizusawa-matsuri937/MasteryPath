@@ -1,16 +1,15 @@
-"""集成后运行。固定本机回环地址和合成数据，禁用云端调用。"""
+"""显式授权后用合成讲义验证 DeepSeek、内置词元检索和导师题卡。"""
 
 import json
-import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import monotonic
-from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
 from learning.tutor import router
 from server.main import create_app
+from tests.learning.probe_cli import options
 
 API = "/api/v1"
 
@@ -98,24 +97,13 @@ def run(client, *, measure=False):
         card = post("/practice", {"scopeId": scope, "pointId": point, "kind": kind})
         assert card["kind"] == kind and card["source"] == "TUTOR" and "correctAnswer" not in card
         print(kind, "题卡已签发，公开卡无答案")
-    print("通过草稿、BGE 检索、导师流、真实引用及三种题卡检查")
+    print("通过草稿、词元向量检索、导师流、真实引用及三种题卡检查")
 
 
 if __name__ == "__main__":
+    options(requires_chat=True)
     with (
         TemporaryDirectory() as tempdir,
-        patch.dict(
-            os.environ,
-            {
-                "MP_REMOTE_ENABLED": "0",
-                "MP_LLM_BASE_URL": "http://127.0.0.1:18088/v1",
-                "MP_LLM_MODEL": "qwen3-4b-instruct-2507",
-                "MP_LLM_API_KEY": "",
-                "MP_EMBED_BASE_URL": "http://127.0.0.1:18089/v1",
-                "MP_EMBED_MODEL": "bge-small-zh-v1.5",
-                "MP_EMBED_API_KEY": "",
-            },
-        ),
         TestClient(application(Path(tempdir) / "probe.sqlite3")) as client,
     ):
         run(client, measure=True)

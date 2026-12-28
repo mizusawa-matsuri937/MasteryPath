@@ -1,27 +1,38 @@
 # 学习服务接入
 
-无需模型即可使用本地文本解析、词元向量和关键词检索。语义向量与对话是两个独立配置。先启动相应服务，再在运行后端的同一个终端设置下列环境变量。
+按[项目启动与授权说明](../../README.md)在自己的终端配置 DeepSeek。只在服务端使用凭据。实际调用 API 前先确认合成样本和费用上限。离线模式保留资料解析、检索、教师题、手动自测与复习。无需下载推理权重。
+
+## 对话与隐私
+
+- 服务端使用 HTTPS 访问 DeepSeek。每次生成前从已授权的配置读取型号。`Chat.from_env().complete(messages, as_json=True)` 要求返回 JSON 对象，调用方还需提供结构示例并核验业务字段。`stream(messages)` 仅迭代回答正文，断流、空回答和截断都会报告失败。
+- 仅发送获准且已去标识的内容。姓名、账号、联系方式与凭据等自动筛查不能涵盖全部自然语言隐私。资料在分段之前做整篇与跨页检查。使用引用前复核权限、当前版本及 `remoteSafe`，受限作业只显示安全方向。不要把密钥写入命令历史、版本库、前端或报告。
+- 探针使用[根目录说明](../../README.md)中的 `tools.deepseek.configure_probe()`。显式选择 `--deepseek` 后才加载该入口，要求事先授权及已初始化的用量记录，默认位置为 `.local/evaluation.sqlite3`，可用 `MP_EVAL_LEDGER` 指向指定记录。校验失败即退出。未选择该参数时，不读取真实对话凭据或调用 DeepSeek。
+
+## 检索与扫描件
+
+- 内置编码器用词频特征哈希生成 512 维向量，测量词汇相似性。中文词元含单字和相邻双字，其他语言按词切分。SQLite FTS5 提供关键词检索。默认每段 800 字符，相邻重叠 80。向量不可用、超时或与历史索引编码不兼容时，在原有权限范围内改用关键词，保留原始定位。需要更新旧索引时可上传新版本，历史引用仍核验旧版。
+- 识别扫描件需用户确认。默认使用系统已装的 Tesseract，`MP_OCR_LANG` 默认 `chi_sim+eng`。合成扫描页探针只使用这一入口。未安装或识别失败时可保留原件并按提示处理。
+- 独立部署如启用已授权的 HTTP OCR，使用 `MP_OCR_PROVIDER=http`、`MP_OCR_URL` 完整端点及服务端 `MP_OCR_API_KEY`，外部请求还须允许远程服务并采用 HTTPS。只接受经人工确认去标识的图像，`MP_OCR_APPROVED_IMAGES` 指向本机审批清单，逐行记录清除元数据后的 PNG 的 SHA-256 摘要。扫描 PDF 须逐页核对实际渲染图，缺少清单或摘要不符即阻止发送。请求的 JSON 字段 `image` 是 PNG 的 Base64，响应字段 `text` 为识别文字。
+
+## 复验
+
+从仓库根目录完成依赖安装后，先运行离线验证。第三条命令仅在系统已具备 Tesseract 和对应语言包时执行。
 
 ~~~sh
-export MP_LLM_BASE_URL=http://127.0.0.1:18088/v1
-export MP_LLM_MODEL=qwen3-4b-instruct-2507
-export MP_EMBED_BASE_URL=http://127.0.0.1:18089/v1
-export MP_EMBED_MODEL=bge-small-zh-v1.5
+.venv/bin/python -m tests.learning.probe
+.venv/bin/python -m tests.learning.tutor.probe_correction
+.venv/bin/python -m tests.learning.probe --tesseract
 ~~~
 
-## 调用边界
+第一项检查合成讲义换版、向量命中、无关查询及旧版回查。第二项使用测试替身独立复算，复验权限、题目停推、冲突、服务故障、修订和新题交卷。离线测试结果不代表真实模型质量。
 
-- `learning.providers.chat.Chat.from_env()` 的 `complete(messages, as_json=True)` 请求返回 JSON 对象文本，调用方须给出 JSON 结构并核验业务字段。`stream(messages)` 仅迭代正文，断流、空回答与被截断的内容都会报告失败。对话地址追加 `/chat/completions`。DeepSeek 可使用 `https://api.deepseek.com` 和已开通的模型名，在该域下默认关闭思考输出。
-- `MP_EMBED_BASE_URL` 后追加 `/embeddings`，请求含 model 和 input 数组。默认片段 800 字符，相邻重叠 80。仅编码时按每段 400 字符进一步拆分，向量依分段长度加权后归一化，页码和原文片段不变。编码模型改变时，旧索引与新向量不混算，命中旧词项时降级关键词。需要按新模型建索引时重新上传替换，保留旧引用。模型名应当唯一标识模型版本。
-- 关键词用 SQLite FTS5。中文词元含单字和相邻双字，其他语言按词切分。默认本地向量是 512 维词频特征哈希，只反映词汇相似性。配置语义模型后，小范围按余弦比较，大范围结合关键词与投影桶筛选候选。纯语义候选需要达到 `MP_EMBED_MIN_SCORE`（默认 0.58，范围 0～1）。真实课程宜用获授权样本校准。
-- `MP_OCR_PROVIDER=tesseract`（默认）在本机运行 Tesseract，`MP_OCR_LANG` 默认 `chi_sim+eng`。设置为 `http` 时，`MP_OCR_URL` 必须是完整端点。请求 JSON 的 image 字段是移除元数据的 PNG 的 Base64，响应 JSON 的 text 字段为识别文字。只由应用在用户确认扫描件识别后调用。
+以下每条命令都会请求计费服务。仅在获准后按验证目标单独执行，勿默认批量运行。所有探针使用合成数据，检索始终使用内置词元向量。人工仍须对照证据复核回答的语义和题意。
 
-## 凭据与隐私
-
-回环服务免密钥。其他端点须同时满足 HTTPS、明确设置 `MP_REMOTE_ENABLED=1` 及对应服务密钥。凭据变量为 `MP_LLM_API_KEY`、`MP_EMBED_API_KEY`、`MP_OCR_API_KEY`。仅通过服务端运行环境注入。不要将密钥写进命令历史、版本库、前端或测试报告。客户端关闭重定向及环境代理。
-
-只处理获授权、已去标识的样本。自动规则可拦截常见姓名标签、账号、联系方式与凭据，不能识别全部自然语言中的隐私。资料在切分前须通过整篇和跨页检查，否则阻止云端向量化，保留正文供本地补建。外部模型使用引用前应同时检查授权、当前版本与 `remoteSafe`。云端图片只接收已人工检查无个人信息的输入，`MP_OCR_APPROVED_IMAGES` 指向仅保存在本机的文本文件，每行一个经审核图像的 SHA-256 十六进制摘要。扫描 PDF 对应实际渲染送识别的逐页 PNG，不能以 PDF 的摘要代替。缺少清单或不匹配时阻止发送，可改用本地识别。
-
-## 复跑
-
-在仓库根目录执行 `.venv/bin/python -m tests.learning.probe`。可叠加 `--bge`、`--qwen`、`--tesseract`，分别要求上述固定回环地址已有相应服务、或已安装指定语言包。输入均由仓库生成。命令不读取云端密钥。
+| 验收内容 | 显式命令 |
+| --- | --- |
+| JSON、SSE 与资料定位 | `.venv/bin/python -m tests.learning.probe --deepseek` |
+| 地图草稿、资料问答和三类题卡 | `.venv/bin/python -m tests.learning.tutor.probe --deepseek` |
+| 合成讲义与反例核对 | `.venv/bin/python -m tests.learning.tutor.probe_grounding --deepseek` |
+| 报错与独立求解 | `.venv/bin/python -m tests.learning.tutor.probe_correction --deepseek` |
+| 教练出题、重启恢复和同答重发 | `.venv/bin/python -m tests.learning.test_coach_flow --deepseek` |
+| 课程延期与引用权限 | `.venv/bin/python -m tests.learning.course.probe --deepseek` |

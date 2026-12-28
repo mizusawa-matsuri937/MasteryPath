@@ -1,25 +1,14 @@
-"""本机模型验收。仅使用合成讲义、新建账号和空库，分别核对延期前后引用和作答反馈。"""
+"""DeepSeek 课程验收。仅使用合成讲义、新建账号和空库，分别核对延期前后引用和作答反馈。"""
 
-import os
 from datetime import timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter
-from unittest.mock import patch
 
 from tests.integration.test_personal import EVENING, Clock, submit
 from tests.integration.test_teaching_flow import as_events
+from tests.learning.probe_cli import options
 from tools.classroom import API, classroom, get, publish, receive, request
-
-LOCAL = {
-    "MP_REMOTE_ENABLED": "0",
-    "MP_LLM_BASE_URL": "http://127.0.0.1:18088/v1",
-    "MP_LLM_MODEL": "qwen3-4b-instruct-2507",
-    "MP_LLM_API_KEY": "",
-    "MP_EMBED_BASE_URL": "http://127.0.0.1:18089/v1",
-    "MP_EMBED_MODEL": "bge-small-zh-v1.5",
-    "MP_EMBED_API_KEY": "",
-}
 
 
 def ask(client, fields: dict, question: str) -> tuple[list[dict], str]:
@@ -86,5 +75,6 @@ def run(db):
 
 
 if __name__ == "__main__":
-    with TemporaryDirectory() as tmp, patch.dict(os.environ, LOCAL):
+    options(requires_chat=True)
+    with TemporaryDirectory() as tmp:
         run(Path(tmp) / "course.sqlite3")

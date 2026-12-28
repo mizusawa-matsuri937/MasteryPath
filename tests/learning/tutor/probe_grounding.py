@@ -1,12 +1,12 @@
-"""真实本机模型与合成反例对照。人工核验语义，脚本仅校验流、状态及定位。"""
+"""DeepSeek 与合成反例对照。人工核验语义，脚本仅校验流、状态及定位。"""
 
 import json
-import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
 
 from fastapi.testclient import TestClient
+
+from tests.learning.probe_cli import options
 
 from .probe import API, application
 
@@ -58,20 +58,9 @@ def run(client):
 
 
 if __name__ == "__main__":
+    options(requires_chat=True)
     with (
         TemporaryDirectory() as tempdir,
-        patch.dict(
-            os.environ,
-            {
-                "MP_REMOTE_ENABLED": "0",
-                "MP_LLM_BASE_URL": "http://127.0.0.1:18088/v1",
-                "MP_LLM_MODEL": "qwen3-4b-instruct-2507",
-                "MP_LLM_API_KEY": "",
-                "MP_EMBED_BASE_URL": "http://127.0.0.1:18089/v1",
-                "MP_EMBED_MODEL": "bge-small-zh-v1.5",
-                "MP_EMBED_API_KEY": "",
-            },
-        ),
         TestClient(application(Path(tempdir) / "probe.sqlite3")) as client,
     ):
         run(client)

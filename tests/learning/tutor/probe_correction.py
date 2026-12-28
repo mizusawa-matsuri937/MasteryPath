@@ -1,8 +1,6 @@
 """整合 DEV-005 后验证生成题报错、错误答案拒绝、复核与重新签发。"""
 
-import argparse
 import json
-import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -10,6 +8,7 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from learning.providers.remote import ProviderError
+from tests.learning.probe_cli import options
 
 from .probe import API, application
 
@@ -102,28 +101,14 @@ def run(client, stranger, solver=None):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--qwen", action="store_true", help="调用已启动的本机 Qwen，默认用固定测试输入")
-    args = parser.parse_args()
-    with (
-        TemporaryDirectory() as tempdir,
-        patch.dict(
-            os.environ,
-            {
-                "MP_REMOTE_ENABLED": "0",
-                "MP_LLM_BASE_URL": "http://127.0.0.1:18088/v1",
-                "MP_LLM_MODEL": "qwen3-4b-instruct-2507",
-                "MP_LLM_API_KEY": "",
-                "MP_EMBED_BASE_URL": "",
-                "MP_EMBED_MODEL": "",
-            },
-        ),
-    ):
+    args = options()
+    with TemporaryDirectory() as tempdir:
         path = Path(tempdir) / "probe.sqlite3"
         with TestClient(application(path)) as client, TestClient(application(path)) as stranger:
-            if args.qwen:
+            if args.deepseek:
                 run(client, stranger)
             else:
+                print("离线复算，模型输出由测试替身提供")
                 test_solver = IndependentSolver()
                 with patch("learning.tutor.shared.get_chat", return_value=test_solver):
                     run(client, stranger, test_solver)
