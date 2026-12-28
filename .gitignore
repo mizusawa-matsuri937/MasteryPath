@@ -40,3 +40,14 @@ backups/
 *.zip
 *.wav
 *.mp4
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.cache/
+test-results/
+playwright-report/
+*.tsbuildinfo
+*.crt
+*.pfx
+*.gguf
+*.safetensors

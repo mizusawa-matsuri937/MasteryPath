@@ -1,0 +1,30 @@
+[project]
+name = "masterypath"
+version = "0.1.0"
+description = "MasteryPath 个人与课程学习服务"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+  "fastapi>=0.115,<1",
+  "uvicorn>=0.34,<1",
+  "httpx>=0.28,<1",
+  "python-multipart>=0.0.20,<1",
+  "pypdf>=5,<10",
+  "pypdfium2>=4.30,<6",
+  "pillow>=11,<14",
+  "numpy>=2.1,<3",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.3,<10","ruff>=0.11,<1"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 105
+target-version = "py311"
