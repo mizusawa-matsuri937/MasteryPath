@@ -121,6 +121,7 @@ def suggest(chat, context: Context) -> Suggestion:
 def decide(session: Session, context: Context, chat, check) -> Decision:
     if context.guidance:
         return restricted_step(len(context.history), context.guidance)
+    check()
     step = suggest(chat, context)
     if context.needs_help and step.action not in {"REVIEW", "HINT"}:
         # 使用系统决策，避免照搬不符合连错规则的模型动作或文字。

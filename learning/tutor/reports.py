@@ -93,7 +93,11 @@ def _view(db, learner, row, now):
         entry["reason"] = "作业限制期间暂不展示反馈正文。"
         return entry
     if row["attempt_id"]:
-        card = shared.assessment().get_attempt(db, learner, attempt, now)["card"]
+        submission = shared.readable_attempt(db, learner, attempt, now)
+        if not submission:
+            entry["reason"] = "作业限制期间暂不展示反馈正文。"
+            return entry
+        card = submission["card"]
         if not policy.protected_text(
             db,
             learner,
