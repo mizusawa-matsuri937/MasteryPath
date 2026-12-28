@@ -6,26 +6,32 @@ import { Confirm, IconButton, Modal, Problem } from '../components/ui'
 import { pointTypes, type Path, type PointType } from '../model'
 import { useWorkspace } from '../workspace'
 import { Metadata } from './Home'
-import { blankModule, blankPoint, draftOf, move, payload, summarize, type DraftModule, type DraftPoint } from './draft'
+import { blankModule, blankPoint, draftOf, move, payload, summarize, type Draft, type DraftModule, type DraftPoint } from './draft'
 
 export type EditMode = 'details' | 'map' | 'libraries'
 const titles = { details: '编辑路径', map: '编辑知识地图', libraries: '关联资料库' }
 
-export function Editor({ path, mode, addedLibrary, onClose }: { path: Path; mode: EditMode; addedLibrary?: string; onClose: () => void }) {
+export function Editor({ path, mode, addedLibrary, proposal, onClose }: {
+  path: Path; mode: EditMode; addedLibrary?: string; proposal?: Draft; onClose: () => void
+}) {
   const { updatePath, notify, libraries } = useWorkspace()
   const [draft, setDraft] = useState(() => {
+    if (proposal) return proposal
     const fields = draftOf(path, mode === 'map')
     if (addedLibrary && !fields.libraryIds.includes(addedLibrary)) {
       fields.libraryIds = [...fields.libraryIds, addedLibrary]
     }
     return fields
   })
+  const [generated, setGenerated] = useState(!!proposal)
+  const [confirmReplacement, setConfirmReplacement] = useState(false)
   const [latest, setLatest] = useState<Path>()
   const [conflict, setConflict] = useState(false)
   const { error, setError, busy, run } = useAction()
   const changes = mode === 'map' ? summarize(path, draft) : []
   useLeaveGuard(JSON.stringify(payload(draft)) !== JSON.stringify(payload(draftOf(path))))
 
+  const retired = changes.filter(change => change.startsWith('停用'))
   function save(event: FormEvent) {
     event.preventDefault()
     if (conflict) return
@@ -33,6 +39,12 @@ export function Editor({ path, mode, addedLibrary, onClose }: { path: Path; mode
     if (!data.topic) return setError('请填写学习主题。')
     if (data.modules.some(m => !m.title)) return setError('请为每个模块填写名称。')
     if (data.modules.some(m => m.points.some(p => !p.name))) return setError('请填写知识点名称，或移除空白知识点。')
+    if (generated && retired.length) return setConfirmReplacement(true)
+    persist()
+  }
+  function persist() {
+    setConfirmReplacement(false)
+    const data = payload(draft)
     void run(async () => {
       try {
         const result = await send<Path>('/paths/' + key(path.id), data, 'PUT')
@@ -53,6 +65,7 @@ export function Editor({ path, mode, addedLibrary, onClose }: { path: Path; mode
   function loadLatest() {
     if (!latest) return
     updatePath(latest)
+    setGenerated(false)
     setDraft(draftOf(latest))
     setConflict(false)
     setLatest(undefined)
@@ -60,16 +73,25 @@ export function Editor({ path, mode, addedLibrary, onClose }: { path: Path; mode
   }
 
   return (
-    <Modal title={titles[mode]} busy={busy} size={mode === 'map' ? 'wide' : ''} onClose={onClose}>
+    <Modal title={generated ? '确认地图草稿' : titles[mode]} busy={busy} size={mode === 'map' ? 'wide' : ''} onClose={onClose}>
       <form onSubmit={save}>
         <div className="modal-body">
+          {generated && <section className="proposal-summary" tabIndex={-1} data-initial>
+            <strong>AI 生成 · 尚未保存</strong>
+            <div>{changes.length ? '调整下方名称与顺序后，确认保存才会更改地图。' : '本次草稿与原地图相同。'}</div>
+            {retired.length > 0 && <p>有 {retired.length} 个旧知识点将在确认后停用。可点击对应的恢复按钮保留。</p>}
+            {!!changes.length && <details>
+              <summary>查看 {changes.length} 项差异</summary>
+              <ul>{changes.map((change, i) => <li key={i}>{change}</li>)}</ul>
+            </details>}
+          </section>}
           <fieldset disabled={busy}>
             {mode === 'map'
               ? <MapFields modules={draft.modules} onChange={modules => setDraft({ ...draft, modules })} />
               : <Metadata value={draft} onChange={fields => setDraft({ ...draft, ...fields })}
                   linkOnly={mode === 'libraries'} initialFocus />}
           </fieldset>
-          {changes.length > 0 && <details className="diff">
+          {!generated && changes.length > 0 && <details className="diff">
             <summary>查看 {changes.length} 项修改</summary>
             <ul>{changes.map((change, i) => <li key={i}>{change}</li>)}</ul>
           </details>}
@@ -95,6 +117,11 @@ export function Editor({ path, mode, addedLibrary, onClose }: { path: Path; mode
             : <button className="btn primary" type="submit" disabled={busy}><Check />{busy ? '保存中…' : '保存修改'}</button>}
         </div>
       </form>
+      {confirmReplacement && <Confirm title="确认停用旧知识点？" submit="确认停用并保存" busy={busy}
+        onClose={() => setConfirmReplacement(false)} onConfirm={persist}>
+        以下知识点将停止练习并撤销当前排期，历史作答仍保留。
+        <ul>{retired.map((item, i) => <li key={i}>{item}</li>)}</ul>
+      </Confirm>}
     </Modal>
   )
 }

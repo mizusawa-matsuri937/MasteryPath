@@ -1,6 +1,8 @@
 export const pointTypes = ['概念', '记忆', '流程', '设计'] as const
 export type PointType = typeof pointTypes[number]
-export type Point = { id: string; name: string; type: PointType; active: boolean }
+export type Point = { id: string; name: string; type: PointType; active: boolean
+  mastery?: number | null; dueAt?: string | null; roundId?: string | null; mastered?: boolean
+}
 export type Module = { id: string; title: string; points: Point[] }
 export type PathFields = { topic: string; goal: string; libraryIds: string[] }
 export type Path = PathFields & {
@@ -48,3 +50,13 @@ export const libraryHref = (id: string) => '#/libraries/' + encodeURIComponent(i
 export const formatDate = (iso?: string) => iso && new Intl.DateTimeFormat('zh-CN', {
   timeZone: 'Asia/Shanghai', year: 'numeric', month: 'short', day: 'numeric',
 }).format(new Date(iso))
+
+export function recommendedPoint(path: Path) {
+  return activePoints(path).reduce<Point | undefined>((best, point) =>
+    point.mastered || (best && (point.mastery ?? 0) >= (best.mastery ?? 0)) ? best : point, undefined)
+}
+
+export const studyTabs = { tutor: 'AI 导师', coach: '学习教练', practice: '题卡练习' } as const
+export type StudyTab = keyof typeof studyTabs
+export const studyHref = (scopeId: string, pointId: string, tab: StudyTab = 'tutor') =>
+  '#/learn/' + encodeURIComponent(scopeId) + '/' + encodeURIComponent(pointId) + '/' + tab
