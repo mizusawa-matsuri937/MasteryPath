@@ -1,7 +1,7 @@
 """依据原问题和题卡签发记录恢复课程来源。客户端不指定作业、题版和作答人。"""
 
 from dataclasses import dataclass
-from sqlite3 import Connection, Row
+from sqlite3 import Connection, IntegrityError, Row
 
 from learning.course import policy
 from server.assessment import access, get_attempt
@@ -153,19 +153,23 @@ def restricted(db: Connection, row: Row, now: int) -> bool:
 
 
 def first_round(db: Connection, mistake_id: str, now: int) -> None:
-    db.execute(
+    opened = db.execute(
         """INSERT INTO mistake_rounds(mistake_id,ordinal,round,understood_count,opened_at,status)
            VALUES(?,1,1,0,?,'ACTIVE')""",
         (mistake_id, now),
     )
+    if opened.rowcount != 1:
+        raise IntegrityError("未能建立首轮练习。")
 
 
 def record_revision(db: Connection, mistake_id: str) -> None:
-    db.execute(
+    saved = db.execute(
         """INSERT INTO mistake_revisions(mistake_id,revision,scope_id,point_id,stem,answer,cause,changed_at)
            SELECT id,revision,scope_id,point_id,stem,answer,cause,updated_at FROM mistakes WHERE id=?""",
         (mistake_id,),
     )
+    if saved.rowcount != 1:
+        raise IntegrityError("未能记录错题修订。")
 
 
 def advance(db: Connection, binding: Row, result: str, now: int) -> None:
@@ -188,9 +192,9 @@ def advance(db: Connection, binding: Row, result: str, now: int) -> None:
         (now, mistake["id"]),
     ).fetchone()
     if not previous:
-        raise ApiError(409, "ROUND_UNAVAILABLE", "当前练习轮次不可用，本次作答未保存。")
+        raise IntegrityError("未能结清当前练习轮次。")
     right = result == "correct"
-    db.execute(
+    opened = db.execute(
         """INSERT INTO mistake_rounds(mistake_id,ordinal,round,understood_count,opened_at,opened_by,status)
            VALUES(?,?,?,?,?,?,'ACTIVE')""",
         (
@@ -202,3 +206,5 @@ def advance(db: Connection, binding: Row, result: str, now: int) -> None:
             binding["id"],
         ),
     )
+    if opened.rowcount != 1:
+        raise IntegrityError("未能保存下一轮练习。")

@@ -92,3 +92,97 @@ def test_simultaneous_delivery_retry_and_open_questions(lab):
     after = snapshot(lab)
     assert len(after[0]) == len(before[0]) + 1 and after[1:] == before[1:]
     assert current(lab) == (1, 1, 3)
+
+
+@pytest.mark.parametrize(
+    "table,operation",
+    [
+        ("answers", "INSERT"),
+        ("progress", "INSERT"),
+        ("progress", "UPDATE"),
+        ("review_rounds", "INSERT"),
+        ("review_rounds", "UPDATE"),
+        ("mistake_rounds", "UPDATE"),
+        ("mistake_rounds", "INSERT"),
+    ],
+)
+def test_ignored_write_cannot_acknowledge_a_partial_grade(lab, table, operation):
+    first = setup(lab)
+    answer(lab, first, "FCFS")
+    attempt = lab.call("one", f"/attempts/{first}/retry", {}, 201)["attemptId"]
+    before = snapshot(lab)
+    with lab.database.transaction(write=True) as db:
+        db.execute(
+            f"CREATE TRIGGER ignore_write BEFORE {operation} ON {table} BEGIN SELECT RAISE(IGNORE); END"
+        )
+    assert answer(lab, attempt, "X", status=503)["code"] == "STORAGE_UNAVAILABLE"
+    assert snapshot(lab) == before
+    with lab.database.transaction(write=True) as db:
+        db.execute("DROP TRIGGER ignore_write")
+    assert answer(lab, attempt, "X")["mastery"] == 0.1
+    assert current(lab) == (1, 1, 3)
+
+
+@pytest.mark.parametrize(
+    "table,operation,action",
+    [
+        ("mistakes", "INSERT", "create"),
+        ("mistake_revisions", "INSERT", "create"),
+        ("mistake_rounds", "INSERT", "create"),
+        ("mistake_revisions", "INSERT", "revise"),
+        ("mistakes", "UPDATE", "revise"),
+        ("mistakes", "UPDATE", "remove"),
+        ("mistake_rounds", "UPDATE", "remove"),
+        ("attempts", "INSERT", "practice"),
+    ],
+)
+def test_silent_failure_in_draft_or_confirmation_reverts_changes(book, table, operation, action):
+    path = "/mistakes"
+    if action != "create":
+        item = book.call("one", path, book.draft, 201)
+        path += "/" + item["mistakeId"]
+    with book.database.transaction(write=True) as db:
+        db.execute(
+            f"CREATE TRIGGER skip_write BEFORE {operation} ON {table} BEGIN SELECT RAISE(IGNORE); END"
+        )
+    if action == "create":
+        book.call("one", path, book.draft, 503)
+        assert book.call("one", path) == {"items": []}
+        with book.database.transaction() as db:
+            for name in ("mistakes", "mistake_revisions", "mistake_rounds"):
+                assert db.execute(f"SELECT count(*) FROM {name}").fetchone()[0] == 0
+        return
+    if action == "revise":
+        book.call(
+            "one",
+            path,
+            {"revision": 1, "pointId": "extra", "stem": "改稿", "answer": "改答", "cause": None},
+            503,
+            method="PUT",
+        )
+    elif action == "remove":
+        book.call("one", path, method="DELETE", status=503)
+    else:
+        book.call("one", path + "/similar", {"count": 1}, 503)
+    assert book.call("one", path) == item
+
+
+@pytest.mark.parametrize(
+    "table,operation", [("review_reschedules", "INSERT"), ("review_rounds", "UPDATE")]
+)
+def test_ignored_reschedule_preserves_due_and_history(lab, table, operation):
+    first = setup(lab)
+    answer(lab, first, "X")
+    lab.now += 600_000
+    [due] = lab.call("one", "/reviews")["items"]
+    with lab.database.transaction(write=True) as db:
+        db.execute(
+            f"CREATE TRIGGER skip_write BEFORE {operation} ON {table} BEGIN SELECT RAISE(IGNORE); END"
+        )
+    result = lab.call(
+        "one", f"/reviews/{due['roundId']}/reschedule", {"dueAt": "2026-12-31T19:00:00+08:00"}, 503
+    )
+    assert result["code"] == "STORAGE_UNAVAILABLE"
+    assert lab.call("one", "/reviews")["items"] == [due]
+    with lab.database.transaction() as db:
+        assert db.execute("SELECT count(*) FROM review_reschedules").fetchone()[0] == 0

@@ -2,6 +2,7 @@
 
 from asyncio import to_thread, wait_for
 from io import BytesIO
+from sqlite3 import IntegrityError
 from time import monotonic
 from typing import Annotated
 
@@ -56,11 +57,13 @@ def _save(session: Session, scope: str, content: bytes) -> tuple[str, str]:
             "SELECT 1 FROM points WHERE scope_id=? AND active=1 LIMIT 1", (scope,)
         ).fetchone():
             raise ApiError(409, "NO_ACTIVE_POINT", "本班尚无可选的知识点。")
-        db.execute(
+        stored = db.execute(
             """INSERT INTO mistake_images(id,learner_id,scope_id,media_type,content,uploaded_at)
                VALUES(?,?,?,?,?,?)""",
             (key, learner, scope, media, content, session.services.clock()),
         )
+        if stored.rowcount != 1:
+            raise IntegrityError("未能保存原图。")
     return learner, key
 
 

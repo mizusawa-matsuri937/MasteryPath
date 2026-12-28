@@ -1,6 +1,6 @@
 """UC-04 的唯一写入口。网络调用与教练观察均不参与判分事务。"""
 
-from sqlite3 import Connection, Row
+from sqlite3 import Connection, IntegrityError, Row
 
 from server.context import ApiError, Session
 from server.inputs import has_content
@@ -24,7 +24,7 @@ def _persist(db: Connection, binding: Row, answer: str, result: str, now: int) -
         threshold = previous["threshold"] if previous else None
         due = previous["due_at"] if previous else None
     attempt_id = binding["id"]
-    db.execute(
+    saved = db.execute(
         """INSERT INTO answers
                (attempt_id,answer,result,mastery,threshold,factor,consecutive_success,interval_days,due_at,saved_at)
            VALUES(?,?,?,?,?,?,?,?,?,?)""",
@@ -41,12 +41,16 @@ def _persist(db: Connection, binding: Row, answer: str, result: str, now: int) -
             now,
         ),
     )
+    if saved.rowcount != 1:
+        raise IntegrityError("未能记录作答。")
     if plan:
         schedule.apply(db, binding, plan, now)
         if binding["mistake_id"]:
             access.update_mistake(db, binding, result, now)
     if binding["source"] == "COACH" and not binding["parent_attempt_id"]:
-        db.execute("INSERT INTO coach_outbox(attempt_id) VALUES (?)", (attempt_id,))
+        queued = db.execute("INSERT INTO coach_outbox(attempt_id) VALUES (?)", (attempt_id,))
+        if queued.rowcount != 1:
+            raise IntegrityError("未能记录待观察作答。")
     return db.execute("SELECT * FROM answers WHERE attempt_id=?", (attempt_id,)).fetchone()
 
 

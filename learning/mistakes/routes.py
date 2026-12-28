@@ -1,5 +1,7 @@
 """一次人工确认提交错题、原始来源、第一版确认稿和首次练习轮次。"""
 
+from sqlite3 import IntegrityError
+
 from fastapi import APIRouter, Response
 
 from server.assessment import require_point
@@ -88,7 +90,7 @@ def confirm(session: Current, data: Confirmation):
             if db.execute("SELECT 1 FROM mistakes WHERE image_id=?", (data.imageId,)).fetchone():
                 raise ApiError(409, "IMAGE_USED", "这张照片已经用于已保存的错题。")
         key = identifier()
-        db.execute(
+        created = db.execute(
             """INSERT INTO mistakes(
                  id,learner_id,scope_id,point_id,stem,answer,cause,source,question_id,attempt_id,
                  assignment_id,source_point_id,assignment_point_id,assignment_attempt_id,image_id,
@@ -115,6 +117,8 @@ def confirm(session: Current, data: Confirmation):
                 now,
             ),
         )
+        if created.rowcount != 1:
+            raise IntegrityError("未能创建错题。")
         records.record_revision(db, key)
         records.first_round(db, key, now)
         return views.detail(db, learner, key, now)
@@ -136,11 +140,13 @@ def revise(mistake_id: ObjectId, session: Current, data: Revision):
         require_point(db, learner, row["scope_id"], data.pointId, active=row["point_id"] != data.pointId)
         if row["revision"] != data.revision:
             raise ApiError(409, "REVISION_CONFLICT", "错题已在另一端修改，请刷新后再编辑。")
-        db.execute(
+        changed = db.execute(
             """UPDATE mistakes SET point_id=?,stem=?,answer=?,cause=?,updated_at=?,revision=revision+1
                WHERE id=?""",
             (data.pointId, data.stem, data.answer, data.cause, now, mistake_id),
         )
+        if changed.rowcount != 1:
+            raise IntegrityError("未能保存更正稿。")
         records.record_revision(db, mistake_id)
         return views.detail(db, learner, mistake_id, now)
 
@@ -151,12 +157,14 @@ def remove(mistake_id: ObjectId, session: Current):
         row = records.require_mistake(db, learner, mistake_id, active=False)
         if row["deleted_at"] is None:
             now = session.services.clock()
-            db.execute("UPDATE mistakes SET deleted_at=? WHERE id=?", (now, mistake_id))
+            removed = db.execute("UPDATE mistakes SET deleted_at=? WHERE id=?", (now, mistake_id))
+            if removed.rowcount != 1:
+                raise IntegrityError("未能撤销错题。")
             closed = db.execute(
                 """UPDATE mistake_rounds SET status='CANCELLED',closed_at=?
                    WHERE mistake_id=? AND status='ACTIVE'""",
                 (now, mistake_id),
             )
             if closed.rowcount != 1:
-                raise ApiError(409, "ROUND_UNAVAILABLE", "未找到有效的练习轮次，删除未保存。")
+                raise IntegrityError("未能撤销当前练习轮次。")
     return Response(status_code=204)

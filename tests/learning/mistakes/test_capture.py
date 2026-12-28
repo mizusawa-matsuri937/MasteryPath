@@ -149,3 +149,12 @@ def test_suggestion_failures_fall_back_to_manual(book, monkeypatch, text):
     response = _suggestion(book)
     assert response["notice"] and response["pointId"] is None and response["cause"] is None
     assert book.call("one", BASE, book.draft, 201)["cause"] is None
+
+
+def test_ignored_photo_insert_does_not_start_ocr(book, monkeypatch):
+    monkeypatch.setattr(images, "create_ocr", lambda: pytest.fail("原图保存失败不得继续识别"))
+    with book.database.transaction(write=True) as db:
+        db.execute(
+            "CREATE TRIGGER skip_image BEFORE INSERT ON mistake_images BEGIN SELECT RAISE(IGNORE); END"
+        )
+    assert upload(book, picture(), status=503)["code"] == "STORAGE_UNAVAILABLE"
