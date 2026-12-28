@@ -1,0 +1,53 @@
+{
+  "version": "0.3",
+  "purpose": "DEV-005 向 DEV-008、009、011、012 提供的合成输入。只在测试中替换课程授权，不在运行服务中加载。",
+  "spaceUpgrade": {
+    "legacyLearner": "anonymous-a",
+    "legacyScope": "path-a",
+    "requires": ["validLocalSession", "authenticatedAccount", "explicitConfirmation", "unclaimedLearner"],
+    "preserve": ["learnerId", "scopeId", "pointId", "attemptId", "cardVersion", "roundId", "citationId"],
+    "ifMissing": "保持未认领和隔离，登录或注册不能自动取得旧记录。"
+  },
+  "lesson": {
+    "scopeId": "course-a",
+    "pointId": "point-a",
+    "pointName": "进程调度",
+    "assignmentId": "assignment-restricted",
+    "hintMode": true,
+    "startsAt": "2026-12-30T18:00:00+08:00",
+    "originalDeadline": "2026-12-30T20:00:00+08:00",
+    "extendedAt": "2026-12-30T19:50:00+08:00",
+    "extendedDeadline": "2026-12-31T20:00:00+08:00"
+  },
+  "sameVersionOtherAssignment": {"assignmentId": "assignment-immediate", "hintMode": false},
+  "actors": [
+    {"id": "s1", "role": "STUDENT", "scopeId": "course-a", "canPractice": true},
+    {"id": "s2", "role": "STUDENT", "scopeId": "course-a", "canPractice": true},
+    {"id": "t1", "role": "TEACHER", "scopeId": "course-a", "canMaintain": true, "canPublish": true},
+    {"id": "a1", "role": "ASSISTANT", "scopeId": "course-a", "canMaintain": true, "canPublish": false},
+    {"id": "a2", "role": "ASSISTANT", "scopeId": "course-b", "canMaintain": false, "canPublish": false},
+    {"id": "admin", "role": "ADMIN", "scopeId": null, "canPractice": false, "canReadPrivate": false}
+  ],
+  "versionData": {
+    "kind": "SHORT",
+    "stem": "先到先服务的英文缩写是什么？",
+    "correctAnswer": "FCFS",
+    "explanation": "取 First Come, First Served 的首字母。",
+    "direction": "按算法全称的顺序思考。"
+  },
+  "issuedAt": "2026-12-30T19:00:00+08:00",
+  "attempts": [
+    {"actor": "s1", "source": "ASSIGNMENT", "answer": "RR", "result": "incorrect", "mastery": 0, "dueAt": "2026-12-30T19:10:00+08:00"},
+    {"actor": "s2", "source": "ASSIGNMENT", "answer": "FCFS", "result": "correct", "mastery": 0.2, "dueAt": "2026-12-31T19:00:00+08:00"}
+  ],
+  "bindings": [
+    {"source": "ASSIGNMENT", "assignmentId": "assignment-restricted"},
+    {"source": "REVIEW", "assignmentId": "assignment-restricted", "parentAttemptId": "student-attempt-1"},
+    {"source": "SIMILAR", "assignmentId": "assignment-restricted", "mistakeId": "mistake-1"}
+  ],
+  "errors": {
+    "wrongOwner": {"status": 403, "code": "ACCESS_DENIED"},
+    "changedAnswer": {"status": 409, "code": "ATTEMPT_CONFLICT"},
+    "firstSubmitAtDeadline": {"status": 409, "code": "SUBMISSION_CLOSED"}
+  }
+}

@@ -70,6 +70,8 @@ def submit(db: Connection, learner_id: str, attempt_id: str, answer: str, now: i
         if version["status"] != "ACTIVE":
             raise unavailable()
         saved = _persist(db, binding, answer, grade(version, answer), now)
+        # 关闭提示模式时，解析从本轮成功保存后才可见。
+        view = access.visibility(db, binding, now)
     return feedback(saved, version, view)
 
 
