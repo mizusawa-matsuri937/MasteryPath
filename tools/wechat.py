@@ -132,6 +132,9 @@ def prepare(source: Path, target: Path, app_id: str, api: str) -> Path:
         raise ValueError("缺少受控的工程配置。")
     data = json.loads(cfg.read_text(encoding="utf-8"))
     data["appid"] = app_id
+    if urlsplit(api).hostname in ("localhost", "127.0.0.1"):
+        # Development tools only. The checked-in project keeps host verification on.
+        data.setdefault("setting", {})["urlCheck"] = False
     if data.get("miniprogramRoot", "./") not in ("", ".", "./"):
         raise ValueError("小程序根目录必须在项目副本内。")
     (project / cfg.name).write_text(

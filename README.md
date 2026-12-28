@@ -29,7 +29,7 @@ macOS 也可以双击 [Start-MasteryPath.command](Start-MasteryPath.command)。�
 
 ## 体验教学班
 
-运行 `python3 tools/launch.py --demo --open`，macOS 也可双击 [Start-MasteryPath-Demo.command](Start-MasteryPath-Demo.command)。每次新建一组独立的演练数据，账号说明保存在终端提示的本地文件内。普通实例已运行时，先关停它或指定 `--port 8010`，用独立浏览器配置隔离两个站点的 Cookie。
+运行 `python3 tools/launch.py --demo --open`，macOS 也可双击 [Start-MasteryPath-Demo.command](Start-MasteryPath-Demo.command)。演练模式默认关闭计费服务，即使开发机已配置密钥。仅在授权后显式增加 `--llm deepseek` 才会启用。每次新建一组独立的演练数据，账号说明保存在终端提示的本地文件内。普通实例已运行时，先关停它或指定 `--port 8010`，用独立浏览器配置隔离两个站点的 Cookie。
 
 1. 以学习者 01 登录，打开「操作系统复习」，进入已到期知识点。再从「我的课程」进入「操作系统原理」的「调度策略与时间片」作业，交一题后查看当前提示和延期记录。
 2. 在另一浏览器配置中以教师身份进入同一班。可在「班级成员」展示邀请码，上传合成讲义，或下载[题库模板](fixtures/m3/README.md)后预检、确认和发布作业。课程助教能维护目录及题库，不能发布作业。

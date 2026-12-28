@@ -145,7 +145,8 @@ def main():
     stop = threading.Event()
     for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
         signal.signal(sig, lambda *_: stop.set())
-    mode = select_llm(opt.llm)
+    # Classroom demonstrations are safe to repeat without spending a configured API balance.
+    mode = select_llm("off" if opt.demo and opt.llm == "auto" else opt.llm)
     if mode == "off":
         print("离线模式。可使用资料检索、个人记录、教师题、手动自测和复习。", flush=True)
     else:
