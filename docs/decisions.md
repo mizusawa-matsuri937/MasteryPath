@@ -1,0 +1,72 @@
+# 项目决策与交接
+
+## 启动基线
+
+- 采用 V3.3 的用例与验收编号。用五个协作里程碑组织两次产品迭代及共同交付。保留学习者与课程共享对象的区别。
+- 采用三人轮换复核。先共享接口、合成样例和验收口径，独立实现后再在同一提交上联调。每个包都有可直接复用的交付说明。
+- 统一作答签发与判分入口。教练只观察已保存的结果，复习清单读取个人排期，作业限制在所有输出入口复用。
+- 本仓库仅发布开发所需的规格摘要和合成数据。真实资料、测试授权与成员身份另行保管。
+
+## 如何记录
+
+每项任务在对应小节写 1～3 段，涵盖关键选择、理由、兼容影响、使用 AI 辅助时的核查方式及验证记录链接。涉及下一阶段时注明所需文件、命令和接口版本。下列项目为记录入口，当前结果以对应 PR 与 evidence 中的实测为准。
+
+### DEV-001
+
+[#1](https://github.com/mizusawa-matsuri937/MasteryPath/issues/1)　搭建 Web 学习空间，支持路径、地图与资料关联 · [交付条件](tasks.md#dev-001)
+
+### DEV-002
+
+[#2](https://github.com/mizusawa-matsuri937/MasteryPath/issues/2)　建立个人空间服务，持久化路径、地图和资料归属 · [交付条件](tasks.md#dev-002)
+
+### DEV-003
+
+[#3](https://github.com/mizusawa-matsuri937/MasteryPath/issues/3)　实现资料解析、版本索引与授权检索 · [交付条件](tasks.md#dev-003)
+
+### DEV-004
+
+[#4](https://github.com/mizusawa-matsuri937/MasteryPath/issues/4)　打通学习端的导师问答、教练练习与到期清单 · [交付条件](tasks.md#dev-004)
+
+### DEV-005
+
+[#5](https://github.com/mizusawa-matsuri937/MasteryPath/issues/5)　统一题卡判分、个人进度与复习历史 · [交付条件](tasks.md#dev-005)
+
+### DEV-006
+
+[#6](https://github.com/mizusawa-matsuri937/MasteryPath/issues/6)　接入地图生成、资料问答与可恢复的 AI 教练 · [交付条件](tasks.md#dev-006)
+
+### DEV-007
+
+[#7](https://github.com/mizusawa-matsuri937/MasteryPath/issues/7)　搭建教师、学生与管理员的 Web 工作区 · [交付条件](tasks.md#dev-007)
+
+### DEV-008
+
+[#8](https://github.com/mizusawa-matsuri937/MasteryPath/issues/8)　实现账号、课程成员、配置与审计服务 · [交付条件](tasks.md#dev-008)
+
+### DEV-009
+
+[#9](https://github.com/mizusawa-matsuri937/MasteryPath/issues/9)　交付课程题库、课程资料与作业期限控制 · [交付条件](tasks.md#dev-009)
+
+### DEV-010
+
+[#10](https://github.com/mizusawa-matsuri937/MasteryPath/issues/10)　实现微信小程序学习、登录与到期摘要 · [交付条件](tasks.md#dev-010)
+
+### DEV-011
+
+[#11](https://github.com/mizusawa-matsuri937/MasteryPath/issues/11)　实现个人与班级学情统计、Web 报告和 PDF 导出 · [交付条件](tasks.md#dev-011)
+
+### DEV-012
+
+[#12](https://github.com/mizusawa-matsuri937/MasteryPath/issues/12)　实现错题录入、人工校对与同类题练习 · [交付条件](tasks.md#dev-012)
+
+### DEV-013
+
+[#13](https://github.com/mizusawa-matsuri937/MasteryPath/issues/13)　验证用户端全流程，整理使用手册与三人演示 · [交付条件](tasks.md#dev-013)
+
+### DEV-014
+
+[#14](https://github.com/mizusawa-matsuri937/MasteryPath/issues/14)　验证部署、并发交卷、权限与备份恢复 · [交付条件](tasks.md#dev-014)
+
+### DEV-015
+
+[#15](https://github.com/mizusawa-matsuri937/MasteryPath/issues/15)　评测检索、模型与 OCR 质量，验证服务降级 · [交付条件](tasks.md#dev-015)

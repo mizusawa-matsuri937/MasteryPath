@@ -1,0 +1,35 @@
+{
+  "version": "0.1",
+  "actors": {
+    "alice": {"learnerId": "a", "readableLibraries": ["lib-a"]},
+    "bob": {"learnerId": "b", "readableLibraries": ["lib-b"]}
+  },
+  "http": {
+    "empty": {"status": 200, "body": {"items": []}},
+    "create": {"request": {"topic": "操作系统", "goal": "理解进程调度", "libraryIds": []}, "status": 201, "body": {"id": "path-a", "topic": "操作系统", "goal": "理解进程调度", "revision": 1, "modules": [], "libraryIds": []}},
+    "saved": {"status": 200, "body": {"id": "path-a", "topic": "操作系统", "goal": "理解进程调度", "revision": 2, "libraryIds": ["lib-a"], "modules": [{"id": "mod-a", "title": "进程管理", "points": [{"id": "point-a", "name": "进程调度", "type": "概念", "active": true}]}]}},
+    "conflict": {"status": 409, "body": {"code": "REVISION_CONFLICT", "message": "已有更新，请重新读取后再保存。"}},
+    "forbidden": {"status": 403, "body": {"code": "ACCESS_DENIED", "message": "当前范围不可访问。"}},
+    "blank": {"status": 422, "body": {"code": "EMPTY_TOPIC", "message": "请填写学习主题。"}},
+    "libraries": {"status": 200, "body": {"items": [{"id": "lib-a", "name": "我的讲义"}]}},
+    "documents": {"status": 200, "body": {"items": [{"documentId": "doc-a", "name": "lecture.pdf", "activeVersionId": "v1", "candidate": {"versionId": "v2", "status": "PENDING_INDEX"}}]}},
+    "inUse": {"status": 409, "body": {"code": "LIBRARY_IN_USE", "message": "资料库仍有关联。"}},
+    "accepted": {"status": 202, "body": {"documentId": "doc-a", "versionId": "v2", "status": "PENDING_INDEX"}},
+    "failed": {"status": 200, "body": {"documentId": "doc-a", "versionId": "v2", "status": "FAILED", "code": "PARSE_FAILED"}},
+    "uploadError": {"status": 422, "body": {"code": "UNREADABLE_FILE", "message": "无法读取，请检查文件后重传。"}}
+  },
+  "documents": [
+    {"libraryId": "lib-a", "documentId": "doc-a", "versionId": "v1", "file": "v1/lecture.pdf", "chunkId": "c1", "page": 8, "text": "The scheduler selects a ready task.", "status": "ARCHIVED"},
+    {"libraryId": "lib-a", "documentId": "doc-a", "versionId": "v3", "file": "v3/lecture.pdf", "chunkId": "c3", "page": 10, "text": "The scheduler selects a ready task.", "status": "READY"},
+    {"libraryId": "lib-b", "documentId": "doc-b", "versionId": "v4", "file": "other/lecture.pdf", "chunkId": "c4", "page": 8, "text": "The scheduler in another course is out of scope.", "status": "READY"}
+  ],
+  "lateResult": {"activeVersionId": "v3", "latestCandidateId": "v3", "incoming": {"versionId": "v2", "status": "READY"}, "expectActive": "v3"},
+  "retrieval": {
+    "query": "scheduler", "allowedVersionIds": ["v3"], "limit": 4,
+    "fallback": {"method": "KEYWORD", "hits": [{"libraryId": "lib-a", "documentId": "doc-a", "versionId": "v3", "chunkId": "c3", "page": 10, "text": "The scheduler selects a ready task."}]},
+    "empty": {"method": "KEYWORD", "hits": []},
+    "error": {"code": "RETRIEVAL_UNAVAILABLE"}
+  },
+  "oldCitation": {"documentId": "doc-a", "versionId": "v1", "chunkId": "c1", "page": 8},
+  "pendingReplacement": {"activeVersionId": "v1", "latestCandidateId": "v2", "when": ["PENDING_INDEX", "FAILED"], "expectActive": "v1"}
+}
