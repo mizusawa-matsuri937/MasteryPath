@@ -98,9 +98,10 @@ test('非法输入定位首个错误，取消还原原值，恢复默认从服�
 })
 
 test('修订冲突不自动覆盖，重新读取只带回亲自改过的参数，未改项采用最新版本', async () => {
-  const latest = { ...config, revision: 5, values: { ...defaults, chunkSize: 700, coachSteps: 10 } }
+  const latest = { ...config, revision: 5, values: { ...defaults, loginAttempts: 7, chunkSize: 700, coachSteps: 10 } }
   const updated = { ...latest, revision: 6, values: { ...latest.values, coachSteps: 8 } }
   const { fetcher, user } = await page(config, failure(409, 'REVISION_CONFLICT', '配置已变更'), latest, updated)
+  change('连续输错次数', '05')
   change('教练步数上限', '8')
   await user.click(button('保存修改'))
   await user.type(input('变更依据'), '本轮调整')
@@ -112,6 +113,7 @@ test('修订冲突不自动覆盖，重新读取只带回亲自改过的参数�
   expect(compare).toHaveTextContent('10')
   expect(compare).toHaveTextContent('8')
   await user.click(button('保留我的修改'))
+  expect(input('连续输错次数')).toHaveValue(7)
   expect(input('段长（字符）')).toHaveValue(700)
   expect(input('教练步数上限')).toHaveValue(8)
   expect(fetcher).toHaveBeenCalledTimes(3)

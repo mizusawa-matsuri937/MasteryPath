@@ -201,3 +201,30 @@ test('切换账号中止旧检索，迟到的受限结果不可见', async () =>
   await act(async () => { finish(Response.json({ items: [account] })); await pending })
   expect(screen.queryByText(person.displayName)).not.toBeInTheDocument()
 })
+
+test('审计区分退出教学班与助教权限变更，核对授予和撤销所属班级', async () => {
+  const user = userEvent.setup()
+  const base = { actorId: 'operator', actorName: '测试操作人', createdAt: '2026-12-30T11:00:00Z' }
+  const left = {
+    ...base, id: 'left', action: 'COURSE_LEFT', target: 'class-two', reason: '确认退出教学班',
+    before: { role: 'STUDENT' }, after: null,
+  }
+  const changed = {
+    ...base, id: 'grant', action: 'ASSISTANT_CHANGED', target: 'candidate', reason: '授予本班助教',
+    before: { courseId: 'class-one', role: 'STUDENT' }, after: { courseId: 'class-one', role: 'ASSISTANT' },
+  }
+  const fetcher = mock({ items: [changed, left] }, { items: [left] })
+  render(<AdminPage accountId="admin" tab="audit" />)
+  await screen.findByRole('heading', { name: '调整助教权限' })
+  await user.click(screen.getAllByText('查看变更前后')[0])
+  const table = within(screen.getByRole('table', { name: '调整助教权限前后对照' }))
+  expect(table.getByRole('rowheader', { name: '教学班' })).toBeVisible()
+  expect(table.getAllByText('class-one')).toHaveLength(2)
+  expect(table.getByText('助教')).toBeVisible()
+  await user.selectOptions(screen.getByLabelText('操作类型', { exact: true }), 'COURSE_LEFT')
+  await user.click(button('查询'))
+  expect(fetcher.mock.calls[1][0]).toBe('/api/v1/admin/audit?action=COURSE_LEFT')
+  expect(await screen.findByRole('heading', { name: '退出教学班' })).toBeVisible()
+  await user.click(screen.getByText('查看变更前后'))
+  expect(screen.getByRole('table')).toHaveTextContent('学生—')
+})
