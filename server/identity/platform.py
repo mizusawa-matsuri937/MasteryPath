@@ -7,7 +7,7 @@ from pydantic import TypeAdapter, ValidationError
 from server.context import ApiError, Session, denied, identifier
 
 from . import require_account
-from .accounts import create_account
+from .accounts import create_account, reset_login_failures
 from .passwords import DisplayName
 from .sessions import sign_in
 
@@ -47,4 +47,5 @@ def establish(db: Connection, session: Session, verified_account_id: str, now: i
     if not db.in_transaction:
         raise RuntimeError("签发必须使用业务事务。")
     row = _eligible(db, verified_account_id, now)
+    reset_login_failures(db, row["id"])
     return sign_in(db, session, row, now)

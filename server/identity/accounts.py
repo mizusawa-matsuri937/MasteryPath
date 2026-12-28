@@ -62,6 +62,17 @@ def create_account(
     return db.execute("SELECT * FROM accounts WHERE id=?", (account,)).fetchone()
 
 
+def reset_login_failures(db: Connection, account_id: str) -> None:
+    """验证成功时与新会话一起提交。认领或绑定本身不视为一次认证。"""
+    stored = db.execute(
+        """UPDATE accounts SET failures=0,failure_limit=NULL,lock_minutes=NULL,
+                    locked_until=NULL WHERE id=? AND disabled=0""",
+        (account_id,),
+    )
+    if stored.rowcount != 1:
+        raise ApiError(503, "STORAGE_UNAVAILABLE", "登录状态暂时无法保存，请重试。")
+
+
 def revoke(db: Connection, account_id: str, now: int) -> None:
     db.execute(
         "UPDATE account_sessions SET revoked_at=?,guest_id=NULL,guest_expires_at=NULL WHERE account_id=? AND revoked_at IS NULL",

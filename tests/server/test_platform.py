@@ -61,3 +61,41 @@ def test_platform_first_confirmation_has_no_default_password_or_implicit_privile
     assert result.status_code == 401
     with services.database.transaction() as db:
         assert db.execute("SELECT failures FROM accounts WHERE id=?", (uid,)).fetchone()[0] == 0
+
+
+def test_only_successful_sign_in_starts_a_new_failure_cycle(client, clock):
+    from .test_identity import login
+
+    credentials, who = register(client)
+    user = who["account"]["id"]
+    services = client.app.state.services
+    session = Session(services, session_hash(client.cookies[COOKIE_NAME]))
+    wrong = {**credentials, "password": "synthetic-wrong"}
+    for _ in range(4):
+        login(client, wrong, 401)
+
+    def counters(db):
+        return tuple(
+            db.execute(
+                "SELECT failures,failure_limit,lock_minutes,locked_until FROM accounts WHERE id=?",
+                (user,),
+            ).fetchone()
+        )
+
+    with services.database.transaction(write=True) as db:
+        assert platform.binding_target(db, session, clock.now, confirmed=True) == user
+        assert counters(db) == (4, 5, 15, None)
+    with (
+        pytest.raises(RuntimeError, match="取消会话"),
+        services.database.transaction(write=True) as db,
+    ):
+        platform.establish(db, session, user, clock.now)
+        raise RuntimeError("测试取消会话")
+    with services.database.transaction(write=True) as db:
+        assert counters(db) == (4, 5, 15, None)
+        _, profile = platform.establish(db, session, user, clock.now)
+        assert profile["learnerId"] == who["learnerId"]
+        assert counters(db) == (0, None, None, None)
+    login(client, wrong, 401)
+    with services.database.transaction() as db:
+        assert counters(db) == (1, 5, 15, None)

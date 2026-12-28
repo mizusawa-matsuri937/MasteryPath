@@ -38,11 +38,7 @@ def _authenticate(
     if row["locked_until"] is not None and row["locked_until"] > now:
         return locked
     if valid:
-        db.execute(
-            """UPDATE accounts SET failures=0,failure_limit=NULL,lock_minutes=NULL,
-                   locked_until=NULL WHERE id=?""",
-            (row["id"],),
-        )
+        accounts.reset_login_failures(db, row["id"])
         return row
     new_cycle = not row["failures"] or row["locked_until"] is not None
     limit, minutes = _counter_policy(db) if new_cycle else (row["failure_limit"], row["lock_minutes"])
