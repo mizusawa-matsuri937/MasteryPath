@@ -127,6 +127,9 @@ def test_classroom_disclosure_payload_only_contains_public_fields_and_no_text(ro
         '{"text":"掌握度为 98%，请复习。"}',
         '{"text":"你已掌握百分之八十。"}',
         '{"text":"复习完成七成，继续加油。"}',
+        '{"text":"你的掌握度为零，请回看讲义。"}',
+        '{"text":"复习完成率仅为一半，请调整复习计划。"}',
+        '{"text":"答题人数为全员，请继续练习。"}',
         '{"text":"请联系微信号进行复习。"}',
         '{"text":"可以持续练习。","mastery":1}',
         '{"text":"<script>复习</script>"}',
@@ -205,3 +208,10 @@ def test_paging_and_wrapped_labels_preserve_all_rows(room):
     text = "".join(p.extract_text() for p in result.pages)
     assert all(text.count(f"POINT{i:03d}") == 1 for i in range(55))
     assert "无到期任务" in text and "统计口径" in text
+
+
+def test_qualitative_suggestions_keep_fixed_phrases():
+    suggestion = "建议逐一复核作答，再进一步归纳思路。"
+    assert (
+        advice._request(Captured(json.dumps({"text": suggestion})), {"正确率": 0.8}, False) == suggestion
+    )

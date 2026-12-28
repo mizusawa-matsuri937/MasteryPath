@@ -13,7 +13,9 @@ from .windows import Window
 _CATEGORIES = {"概念不清", "公式记错", "计算失误", "审题不清", "方法不会", "未归类", "其他错因（合并）"}
 _UNSUPPORTED = re.compile(
     r"[^\u3400-\u9fff\s，。！？、；：‘’“”（）《》「」]"
-    r"|[零〇一二三四五六七八九十百千万亿两壹贰叁肆伍陆柒捌玖拾佰仟萬億]+(?:成|倍|人|题|次|天|名|分|个|项|组|步|周)"
+    r"|[零〇一二三四五六七八九十百千万亿两半壹贰叁肆伍陆柒捌玖拾佰仟萬億]"
+    r"|(?:掌握度|完成率|比例|正确率|出勤率|人数|错题数|得分|作答量|连续学习天数)(?:仅|只|已|均|约|高|低|达|为|是|不足|超过|不及|低于|高于)"
+    r"|大多数|绝大部分|少数人|全部正确|均已|全员"
     r"|百分之|千分之|全班|所有人|无人|全对|全错|已达标|未达标|全部掌握|没有掌握"
 )
 
@@ -55,7 +57,11 @@ def _request(chat, summary: dict, classroom: bool) -> str:
     if not isinstance(answer, dict) or set(answer) != {"text"} or not isinstance(answer["text"], str):
         raise ValueError
     text = answer["text"].strip()
-    if not 5 <= len(text) <= 260 or _UNSUPPORTED.search(text) or deidentify(text) != text:
+    # 去掉常见的非数量性固定词，其余中文数字、比例或成绩结论均不在文字建议中展示。
+    words = re.sub(
+        r"逐一|进一步|一一核对|统一|一致|一并|一起|唯一|单一|一步步", "", "".join(text.split())
+    )
+    if not 5 <= len(text) <= 260 or _UNSUPPORTED.search(words) or deidentify(text) != text:
         raise ValueError
     return text
 
