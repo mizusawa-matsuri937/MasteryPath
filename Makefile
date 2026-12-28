@@ -14,10 +14,10 @@ migrate:
 	$(PY) -m server.migrate
 
 start: migrate
-	$(PY) -m uvicorn server.main:app --host 127.0.0.1 --port 8000
+	$(PY) tools/serve.py --llm off
 
 dev:
-	$(PY) -m uvicorn server.main:app --host 127.0.0.1 --port 8000 --reload --reload-dir server --reload-dir learning
+	MP_REMOTE_ENABLED=0 MP_LLM_BASE_URL= MP_LLM_MODEL= MP_EMBED_BASE_URL= MP_EMBED_MODEL= MP_OCR_PROVIDER=tesseract $(PY) -m uvicorn server.main:app --host 127.0.0.1 --port 8000 --reload --reload-dir server --reload-dir learning
 
 check:
 	python3 tools/check_public.py

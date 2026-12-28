@@ -149,14 +149,46 @@ def test_fail_closed_on_ledger_damage(isolated, invalid):
         quota.charge(isolated, httpx.Request("POST", URL))
 
 
-def test_serve_cli_offline_mode_is_usable(monkeypatch, tmp_path):
+@pytest.mark.parametrize("arguments", [[], ["--llm", "off"]])
+def test_serve_cli_offline_mode_is_usable(monkeypatch, tmp_path, arguments):
     monkeypatch.setattr(serve, "ROOT", tmp_path)
     (tmp_path / "web/dist").mkdir(parents=True)
     (tmp_path / "web/dist/index.html").touch()
-    monkeypatch.setattr(sys, "argv", ["serve.py", "--llm", "off"])
-    monkeypatch.setattr(serve.os, "environ", {"MP_LLM_API_KEY": "test-only"})
+    monkeypatch.setattr(sys, "argv", ["serve.py", *arguments])
+    monkeypatch.setattr(
+        serve.os,
+        "environ",
+        {
+            "MP_LLM_API_KEY": "test-only",
+            "MP_OCR_PROVIDER": "http",
+            "MP_OCR_URL": "https://example.com",
+            "MP_EMBED_BASE_URL": "https://example.com",
+        },
+    )
     calls = []
     monkeypatch.setattr("uvicorn.run", lambda *args, **kwargs: calls.append(kwargs["host"]))
     serve.main()
     assert calls == ["127.0.0.1"]
     assert serve.os.environ == {"MP_REMOTE_ENABLED": "0"}
+
+
+def test_interactive_launcher_never_discards_explicit_counter(isolated, monkeypatch):
+    from tools.launch import child_environment
+
+    monkeypatch.chdir(isolated.parent)
+    monkeypatch.setenv("MP_EVAL_LEDGER", isolated.name)
+    monkeypatch.setenv("MP_LLM_API_KEY", "untrusted")
+    monkeypatch.setenv("MP_OCR_URL", "https://example.com")
+    monkeypatch.setenv("MP_EMBED_BASE_URL", "https://example.com")
+    env = child_environment()
+    assert env["MP_EVAL_LEDGER"] == str(isolated)
+    assert not any(k.startswith(("MP_OCR_URL", "MP_LLM_", "MP_EMBED_")) for k in env)
+    with pytest.raises(ValueError, match="计数库"):
+        serve.configure(env, "deepseek", isolated.with_name("absent"))
+    quota.create(isolated, 1)
+    quota.charge(isolated, httpx.Request("GET", HOST + "/models"))
+    with pytest.raises(ValueError, match="上限"):
+        serve.configure(env, "deepseek", isolated.with_name("absent"))
+    monkeypatch.setenv("MP_EVAL_LEDGER", "")
+    with pytest.raises(RuntimeError):
+        child_environment()

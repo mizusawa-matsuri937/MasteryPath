@@ -51,12 +51,25 @@ def configure(env: MutableMapping[str, str], model: str, keyfile: Path = KEY) ->
     if model not in ("deepseek", "off"):
         raise ValueError("只支持已授权的 API 或离线模式。")
     for name in tuple(env):
-        if name.startswith("MP_EMBED_") or (model == "off" and name.startswith("MP_LLM_")):
+        if (
+            name.startswith("MP_EMBED_")
+            or (name.startswith("MP_OCR_") and name != "MP_OCR_LANG")
+            or (model == "off" and name.startswith("MP_LLM_"))
+        ):
             env.pop(name)
     if model == "off":
         env["MP_REMOTE_ENABLED"] = "0"
         return
     if model == "deepseek":
+        if "MP_EVAL_LEDGER" in env:
+            from learning.providers import quota
+
+            try:
+                used, limit = quota.status(Path(env["MP_EVAL_LEDGER"]))
+                if used >= limit:
+                    raise ValueError("已达到本次验证上限。")
+            except quota.QuotaError as exc:
+                raise ValueError(str(exc)) from None
         key = env.get("MP_LLM_API_KEY") or deepseek_key(keyfile)
         env.update(
             MP_REMOTE_ENABLED="1",
@@ -69,7 +82,7 @@ def configure(env: MutableMapping[str, str], model: str, keyfile: Path = KEY) ->
 def main():
     parser = argparse.ArgumentParser(description="在本机启动 MasteryPath 或私下配置开发用的模型服务。")
     parser.add_argument("action", choices=["start", "configure-deepseek"], nargs="?", default="start")
-    parser.add_argument("--llm", choices=["env", "off", "deepseek"], default="env")
+    parser.add_argument("--llm", choices=["off", "deepseek"], default="off")
     parser.add_argument("--port", type=int, default=8000)
     args = parser.parse_args()
     if args.action == "configure-deepseek":
@@ -85,12 +98,12 @@ def main():
         parser.error("请在项目根目录先执行 make build。")
     if not 1 <= args.port <= 65535:
         parser.error("端口范围为 1～65535。")
+    sys.path.insert(0, str(ROOT))
     configure(os.environ, args.llm)
     if args.llm == "deepseek":
         print("已显式启用 DeepSeek。只提交获准的去标识样本，调用可能产生费用。", flush=True)
     import uvicorn
 
-    sys.path.insert(0, str(ROOT))
     uvicorn.run("server.main:app", host="127.0.0.1", port=args.port, access_log=False)
 
 

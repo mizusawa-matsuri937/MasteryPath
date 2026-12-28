@@ -112,6 +112,20 @@ def create_demo(env: dict) -> Path:
     return demo
 
 
+def child_environment() -> dict[str, str]:
+    env = {
+        name: os.environ[name]
+        for name in ("PATH", "LANG", "LC_ALL", "TMPDIR", "SYSTEMROOT", "MP_DB", "MP_OCR_LANG")
+        if name in os.environ
+    }
+    if "MP_EVAL_LEDGER" in os.environ:
+        path = os.environ["MP_EVAL_LEDGER"]
+        if not path.strip():
+            raise RuntimeError("显式指定的验证计数库路径不能为空。")
+        env["MP_EVAL_LEDGER"] = str(Path(path).absolute())
+    return env
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="在本机启动学习空间，使用已配置的 DeepSeek API 或离线学习。"
@@ -138,11 +152,7 @@ def main():
         print("已选 DeepSeek API。仅使用获准资料，向导师提问和生成内容可能产生费用。", flush=True)
     cmd = [str(PYTHON), str(ROOT / "tools/serve.py"), "--port", str(opt.port), "--llm", mode]
     # This shortcut is for local use. Production configuration is loaded by the deployment entry.
-    env = {
-        name: os.environ[name]
-        for name in ("PATH", "LANG", "LC_ALL", "TMPDIR", "SYSTEMROOT", "MP_DB", "MP_OCR_LANG")
-        if name in os.environ
-    }
+    env = child_environment()
     if opt.demo:
         env.pop("MP_DB", None)
         env["MP_DB"] = str(create_demo(env))
