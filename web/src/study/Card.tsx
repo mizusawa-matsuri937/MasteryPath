@@ -58,11 +58,20 @@ function AttemptChain(props: Props) {
     onIssued={props.onIssued ?? setRetry} />
 }
 
-function CardRound({ card, feedback, readOnly, allowRetry, footer, onAnswered, onReport, onIssued, onDenied }: Props) {
+function CardRound({ card, drafts, feedback, readOnly, allowRetry, footer, onAnswered, onReport, onIssued, onDenied }: Props) {
   const { kind, source, attemptId } = card
   const origin = card.origin
   const ai = origin ? origin === 'AI' : source === 'TUTOR' || source === 'COACH'
-  const [answer, setAnswer] = useState('')
+  const [answer, setAnswer] = useState(() => feedback ? '' : drafts?.get(attemptId) || '')
+  function updateAnswer(value: string) {
+    setAnswer(value)
+    setError('')
+    if (value) drafts?.set(attemptId, value)
+    else drafts?.delete(attemptId)
+  }
+  useLayoutEffect(() => {
+    if (feedback) drafts?.delete(attemptId)
+  }, [attemptId, feedback, drafts])
   const [submitted, setSubmitted] = useState<Feedback>()
   const [recovery, setRecovery] = useState<'unknown' | 'conflict'>()
   const [denied, setDenied] = useState(false)
@@ -85,6 +94,7 @@ function CardRound({ card, feedback, readOnly, allowRetry, footer, onAnswered, o
   function saved(value: Feedback) {
     if (!live.current) return
     if (value.attemptId !== attemptId) throw new ApiError(502, 'RESULT_MISMATCH', '反馈与当前题卡不符，请重新取回。')
+    drafts?.delete(attemptId)
     setSubmitted(value)
     setRecovery(undefined)
     // A parent refresh can fail independently. The saved answer must still remain final.
@@ -102,6 +112,7 @@ function CardRound({ card, feedback, readOnly, allowRetry, footer, onAnswered, o
       } catch (e) {
         if (!live.current) return
         if (e instanceof ApiError && [401, 403].includes(e.status)) {
+          drafts?.clear()
           setDenied(true)
           onDenied?.()
         } else if (e instanceof ApiError && e.code === 'CARD_UNAVAILABLE') {
@@ -179,7 +190,7 @@ function CardRound({ card, feedback, readOnly, allowRetry, footer, onAnswered, o
                 <label key={o.label} data-chosen={o.label === shownAnswer || !!result && o.text === shownAnswer}>
                   <input type="radio" name={name} value={o.label}
                     checked={o.label === shownAnswer || !!result && o.text === shownAnswer}
-                    onChange={() => { setAnswer(o.label); setError('') }} />
+                    onChange={() => updateAnswer(o.label)} />
                   <b>{o.label}</b><MathText text={o.text} />
                 </label>
               ))}
@@ -188,7 +199,7 @@ function CardRound({ card, feedback, readOnly, allowRetry, footer, onAnswered, o
             <label className="field">
               <span>我的答案</span>
               <textarea className="input" maxLength={4000} value={answer} rows={kind === 'OPEN' ? 4 : 2}
-                onChange={e => { setAnswer(e.target.value); setError('') }}
+                onChange={e => updateAnswer(e.target.value)}
                 placeholder={kind === 'OPEN' ? '写下思考过程，本题不自动判分' : '输入简答内容'} />
             </label>
           )}

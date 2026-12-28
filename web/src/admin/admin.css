@@ -1,0 +1,132 @@
+.content.admin-page { max-width: 1160px; padding-top: 30px; overflow-wrap: anywhere; }
+.admin-page .page-heading { margin-bottom: 15px; }
+.admin-tabs {
+  display: flex;
+  gap: clamp(20px, 3vw, 44px);
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 16px;
+}
+.admin-tabs a {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  padding: 12px 2px;
+  color: var(--muted);
+  font-weight: 540;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.admin-tabs a:hover { color: var(--green); }
+.admin-tabs a[aria-current] { color: var(--green-dark); border-color: var(--green); font-weight: 650; }
+.admin-toolbar, .admin-line, .admin-count, .admin-settings-actions, .admin-result,
+.admin-outcome, .admin-subjects, .admin-state, .admin-identity, .admin-search, .admin-proof {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.admin-toolbar, .admin-count, .admin-line, .admin-settings-actions { justify-content: space-between; }
+.admin-page .tools { gap: 12px; }
+.admin-page .problem .link { margin-inline-start: 8px; }
+.admin-filters { display: flex; padding: 3px; gap: 2px; border-radius: 8px; background: var(--paper); }
+.admin-filters button { color: var(--muted); font-size: 13px; padding: 6px 14px; border-radius: 6px; }
+.admin-filters button[aria-pressed="true"] { background: white; color: var(--green-dark); box-shadow: 0 1px 4px #142e231b; font-weight: 610; }
+.admin-result { padding: 11px 15px; margin-top: 14px; color: var(--green-dark); background: var(--green-bg); border-radius: 7px; flex-wrap: nowrap; }
+.admin-empty { display: grid; justify-items: center; gap: 14px; color: var(--muted); padding: 70px 10px; }
+.admin-empty svg { color: var(--green); width: 30px; height: 30px; stroke-width: 1.5; }
+.admin-count { color: var(--muted); font-size: 13px; margin: 20px 0 10px; }
+.admin-records { list-style: none; padding: 0; border: 1px solid var(--line); border-radius: 11px; }
+.admin-records > li { padding: 18px 22px; }
+.admin-records > li + li { border-top: 1px solid var(--line); }
+.admin-records .admin-line > * { min-width: 0; }
+.admin-identity { column-gap: 8px; row-gap: 0; }
+.admin-identity strong { font-size: 15px; font-weight: 610; }
+.admin-identity .muted { font-size: 13px; }
+.admin-statement { margin: 10px 0 13px; color: #3b4b44; white-space: pre-line; }
+.admin-proof { gap: 6px; color: var(--muted); font-size: 13px; }
+.admin-proof > svg { width: 16px; }
+.admin-proof button { padding: 6px; }
+.admin-outcome { border-top: 1px dashed var(--line); margin-top: 14px; padding-top: 12px; }
+.admin-outcome p { width: 100%; }
+.admin-confirm .admin-identity { margin-bottom: 7px; }
+.admin-search .input-icon { flex: 1; max-width: 430px; min-width: 130px; }
+.admin-scope { color: var(--muted); margin-top: 12px; font-size: 13px; }
+.admin-account {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(235px, 1fr) auto;
+  align-items: center;
+  gap: 15px;
+}
+.admin-state { gap: 7px; }
+.admin-audit-search {
+  display: grid;
+  grid-template-columns: minmax(135px, 1fr) repeat(2, minmax(185px, 1.3fr)) auto;
+  align-items: end;
+  gap: 12px;
+}
+.admin-audit-search .tools { min-height: 41px; gap: 8px; }
+.admin-audit-search .field > span { font-size: 13px; }
+.admin-audit-search .input { font-size: 13px; }
+.admin-audit-entry { display: grid; gap: 8px; }
+.admin-subjects { font-size: 13px; color: var(--muted); column-gap: 22px; row-gap: 3px; }
+.admin-subjects b { font-weight: 500; color: var(--ink); }
+.admin-subjects .admin-id { margin-left: 6px; font-variant-numeric: tabular-nums; }
+.admin-audit-entry summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  padding: 4px 0;
+  font-size: 13px;
+  color: var(--green);
+}
+.admin-audit-entry summary::-webkit-details-marker { display: none; }
+.admin-audit-entry summary svg { width: 14px; height: 14px; }
+.admin-audit-entry details[open] svg { transform: rotate(180deg); }
+.admin-changes { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; table-layout: fixed; }
+.admin-changes th, .admin-changes td { padding: 9px; text-align: left; border-bottom: 1px solid var(--line); }
+.admin-changes th { font-weight: 540; }
+.admin-changes thead { background: var(--paper); color: var(--muted); }
+.admin-changes td:last-child { color: var(--green-dark); }
+.admin-group { display: grid; align-items: center; grid-template-columns: 1fr 1.04fr; gap: 32px; padding: 11px 0; }
+.admin-group + .admin-group { border-top: 1px solid var(--line); }
+.admin-caption { display: flex; gap: 11px; }
+.admin-caption svg { margin-top: 2px; color: var(--green); }
+.admin-caption p { font-size: 13px; color: var(--muted); margin-top: 4px; max-width: 30em; }
+.admin-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.admin-group .field { gap: 5px; }
+.admin-group .input { height: 36px; padding: 5px 10px; }
+.admin-group .field > span { font-size: 13px; }
+.admin-model { grid-column: 1 / -1; }
+.admin-page .input[aria-invalid="true"] { border-color: var(--red); }
+.admin-invalid { color: var(--red); }
+.admin-settings-actions { border-top: 1px solid var(--line); padding: 12px 0; }
+@media (max-width: 1090px) {
+  .admin-audit-search { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-account { grid-template-columns: minmax(0, 1fr) auto; row-gap: 8px; }
+  .admin-account .tools { grid-column: 2; grid-row: 1 / span 2; }
+  .admin-state { grid-column: 1; }
+  .admin-group { gap: 18px; grid-template-columns: .8fr 1fr; }
+  .admin-group .field small { display: block; margin-left: 0; }
+}
+@media (max-width: 650px) {
+  .admin-tabs { gap: 0; justify-content: space-between; margin-bottom: 18px; font-size: 13px; }
+  .admin-tabs a { padding-inline: 1px; }
+  .admin-tabs a svg { display: none; }
+  .admin-records > li { padding: 15px; }
+  .admin-line > .tools { margin-left: auto; }
+  .admin-group { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .admin-group .admin-pair { gap: 10px; }
+  .admin-group .field:only-child { grid-column: 1 / -1; }
+  .admin-caption { gap: 8px; }
+  .admin-settings-actions { padding: 12px 0; gap: 10px; }
+  .admin-settings-actions .tools { gap: 6px; margin-left: auto; }
+  .admin-settings-actions svg { display: none; }
+  .admin-settings-actions .btn { padding-inline: 10px; }
+  .admin-filters button { padding-inline: 10px; }
+  .admin-search .btn { height: 41px; }
+  .admin-account { grid-template-columns: minmax(0, 1fr); }
+  .admin-account .tools { grid-column: 1; grid-row: auto; justify-content: flex-end; margin-top: 5px; }
+  .admin-audit-search { grid-template-columns: minmax(0, 1fr); }
+  .admin-audit-search .tools { justify-content: flex-end; }
+}
