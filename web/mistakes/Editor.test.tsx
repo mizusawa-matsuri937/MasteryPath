@@ -137,3 +137,24 @@ it('allows a correction to retain its existing inactive point without offering i
   expect(posted(1)).toMatchObject({ pointId: 'old', answer: existing.answer + '补记' })
   expect(saved).toHaveBeenCalledOnce()
 })
+
+it('never reuses the manual classification control as a submit button for an existing entry', async () => {
+  const user = userEvent.setup()
+  const saved = vi.fn()
+  const existing = { ...sample, revision: 2 }
+  render(<Editor course={course} existing={existing} saved={saved} />)
+  await screen.findByLabelText('题干')
+  for (const changeAgain of [true, false]) {
+    const manual = button('手动分类')
+    await user.click(manual)
+    expect(button('保存更正')).not.toBe(manual)
+    expect(manual).toHaveAttribute('type', 'button')
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    expect(saved).not.toHaveBeenCalled()
+    if (changeAgain) await user.click(button('返回校对'))
+  }
+  fetcher.mockResolvedValueOnce(Response.json({ ...existing, revision: 3 }))
+  await user.click(button('保存更正'))
+  expect(posted(1).revision).toBe(2)
+  expect(saved).toHaveBeenCalledOnce()
+})

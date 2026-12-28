@@ -211,7 +211,8 @@ function Form({ course, topics, initial, source = {}, existing, close, saved }: 
     <Problem message={error}>
       {conflict && <button type="button" className="link" onClick={saved}>放弃本次修改，读取最新版本</button>}
     </Problem>
-    <div className="mk-actions mk-submit">
+    {/* Keep the clicked classification control distinct from the next step's native submit button. */}
+    <div className="mk-actions mk-submit" key={classifying ? 'classification' : 'proofreading'}>
       {classifying ? <>
         <button type="button" className="btn" disabled={working === 'save'} onClick={back}><ArrowLeft />返回校对</button>
         <button type="submit" className="btn primary" disabled={busy || conflict}><Check />
