@@ -1,0 +1,38 @@
+{
+  "pages": [
+    "pages/home/index",
+    "pages/reviews/index",
+    "pages/account/index",
+    "pages/login/index",
+    "pages/scan/index",
+    "pages/study/index",
+    "pages/course/index",
+    "pages/assignments/index",
+    "pages/attempt/index",
+    "pages/chat/index",
+    "pages/mistakes/index",
+    "pages/similar/index"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#ffffff",
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "MasteryPath",
+    "backgroundColor": "#f4f7f5",
+    "backgroundTextStyle": "dark"
+  },
+  "tabBar": {
+    "backgroundColor": "#ffffff",
+    "color": "#536960",
+    "selectedColor": "#086950",
+    "borderStyle": "white",
+    "list": [
+      { "pagePath": "pages/home/index", "text": "学习" },
+      { "pagePath": "pages/reviews/index", "text": "待复习" },
+      { "pagePath": "pages/account/index", "text": "我的" }
+    ]
+  },
+  "networkTimeout": { "request": 60000, "uploadFile": 30000, "downloadFile": 30000 },
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents",
+  "style": "v2"
+}
