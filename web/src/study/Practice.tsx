@@ -1,7 +1,7 @@
 import { BookOpenCheck, ChevronRight, Plus, RefreshCw, Sparkles } from 'lucide-react'
-import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
-import { key, send } from '../api'
-import { useAction, useLeaveGuard, useResource } from '../components/hooks'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { ApiError, errorText, key, request, send } from '../api'
+import { useAction, useLeaveGuard } from '../components/hooks'
 import { IconButton, Loading, Modal, Problem } from '../components/ui'
 import { StudyCard, kindLabels, resultLabels, sourceLabels } from './Card'
 import { MathText } from './MathText'
@@ -15,17 +15,45 @@ export function Practice(props: PracticeProps) {
 function PointPractice({ scopeId, pointId, pointName, canCreateSelf, onAnswered, onReport }: PracticeProps) {
   const [kind, setKind] = useState<CardKind>('SINGLE')
   const [selfForm, setSelfForm] = useState(false)
-  const [current, setCurrent] = useState<Attempt>()
+  const [selected, setCurrent] = useState<Attempt>()
   const [expanded, setExpanded] = useState(false)
   const { run, busy, error, setError } = useAction()
   const live = useRef(false)
   const focus = useRef<HTMLDivElement>(null)
-  const query = new URLSearchParams({ scopeId, pointId })
-  const history = useResource<{ items: Attempt[] }>('/attempts?' + query)
-  const items = history.value?.items.filter(item =>
-    item.card.scopeId === scopeId && item.card.pointId === pointId)
-  const selected = items?.find(item => current?.card.attemptId === item.card.attemptId) ?? current
+  const [items, setItems] = useState<Attempt[]>()
+  const [historyError, setHistoryError] = useState('')
+  const [generation, setGeneration] = useState(0)
+  const historyRequest = useRef<AbortController | null>(null)
   const coach = selected?.card.source === 'COACH'
+  function reload() {
+    historyRequest.current?.abort()
+    setHistoryError('')
+    setItems(undefined)
+    setGeneration(value => value + 1)
+  }
+  function clearRestricted() {
+    historyRequest.current?.abort()
+    setCurrent(undefined)
+    setItems(undefined)
+    setHistoryError('题卡当前不可访问，请确认账号和学习权限。')
+  }
+  // Replace even an already-open feedback panel with the latest authorized snapshot.
+  useEffect(() => {
+    const controller = new AbortController()
+    historyRequest.current = controller
+    const query = new URLSearchParams({ scopeId, pointId })
+    request<{ items: Attempt[] }>('/attempts?' + query, { signal: controller.signal }).then(data => {
+      if (controller.signal.aborted) return
+      const records = data.items.filter(item => item.card.scopeId === scopeId && item.card.pointId === pointId)
+      setItems(records)
+      setCurrent(previous => previous && records.find(item => item.card.attemptId === previous.card.attemptId))
+    }, e => {
+      if (controller.signal.aborted) return
+      if (e instanceof ApiError && [401, 403].includes(e.status)) clearRestricted()
+      else setHistoryError(errorText(e))
+    })
+    return () => controller.abort()
+  }, [scopeId, pointId, generation])
 
   useLayoutEffect(() => {
     live.current = true
@@ -50,7 +78,7 @@ function PointPractice({ scopeId, pointId, pointName, canCreateSelf, onAnswered,
     }
     open({ card, feedback: null })
     setSelfForm(false)
-    history.reload()
+    reload()
   }
 
   return (
@@ -62,6 +90,7 @@ function PointPractice({ scopeId, pointId, pointName, canCreateSelf, onAnswered,
       </header>
       <div className="mp-practice-generate">
         <span>{pointName}</span>
+        {selected && <small>下一题</small>}
         <select className="input" aria-label="题型" value={kind} disabled={busy}
           onChange={e => { setKind(e.target.value as CardKind); setError('') }}>
           {Object.entries(kindLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -75,10 +104,10 @@ function PointPractice({ scopeId, pointId, pointName, canCreateSelf, onAnswered,
       {selected && (
         <div ref={focus} tabIndex={-1} className="mp-practice-current">
           <StudyCard card={selected.card} feedback={selected.feedback} allowRetry={!coach}
-            readOnly={coach && !selected.feedback} onIssued={issued}
+            readOnly={coach && !selected.feedback} onIssued={issued} onDenied={clearRestricted}
             onAnswered={feedback => {
               setCurrent({ card: selected.card, feedback })
-              history.reload()
+              reload()
               onAnswered(feedback)
             }}
             onReport={onReport}
@@ -90,10 +119,10 @@ function PointPractice({ scopeId, pointId, pointName, canCreateSelf, onAnswered,
       )}
       <div className="mp-history-heading">
         <h3>练习记录</h3>
-        <IconButton label="刷新记录" disabled={history.loading} onClick={history.reload}><RefreshCw /></IconButton>
+        <IconButton label="刷新记录" disabled={!historyError && !items} onClick={reload}><RefreshCw /></IconButton>
       </div>
-      {history.loading && <Loading>正在读取记录…</Loading>}
-      <Problem message={history.error} retry={history.reload} />
+      {!historyError && !items && <Loading>正在读取记录…</Loading>}
+      <Problem message={historyError} retry={reload} />
       {items && (items.length ? (
         <>
           <ol className="mp-attempts">

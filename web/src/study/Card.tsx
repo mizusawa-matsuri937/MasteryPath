@@ -41,7 +41,7 @@ function FeedbackPanel({ value }: { value: Feedback }) {
   )
 }
 
-type Props = CardProps & { onIssued?: (card: Card) => void }
+type Props = CardProps & { onIssued?: (card: Card) => void; onDenied?: () => void }
 
 // A new binding discards local edits, pending recoveries and any earlier retry.
 export function StudyCard(props: Props) {
@@ -57,7 +57,7 @@ function AttemptChain(props: Props) {
     onIssued={props.onIssued ?? setRetry} />
 }
 
-function CardRound({ card, feedback, readOnly, allowRetry, footer, onAnswered, onReport, onIssued }: Props) {
+function CardRound({ card, feedback, readOnly, allowRetry, footer, onAnswered, onReport, onIssued, onDenied }: Props) {
   const { kind, source, attemptId } = card
   const origin = (card as Card & { origin?: 'AI' | 'SELF' | 'TEACHER' }).origin
   const ai = origin ? origin === 'AI' : source === 'TUTOR' || source === 'COACH'
@@ -86,7 +86,9 @@ function CardRound({ card, feedback, readOnly, allowRetry, footer, onAnswered, o
     if (value.attemptId !== attemptId) throw new ApiError(502, 'RESULT_MISMATCH', '反馈与当前题卡不符，请重新取回。')
     setSubmitted(value)
     setRecovery(undefined)
-    onAnswered(value)
+    // A parent refresh can fail independently. The saved answer must still remain final.
+    try { onAnswered(value) }
+    catch { setNotice('作答已保存。进度同步失败，请刷新查看。') }
   }
 
   function action(type: 'submit' | 'read' | 'retry', task: () => Promise<void>) {
@@ -100,6 +102,7 @@ function CardRound({ card, feedback, readOnly, allowRetry, footer, onAnswered, o
         if (!live.current) return
         if (e instanceof ApiError && [401, 403].includes(e.status)) {
           setDenied(true)
+          onDenied?.()
         } else if (e instanceof ApiError && e.code === 'CARD_UNAVAILABLE') {
           setBlocked(true)
         } else if (type === 'submit') {
@@ -158,6 +161,8 @@ function CardRound({ card, feedback, readOnly, allowRetry, footer, onAnswered, o
         <span className="tag green">{kindLabels[kind]}</span>
         <span>{sourceLabels[source]}</span>
         {ai && <span>AI 生成，仅供参考</span>}
+        {origin === 'TEACHER' && <span>教师题库</span>}
+        {origin === 'SELF' && source !== 'SELF' && <span>自建题</span>}
         {!inactive && ai && <button type="button" className="link mp-card-report"
           disabled={busy} onClick={() => onReport(attemptId)}><Flag />题目报错</button>}
       </header>
@@ -189,7 +194,7 @@ function CardRound({ card, feedback, readOnly, allowRetry, footer, onAnswered, o
         </fieldset>
         {result && <FeedbackPanel value={result} />}
         <Problem message={error} />
-        {notice && !result && !inactive && <p className="mp-card-status" role="status">{notice}</p>}
+        {notice && !inactive && <p className="mp-card-status" role="status">{notice}</p>}
         {!locked && (!result || canRetry) && <div className="mp-card-actions">
           {recovery && <button type="button" className="btn" disabled={busy} onClick={recover}>
             <RefreshCw />{busy && operation === 'read' ? '取回中…' : '取回结果'}

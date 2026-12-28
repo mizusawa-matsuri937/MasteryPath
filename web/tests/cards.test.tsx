@@ -237,3 +237,41 @@ it('forbids resubmitting or showing content once the server denies access', asyn
   expect(screen.queryByRole('button')).not.toBeInTheDocument()
   expect(screen.getByRole('alert')).toHaveTextContent('题卡当前不可访问')
 })
+
+it('refreshes the selected result and clears every old detail on revoked access', async () => {
+  const user = userEvent.setup()
+  const original = { card: short, feedback: saved }
+  const partial = { ...saved, correctAnswer: undefined, explanation: undefined }
+  fetchMock.mockResolvedValueOnce(response({ items: [original] }))
+    .mockResolvedValueOnce(response({ items: [{ card: short, feedback: partial }] }))
+    .mockResolvedValueOnce(response({ code: 'ACCESS_DENIED' }, 403))
+  render(<Practice {...practice} canCreateSelf={false} />)
+  await user.click(await screen.findByRole('button', { name: /先到先服务/ }))
+  expect(screen.getByText(saved.explanation!)).toBeVisible()
+  await user.click(button('刷新记录'))
+  expect(screen.queryByText(saved.explanation!)).toBeNull()
+  expect(screen.getByText(saved.direction!)).toBeVisible()
+  await user.click(button('刷新记录'))
+  expect(screen.getByRole('alert')).toHaveTextContent('题卡当前不可访问')
+  expect(screen.queryByText(saved.direction!)).toBeNull()
+  expect(screen.queryByText(short.stem)).toBeNull()
+})
+
+it('marks a teacher source without offering the AI suspension action', () => {
+  const card = { ...single, origin: 'TEACHER' }
+  render(<StudyCard card={card} {...callbacks} />)
+  expect(screen.getByText('教师题库')).toBeVisible()
+  expect(screen.queryByText(/AI 生成/)).toBeNull()
+  expect(screen.queryByRole('button', { name: '题目报错' })).toBeNull()
+})
+
+it('preserves the saved result if the follow-up progress refresh fails', async () => {
+  const user = userEvent.setup()
+  fetchMock.mockResolvedValueOnce(response(saved))
+  render(<StudyCard card={short} {...callbacks} onAnswered={() => { throw new Error('offline') }} />)
+  await user.type(field('我的答案'), 'B')
+  await user.click(button('提交答案'))
+  expect(screen.getByText('回答错误')).toBeVisible()
+  expect(screen.getByText(/同步失败/)).toBeVisible()
+  expect(screen.queryByRole('button', { name: '重新提交' })).toBeNull()
+})
