@@ -189,3 +189,36 @@ test('首次判分反馈丢失，用原标识读回原结果且不重交', async
   await expect(page.locator('.mp-study-card')).toContainText('19:10')
   expect({submitted, reads}).toEqual({submitted: 1, reads: 1})
 })
+
+test('导师生成期间查阅前一轮引用，权限变化立即关闭原文并清空受限回答', async ({ page }) => {
+  let release!: () => void
+  const blocked = new Promise<void>(resolve => { release = resolve })
+  let requests = 0
+  await fixtures(page, (endpoint, route) => {
+    if (endpoint === '/tutor/citations/ref-1') return route.fulfill({ json: sample.historical })
+    if (endpoint !== '/tutor/ask') return
+    if (++requests === 1) return stream(route, sample.withCitation)
+    return blocked.then(() => stream(route, [
+      sample.noMatch[0],
+      { event: 'delta', data: { text: '中断前一段未经核验的文字' } },
+      { event: 'error', data: { code: 'SOURCE_UNAVAILABLE', status: 'INCOMPLETE', message: '来源不可用，已隐藏本次回答。' } },
+    ]))
+  })
+  await page.goto('/#/learn/path-a/point-a/tutor')
+  const prompt = page.getByRole('textbox', { name: '向导师提问' })
+  await prompt.fill('问题一')
+  await prompt.press('Enter')
+  await expect(button(page, '查阅出处 1')).toBeVisible()
+  await prompt.fill('问题二')
+  const request = page.waitForRequest('**/tutor/ask')
+  await prompt.press('Enter')
+  await request
+  await button(page, '查阅出处 1').click()
+  await expect(page.getByRole('dialog')).toContainText(sample.historical.text)
+  release()
+  await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 2000 })
+  await expect(page.getByRole('alert')).toContainText('已隐藏本次回答')
+  await expect(page.locator('.exchange')).toHaveCount(0)
+  await expect(page.getByText(sample.historical.text)).toHaveCount(0)
+  await expect(page.getByText('中断前一段未经核验的文字')).toHaveCount(0)
+})

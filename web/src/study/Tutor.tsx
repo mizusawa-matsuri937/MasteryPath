@@ -70,6 +70,7 @@ export function Tutor({ scopeId, point, onAnswerReport, onAnswered, onReport, so
       const refused = error instanceof ApiError && (redacted(error.code) || [401,403].includes(error.status))
       const notice = controller.signal.aborted ? '已停止生成，原问题已保留。' : errorText(error)
       if (refused) {
+        setCitation(undefined)
         setHidden(turns.map(t => t.questionId))
         setExtra([])
         setError(notice)
