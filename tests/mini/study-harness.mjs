@@ -53,6 +53,7 @@ export function native(name, options = {}) {
   }
   return { page, requests, urls, scheduled, wx,
     lib: name => load(resolve(root, 'components/study-kit', name)),
+    pageLib: (dir, name) => load(resolve(root, 'pages', dir, name)),
     user: next => { user = next },
   }
 }
