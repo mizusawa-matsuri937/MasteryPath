@@ -306,3 +306,25 @@ def test_same_origin_static_entry_and_pdf_icon(database, tmp_path):
         assert c.get("/api/v1/health").json()["status"] == "ok"
         assert c.get("/api/v1/paths").status_code == 401
         assert c.get("/api/v1/does-not-exist").status_code == 404
+
+
+@pytest.mark.parametrize(
+    "encoding,marker,charset",
+    [
+        ("utf-16-le", b"\xff\xfe", "utf-16"),
+        ("utf-16-be", b"\xfe\xff", "utf-16"),
+        ("utf-8", b"", "utf-8"),
+    ],
+)
+def test_source_encoding_and_bytes_match(database, encoding, marker, charset):
+    with TestClient(create_app(database)) as c:
+        start(c)
+        library, _ = workspace(c)
+        message = "调度器选择就绪任务。"
+        source = marker + message.encode(encoding)
+        value = upload(c, library, "讲义.txt", source, "text/plain")
+        assert value["status"] == "READY"
+        r = c.get(PREFIX + f"/versions/{value['versionId']}/original")
+        assert r.status_code == 200 and r.content == source
+        assert r.headers["content-type"].lower() == f"text/plain; charset={charset}"
+        assert r.text == message

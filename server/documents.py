@@ -107,9 +107,12 @@ def original(version_id: str, session: Current):
         row = versions.require_source(db, learner, version_id)
         body = versions.original_bytes(db, version_id)
         name = quote(row["name"], safe="")
+        media_type = row["media_type"]
+        if media_type.startswith("text/") and body.startswith((b"\xff\xfe", b"\xfe\xff")):
+            media_type += "; charset=utf-16"
         return Response(
             body,
-            media_type=row["media_type"],
+            media_type=media_type,
             headers={
                 "Content-Disposition": f"inline; filename*=UTF-8''{name}",
                 "Content-Security-Policy": "default-src 'none'; frame-ancestors 'self'",
