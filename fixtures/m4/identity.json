@@ -27,7 +27,7 @@
     {"user":"s4","date":"2026-12-30","subscribed":true,"duePoints":["second"],"deliveryId":"receipt-2","callbacks":["FAILED","FAILED"],"messages":0,"inAppCount":1}
   ],
   "crossClient": {
-    "attemptId":"shared-attempt",
+    "attemptId":"student-attempt-1",
     "submittedBy":"s1",
     "submittedAnswer":"RR",
     "expectedResult":"incorrect",

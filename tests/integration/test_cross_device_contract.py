@@ -18,6 +18,9 @@ def test_m4_handoff_uses_one_server_binding_and_rechecks_the_deadline():
     assert client["miniSubmit"] == client["webReplay"] == policies["submit"]
     assert client["restrictedFeedback"] == policies["saved"]
     assert {"correctAnswer", "explanation", "referenceAnswer"}.isdisjoint(client["restrictedFeedback"])
+    assert provider["crossClient"]["attemptId"] == card["attemptId"]
+    assert provider["crossClient"]["submittedAnswer"] == client["miniSubmit"]["answer"]
+    assert provider["crossClient"]["submittedBy"] == policies["actor"]
     assert card["attemptId"] in client["links"]["question"]
     assert card["assignmentId"] in client["links"]["assignment"]
     assert card["assignmentId"] == policies["similar"]["assignmentId"]
