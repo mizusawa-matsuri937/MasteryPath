@@ -25,6 +25,7 @@ def db(monkeypatch):
         CREATE TABLE card_versions(id TEXT PRIMARY KEY);
         CREATE TABLE chunks(id TEXT PRIMARY KEY);
         CREATE TABLE test_events(attempt TEXT PRIMARY KEY, event TEXT);
+        CREATE TABLE coach_outbox(attempt_id TEXT PRIMARY KEY, delivered_at INTEGER);
         INSERT INTO learners VALUES('a'),('b');
         INSERT INTO points VALUES('path-a','point-a'),('path-a','point-b');
         INSERT INTO card_versions VALUES('card-1-v1');
@@ -69,6 +70,7 @@ def event(db, run, attempt, result, mastery):
         "mastery": mastery,
     }
     db.execute("INSERT INTO test_events VALUES(?,?)", (attempt, json.dumps(value)))
+    db.execute("INSERT INTO coach_outbox(attempt_id) VALUES(?)", (attempt,))
     return value
 
 

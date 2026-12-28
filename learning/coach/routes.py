@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from sqlite3 import Connection, Row
+from sqlite3 import Connection, Error, Row
 
 from fastapi import APIRouter
 from pydantic import Field
 
 from learning.providers.remote import ProviderError
 from learning.tutor import cards, shared
-from server.context import ApiError, Current, identifier
+from server.context import ApiError, Current, Session, identifier
 from server.http import error
 from server.inputs import Input, ObjectId
 
@@ -63,7 +63,7 @@ def refresh(db: Connection, run: Row, now: int) -> Snapshot | None:
         state.finish(db, run, "FAILED", "ACCESS_DENIED", now)
         return None
     if run["status"] in state.ACTIVE:
-        run = state.reconcile(db, run)
+        run = state.reconcile(db, run, now)
         if not point["active"]:
             run = state.finish(db, run, "FAILED", "POINT_INACTIVE", now)
         elif run["status"] == "RUNNING":
@@ -230,7 +230,7 @@ def advance(run_id: str, session: Current, data: Advance):
         if (
             original["status"] != "RUNNING"
             or run["status"] != "RUNNING"
-            or (expected < run["step_count"])
+            or expected < run["step_count"]
             or (run["ticket"] and run["expires_at"] > now)
         ):
             return views.view(db, run, current.restricted, now)
@@ -242,16 +242,34 @@ def advance(run_id: str, session: Current, data: Advance):
             "UPDATE coach_runs SET ticket=?,expires_at=? WHERE id=?", (ticket, now + 30_000, run_id)
         )
 
-    failed = None
     try:
-        step = decision.decide(session, request)
+        result = decision.decide(session, request)
     except decision.DecisionFailed as exc:
-        failed = str(exc)
+        result = str(exc)
     except ProviderError:
-        failed = "MODEL_UNAVAILABLE"
+        result = "MODEL_UNAVAILABLE"
     except ApiError as exc:
-        failed = "ACCESS_DENIED" if exc.status in {401, 403} else "MODEL_UNAVAILABLE"
+        result = "ACCESS_DENIED" if exc.status in {401, 403} else "MODEL_UNAVAILABLE"
 
+    try:
+        return apply_decision(session, run_id, ticket, request, result)
+    except Error:
+        # 本次写入的题卡与步骤已经一起撤销。释放自己的预约，使下一次请求可立即重试。
+        with session.transaction(write=True) as (db, learner):
+            db.execute(
+                "UPDATE coach_runs SET ticket=NULL,expires_at=NULL WHERE id=? AND learner_id=? AND ticket=?",
+                (run_id, learner, ticket),
+            )
+        raise
+
+
+def apply_decision(
+    session: Session,
+    run_id: str,
+    ticket: str,
+    request: decision.Context,
+    result: decision.Decision | str,
+):
     with session.transaction(write=True) as (db, learner):
         now = session.services.clock()
         current = refresh(db, state.read(db, learner, run_id), now)
@@ -259,8 +277,8 @@ def advance(run_id: str, session: Current, data: Advance):
             return forbidden()
         run = current.run
         if run["status"] == "RUNNING" and run["ticket"] == ticket:
-            if failed:
-                run = state.finish(db, run, "FAILED", failed, now)
+            if isinstance(result, str):
+                run = state.finish(db, run, "FAILED", result, now)
             elif (
                 current.point["name"] != request.point_name
                 or current.point["type"] != request.point_type
@@ -268,7 +286,7 @@ def advance(run_id: str, session: Current, data: Advance):
                 db.execute("UPDATE coach_runs SET ticket=NULL,expires_at=NULL WHERE id=?", (run_id,))
                 return error(409, "POINT_CHANGED", "知识点已修订，请重新获取下一步。")
             else:
-                run = record(db, current, now, step)
+                run = record(db, current, now, result)
             if run["reason"] == "ACCESS_DENIED":
                 return forbidden()
         return views.view(db, run, current.restricted, now)

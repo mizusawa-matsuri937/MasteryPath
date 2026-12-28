@@ -109,7 +109,7 @@ def view(db: Connection, run: Row, restricted: bool, now: int) -> dict:
             text += "\n" + _reading(db, run["learner_id"], step["chunk_id"])
         elif step["review_id"]:
             wrong = recent_wrong(db, run, now, attempt_id=step["review_id"])
-            text = f"回想这道题：{wrong['stem']}\n{text}" if wrong else "这道题目前不可用。"
+            text = f"回想这道题「{wrong['stem']}」\n{text}" if wrong else "这道题目前不可用。"
         if step["attempt_id"]:
             item = shared.assessment().get_attempt(db, run["learner_id"], step["attempt_id"], now)
             data.update(card=item["card"], feedback=item["feedback"])
