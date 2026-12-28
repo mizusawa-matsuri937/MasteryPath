@@ -62,4 +62,9 @@
     </view>
     <view class="arrow" />
   </navigator>
+  <view wx:if="{{pageCount > 1}}" class="row pager">
+    <button class="btn compact" disabled="{{!pageIndex || loading}}" bindtap="turn" data-step="-1">上一页</button>
+    <text class="muted">{{pageIndex + 1}} / {{pageCount}}</text>
+    <button class="btn compact" disabled="{{pageIndex + 1 >= pageCount || loading}}" bindtap="turn" data-step="1">下一页</button>
+  </view>
 </view>

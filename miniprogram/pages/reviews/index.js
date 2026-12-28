@@ -2,7 +2,7 @@ const api = require('../../common/api')
 const plan = require('../../common/plan')
 const platform = require('../../common/platform')
 
-const blank = { rows: [], overdue: 0, editing: '', date: '', time: '', active: '', error: '', feedback: '', notice: '' }
+const blank = { rows: [], pageCount: 1, pageIndex: 0, total: 0, start: 0, overdue: 0, editing: '', date: '', time: '', active: '', error: '', feedback: '', notice: '' }
 
 Page({
   data: Object.assign({ loading: true, busy: false }, blank),
@@ -26,15 +26,22 @@ Page({
     try {
       const result = await api.request('/reviews')
       if (this.view !== view || api.learnerId() !== actor) return
-      this.setData(plan.summary(result.items))
+      view.items = result.items
+      this.setData(plan.summary(result.items, this.data.pageIndex))
       api.updateBadge(result.items)
     } catch (error) {
       if (this.view !== view || api.learnerId() !== actor) return
-      this.setData({ rows: [], overdue: 0, error: api.errorText(error) })
+      this.setData(Object.assign({}, blank, { error: api.errorText(error) }))
       api.updateBadge([])
     } finally {
       if (this.view === view) this.setData({ loading: false })
     }
+  },
+  turn(event) {
+    if (!this.view || !this.view.items || this.data.loading || this.data.busy) return
+    this.cancel()
+    this.setData(plan.summary(this.view.items, this.data.pageIndex + Number(event.currentTarget.dataset.step)))
+    wx.pageScrollTo({ scrollTop: 0, duration: 180 })
   },
   find(event) {
     const id = event.currentTarget.dataset.id
@@ -65,7 +72,8 @@ Page({
     } catch (error) {
       if (!live()) return
       if ([401, 403].includes(error.status)) {
-        this.setData({ rows: [], overdue: 0, editing: '', error: '任务不可访问，请刷新复习清单。' })
+        view.items = null
+        this.setData(Object.assign({}, blank, { error: '任务不可访问，请刷新复习清单。' }))
         api.updateBadge([])
       } else this.setData({ feedback: api.errorText(error) })
     } finally {

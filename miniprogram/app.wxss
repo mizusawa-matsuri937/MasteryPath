@@ -120,3 +120,4 @@ button[disabled], .btn[disabled], .link[disabled] { color: #688077; background-c
 }
 .menu-title { font-weight: 550; font-size: 31rpx; }
 .menu-row .muted { display: block; margin-top: 5rpx; }
+.pager { margin: 30rpx 0; }

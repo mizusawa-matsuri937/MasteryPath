@@ -117,3 +117,27 @@ test('home can recommend an active point even if reviews fail, without inventing
   assert.equal(home.data.next, null)
   assert.equal(home.data.paths.length, 0)
 })
+
+test('large lists paginate the view while preserving the full count, scope and live permissions', async () => {
+  const items = Array.from({ length: 104 }, (_, i) => ({
+    ...due, roundId: 'r-' + i, pointId: 'pt-' + i, overdue: i < 40,
+  }))
+  const { badges } = setup({
+    '/reviews': () => ({ items }),
+    '/reviews/r-20/practice': () => ({ statusCode: 403, data: { code: 'ACCESS_DENIED', message: '已退班' } }),
+  })
+  await signIn()
+  wx.pageScrollTo = () => {}
+  const review = page('reviews')
+  await review.onShow()
+  assert.equal(review.data.total, 104)
+  assert.equal(review.data.overdue, 40)
+  assert.equal(review.data.rows.length, 20)
+  assert.equal(badges.at(-1).text, '99+')
+  review.turn(tap({ step: '1' }))
+  assert.equal(review.data.rows[0].roundId, 'r-20')
+  await review.practice(tap({ id: 'r-20' }))
+  review.turn(tap({ step: '-1' }))
+  assert.equal(review.data.total, 0)
+  assert.equal(review.data.rows.length, 0)
+})
