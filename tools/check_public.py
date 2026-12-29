@@ -118,10 +118,14 @@ def problems(path: Path, root: Path) -> list[str]:
 
 
 def working_files(root: Path) -> list[Path]:
-    """Use the Git index when present. Also support a source archive after a local build."""
+    """Scan the current worktree, including new files that haven't been staged."""
     if (root / ".git").exists():
-        output = subprocess.check_output(["git", "ls-files", "-z"], cwd=root)
-        return [Path(p) for p in output.decode().split("\0") if p]
+        def files(*options: str) -> set[Path]:
+            raw = subprocess.check_output(["git", "ls-files", "-z", *options], cwd=root)
+            return {Path(os.fsdecode(name)) for name in raw.split(b"\0") if name}
+
+        current = files("--cached", "--others", "--exclude-standard")
+        return sorted(current - files("--deleted"))
     generated = {
         ".venv",
         ".local",
@@ -143,7 +147,7 @@ def working_files(root: Path) -> list[Path]:
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--archive", type=Path, help="检查已解压的交付树，默认只检查 Git 跟踪文件")
+    parser.add_argument("--archive", type=Path, help="检查已解压的交付树，默认检查工作区内受控和新增未忽略文件")
     options = parser.parse_args()
     if options.archive:
         root = options.archive.resolve(strict=True)
