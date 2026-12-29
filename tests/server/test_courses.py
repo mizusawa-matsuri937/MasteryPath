@@ -1,6 +1,7 @@
 """本班身份、邀请码的提交重验、重复加入和撤销后的历史保留。"""
 
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from threading import Barrier
 
 import pytest
@@ -42,6 +43,50 @@ def grant(teacher, course, username, grant=True, status=200):
         status,
         json={"username": username, "grant": grant},
     )
+
+
+def test_course_list_batches_reads_without_mixing_roles_or_invites(teacher, factory, clock, monkeypatch):
+    store = teacher.app.state.services.database
+    connection = store.connection
+    reads = 0
+
+    def count_select(sql):
+        nonlocal reads
+        if sql.lstrip().upper().startswith("SELECT"):
+            reads += 1
+
+    @contextmanager
+    def traced(**options):
+        with connection(**options) as db:
+            db.set_trace_callback(count_select)
+            yield db
+
+    def listing():
+        nonlocal reads
+        reads = 0
+        items = teacher.get(API + "/courses").json()["items"]
+        return items, reads
+
+    monkeypatch.setattr(store, "connection", traced)
+    courses = [create(teacher, inviteExpiresAt=timestamp(clock.now + 60000))]
+    items, one_course = listing()
+    assert items == courses
+    courses.extend(create(teacher) for _ in range(7))
+    with TestClient(factory()) as other:
+        register(other, "course-reader")
+        student = join(other, courses[0])
+        grant(teacher, courses[1], "course-reader")
+        visible = other.get(API + "/courses").json()["items"]
+        assert visible == [other.get(f"{API}/courses/{courses[1]['id']}").json(), student]
+        assert [item["role"] for item in visible] == ["ASSISTANT", "STUDENT"]
+        assert all("inviteCode" not in item and "inviteExpiresAt" not in item for item in visible)
+    courses[0] = call(teacher, f"/courses/{courses[0]['id']}/invite")
+    items, eight_courses = listing()
+    assert items == list(reversed(courses))
+    assert eight_courses == one_course
+    with store.transaction(write=True) as db:
+        db.execute("UPDATE accounts SET qualification='NONE' WHERE username='teacher-a'")
+    assert teacher.get(API + "/courses").status_code == 403
 
 
 def test_preview_code_reset_exact_expiry_and_repeated_join(teacher, factory, clock, monkeypatch):

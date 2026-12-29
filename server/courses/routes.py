@@ -13,7 +13,7 @@ from server.identity.passwords import Username
 from server.inputs import Input, Name
 from server.review.schedule import parse_instant
 
-from . import require_course
+from . import checked_role, require_course
 
 router = APIRouter(prefix="/courses")
 
@@ -40,27 +40,41 @@ class Assistant(Input):
     grant: bool
 
 
+def _summaries(db: Connection, learner: str, course: str | None = None) -> list[dict]:
+    user = require_account(db, learner)
+    query = """
+        SELECT c.id,c.name,c.term,c.teacher_id,a.display_name AS teacherName,m.role,
+               i.code,i.expires_at,
+               (SELECT count(*) FROM course_members s
+                WHERE s.course_id=c.id AND s.role='STUDENT') AS studentCount
+        FROM course_members m JOIN courses c ON m.course_id=c.id
+        LEFT JOIN accounts a ON a.learner_id=c.teacher_id
+        LEFT JOIN course_invites i ON m.role='TEACHER' AND i.course_id=c.id AND i.revoked_at IS NULL
+        WHERE m.learner_id=:learner AND c.active=1
+    """
+    query += (
+        " AND m.course_id=:course" if course is not None else " ORDER BY m.joined_at DESC,m.rowid DESC"
+    )
+    items = []
+    for row in db.execute(query, {"learner": learner, "course": course}):
+        role = checked_role(user, row)
+        if row["teacherName"] is None:
+            raise denied()
+        item = {key: row[key] for key in ("id", "name", "term", "teacherName", "studentCount", "role")}
+        if role == "TEACHER":
+            item.update(
+                inviteCode=row["code"],
+                inviteExpiresAt=timestamp(row["expires_at"]) if row["expires_at"] else None,
+            )
+        items.append(item)
+    return items
+
+
 def _details(db: Connection, learner: str, course: str) -> dict:
-    role = require_course(db, learner, course)
-    row = db.execute(
-        """SELECT c.id,c.name,c.term,a.display_name AS teacherName,
-                  (SELECT count(*) FROM course_members m WHERE m.course_id=c.id AND m.role='STUDENT') AS studentCount
-           FROM courses c JOIN accounts a ON a.learner_id=c.teacher_id WHERE c.id=?""",
-        (course,),
-    ).fetchone()
-    if not row:
+    items = _summaries(db, learner, course)
+    if not items:
         raise denied()
-    result = dict(row) | {"role": role}
-    if role == "TEACHER":
-        invite = db.execute(
-            "SELECT code,expires_at FROM course_invites WHERE course_id=? AND revoked_at IS NULL",
-            (course,),
-        ).fetchone()
-        result.update(
-            inviteCode=invite["code"] if invite else None,
-            inviteExpiresAt=timestamp(invite["expires_at"]) if invite and invite["expires_at"] else None,
-        )
-    return result
+    return items[0]
 
 
 def _rotate(db: Connection, course: str, raw: str | None, now: int) -> dict:
@@ -153,13 +167,7 @@ def _members(db: Connection, course: str) -> dict:
 @router.get("")
 def list_courses(session: Current):
     with session.transaction() as (db, learner):
-        require_account(db, learner)
-        courses = db.execute(
-            """SELECT c.id FROM course_members m JOIN courses c ON m.course_id=c.id
-                              WHERE m.learner_id=? AND c.active=1 ORDER BY m.joined_at DESC,m.rowid DESC""",
-            (learner,),
-        ).fetchall()
-        return {"items": [_details(db, learner, c["id"]) for c in courses]}
+        return {"items": _summaries(db, learner)}
 
 
 @router.post("", status_code=201)
