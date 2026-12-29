@@ -1,4 +1,4 @@
-# MasteryPath Nginx HTTPS 反向代理模板（Linux 生产基线）
+# MasteryPath 域名站点模板，使用 Ubuntu 24.04 自带 Nginx 1.24 的 HTTP/2 语法。
 # 部署前请将 masterypath.example.edu 与证书路径替换为受控生产域名及实际证书文件，
 # 并在 /etc/masterypath/masterypath.env 中把同一域名加入 MP_ALLOWED_HOSTS。
 # 私钥文件应保持 0600 权限且严禁提交至代码仓库。
@@ -17,9 +17,10 @@ server {
 }
 
 server {
-    listen 443 ssl default_server;
-    listen [::]:443 ssl default_server;
+    listen 443 ssl http2 default_server;
+    listen [::]:443 ssl http2 default_server;
     server_name _;
+    ssl_protocols TLSv1.2 TLSv1.3;
     ssl_reject_handshake on;
 }
 
@@ -34,9 +35,8 @@ server {
 }
 
 server {
-    listen 443 ssl;
-    listen [::]:443 ssl;
-    http2 on;
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
     server_name masterypath.example.edu;
 
     server_tokens off;
