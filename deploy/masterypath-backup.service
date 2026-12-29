@@ -1,6 +1,8 @@
 [Unit]
 Description=MasteryPath daily database backup
 After=local-fs.target
+RequiresMountsFor=/var/backups/masterypath
+AssertPathIsMountPoint=/var/backups/masterypath
 
 [Service]
 Type=oneshot
