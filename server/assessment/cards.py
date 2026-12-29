@@ -4,6 +4,7 @@ import json
 from collections.abc import Iterator
 from contextlib import contextmanager
 from sqlite3 import Connection, IntegrityError, Row
+from uuid import NAMESPACE_URL, uuid5
 
 from server.context import ApiError, denied, identifier, timestamp
 from server.inputs import has_content
@@ -239,6 +240,7 @@ def issue(
     mistake_id: str | None = None,
     run_id: str | None = None,
     parent_attempt_id: str | None = None,
+    review_round_id: str | None = None,
 ) -> dict:
     if not db.in_transaction:
         raise RuntimeError("签发题卡必须使用显式事务。")
@@ -267,7 +269,9 @@ def issue(
             or version_id != load_version(db, parent["card_version"], latest=True)["id"]
         ):
             raise denied()
-    if source == "REVIEW" and parent_attempt_id is None:
+    if (source == "REVIEW" and parent_attempt_id is None) or (
+        review_round_id is not None and source != "REVIEW"
+    ):
         raise denied()
     with _issue_savepoint(db):
         if version_id is not None:
@@ -296,8 +300,15 @@ def issue(
                 now=now,
             )
             version = load_version(db, version_id)
+        # 仅从到期清单打开时，按服务端核验的轮次、原题和题版恢复同一份练习。
+        # 即使主动重练的原题也来自复习，它仍有独立标识。
+        if review_round_id is None:
+            attempt_id = identifier()
+        else:
+            key = json.dumps([learner_id, review_round_id, parent_attempt_id, version_id])
+            attempt_id = str(uuid5(NAMESPACE_URL, "masterypath:review:" + key))
         binding = {
-            "id": identifier(),
+            "id": attempt_id,
             "learner_id": learner_id,
             "scope_id": scope_id,
             "point_id": point_id,
@@ -309,7 +320,21 @@ def issue(
             "parent_attempt_id": parent_attempt_id,
             "issued_at": now,
         }
-        require_submission(access.visibility(db, binding, now))
+        pending = None
+        if review_round_id is not None:
+            pending = db.execute(
+                """SELECT a.*,b.attempt_id AS answered FROM attempts a
+                   LEFT JOIN answers b ON b.attempt_id=a.id WHERE a.id=?""",
+                (attempt_id,),
+            ).fetchone()
+            if pending:
+                if any(pending[k] != v for k, v in binding.items() if k != "issued_at"):
+                    raise denied()
+                if pending["answered"] is not None:
+                    raise ApiError(409, "ATTEMPT_CONFLICT", "本轮复习已完成，请刷新清单。")
+        require_submission(access.visibility(db, pending or binding, now))
+        if pending:
+            return public_card(pending, version)
         issued = db.execute(
             """INSERT INTO attempts(id,learner_id,scope_id,point_id,card_version,source,
                                    assignment_id,mistake_id,run_id,parent_attempt_id,issued_at)

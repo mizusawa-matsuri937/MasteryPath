@@ -106,8 +106,9 @@ def redeliver(session: Session, attempt_id: str) -> bool:
 
 
 def reissue(
-    db: Connection, learner_id: str, attempt_id: str, now: int, *, reviewing: bool = False
+    db: Connection, learner_id: str, attempt_id: str, now: int, *, review_round_id: str | None = None
 ) -> dict:
+    reviewing = review_round_id is not None
     binding = owned_attempt(db, learner_id, attempt_id)
     view = access.visibility(db, binding, now)
     if binding["mistake_id"] and not view.can_submit:
@@ -138,6 +139,7 @@ def reissue(
         mistake_id=binding["mistake_id"],
         run_id=binding["run_id"],
         parent_attempt_id=attempt_id,
+        review_round_id=review_round_id,
     )
 
 
@@ -170,7 +172,7 @@ def practice(db: Connection, learner_id: str, round_id: str, now: int) -> dict:
     )
     for candidate in candidates:
         try:
-            return reissue(db, learner_id, candidate["id"], now, reviewing=True)
+            return reissue(db, learner_id, candidate["id"], now, review_round_id=row["id"])
         except ApiError as exc:
             if exc.code != "CARD_UNAVAILABLE" and not (withdrawn and exc.code == "ANSWER_RESTRICTED"):
                 raise

@@ -1,14 +1,17 @@
 """复习排期的历史反算、人工改期与到期边界。"""
 
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
+from threading import Barrier
 
 import pytest
 from fastapi.testclient import TestClient
 
-from server.assessment import access, issue
+from server.assessment import access, issue, pause_card, restore_card
 from server.review.schedule import DAY, MINUTE, counts, plan
 
 from .test_assessment import API, another, as_millis, self_card, send
+from .test_identity import call, login, register
 
 
 def test_factor_floor_half_up_interval_cap_and_no_time_decay():
@@ -152,6 +155,69 @@ def test_open_only_has_no_progress_and_keeps_due_until_valid_grade(client, study
             db, study["learner_id"], study["scope_id"], clock.now - 1, clock.now + 1, now=clock.now
         )
         assert completed == {"completed": 1, "due": 1}
+
+
+def test_two_sessions_resume_one_unanswered_review_but_manual_retry_is_new(
+    client, study, clock, factory
+):
+    credentials, _ = register(client)
+    call(client, "/auth/claim", json={"confirm": True})
+    send(client, self_card(client, study), "RR")
+    clock.now += 10 * MINUTE
+    [due] = client.get(API + "/reviews").json()["items"]
+    path = f"/reviews/{due['roundId']}/practice"
+    with TestClient(factory()) as phone, TestClient(factory()) as other:
+        login(phone, credentials)
+        register(other, "other-learner")
+        gate = Barrier(2)
+
+        def enter(device):
+            gate.wait(timeout=8)
+            return call(device, path, 201)
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first, second = pool.map(enter, [client, phone])
+        assert first == second
+        clock.now += MINUTE
+        assert call(phone, path, 201) == first
+        assert call(other, path, 403)["code"] == "ACCESS_DENIED"
+        postponed = "2026-12-30T19:20:00+08:00"
+        reschedule(client, due["roundId"], postponed)
+        assert call(phone, path, 409)["code"] == "REVIEW_NOT_DUE"
+        clock.now = as_millis(postponed)
+        assert call(phone, path, 201) == first
+        saved = send(phone, first, "FCFS")
+        assert send(client, second, "FCFS") == saved and saved["mastery"] == 0.2
+        assert send(client, second, "RR", 409)["code"] == "ATTEMPT_CONFLICT"
+        assert client.post(API + path).status_code == 403
+        clock.now += DAY
+        [next_due] = client.get(API + "/reviews").json()["items"]
+        again = another(client, first)
+        next_path = f"/reviews/{next_due['roundId']}/practice"
+        resumed = call(phone, next_path, 201)
+        assert resumed["attemptId"] not in (again["attemptId"], first["attemptId"])
+        assert resumed["parentAttemptId"] == first["attemptId"]
+        assert call(client, next_path, 201) == resumed
+
+
+def test_pending_review_rechecks_reported_and_replaced_version(client, study, clock):
+    db = client.app.state.services.database
+    card = {"kind": "SHORT", "stem": "旧题", "correctAnswer": "FCFS"}
+    with db.transaction(write=True) as conn:
+        original = issue(conn, **study, source="TUTOR", now=clock.now, card=card)
+    send(client, original, "RR")
+    clock.now += 10 * MINUTE
+    [due] = client.get(API + "/reviews").json()["items"]
+    path = f"/reviews/{due['roundId']}/practice"
+    old = call(client, path, 201)
+    with db.transaction(write=True) as conn:
+        pause_card(conn, original["cardVersion"])
+    assert call(client, path, 409)["code"] == "CARD_UNAVAILABLE"
+    with db.transaction(write=True) as conn:
+        version = restore_card(conn, original["cardVersion"], card | {"stem": "修订题"}, clock.now)
+    new = call(client, path, 201)
+    assert new["attemptId"] != old["attemptId"] and new["cardVersion"] == version
+    assert call(client, path, 201) == new
 
 
 def test_after_midnight_overdue_does_not_advance_automatically(client, study, clock):
