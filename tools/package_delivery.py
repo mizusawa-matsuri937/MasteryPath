@@ -14,16 +14,17 @@ import tarfile
 import tempfile
 from collections import Counter
 from pathlib import Path, PurePosixPath
-from urllib.parse import unquote
 from zipfile import BadZipFile, ZipFile
 
 try:
     from tools.check_public import CHECKS as _PUBLIC_CHECKS
     from tools.check_public import PRIVATE_DIRS as _PUBLIC_PRIVATE_DIRS
+    from tools.doc_links import check_markdown_links
     from tools.make_handouts import make_pdf as _host_make_pdf
 except ImportError:
     from check_public import CHECKS as _PUBLIC_CHECKS
     from check_public import PRIVATE_DIRS as _PUBLIC_PRIVATE_DIRS
+    from doc_links import check_markdown_links
     from make_handouts import make_pdf as _host_make_pdf
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -368,34 +369,8 @@ def _read_archive_text(root: Path, rel: str) -> str:
 
 
 def _check_archive_links(root: Path) -> str:
-    files = [root / "README.md", root / "AGENTS.md"]
-    for base in files:
-        _require(base.is_file() and root in base.resolve().parents, (base.name, "基础文档缺失"))
-    for folder in ("docs", "contracts", "deploy"):
-        directory = root / folder
-        if directory.is_dir():
-            files.extend(sorted(directory.glob("*.md")))
-    evidence_dir = root / "evidence"
-    if evidence_dir.is_dir():
-        files.extend(sorted(evidence_dir.rglob("*.md")))
-    checked = 0
-    for path in files:
-        content = path.read_text(encoding="utf-8")
-        for href in re.findall(r"\]\(([^)]+)\)", content):
-            if href.startswith(("http://", "https://", "mailto:")):
-                continue
-            rel, _, key = unquote(href).partition("#")
-            other = (path.parent / rel).resolve() if rel else path.resolve()
-            _require(other.exists() and root in other.parents, (path.name, href))
-            if key:
-                headings = re.findall(r"^#{1,6} (.+)$", other.read_text(encoding="utf-8"), re.MULTILINE)
-                ids = {
-                    re.sub(r"[^\w -]", "", heading.lower()).strip().replace(" ", "-")
-                    for heading in headings
-                }
-                _require(key in ids, (path.name, href, "无此标题"))
-            checked += 1
-    return f"本地引用 {checked} 处均可定位"
+    # Only use the host's validator. Do not import or run anything from the supplied tree.
+    return check_markdown_links(root, (path.relative_to(root) for path in root.rglob("*") if path.is_file()))
 
 
 def _check_archive_plan(root: Path) -> str:

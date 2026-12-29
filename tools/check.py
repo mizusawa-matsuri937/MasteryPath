@@ -2,9 +2,15 @@
 import json
 import re
 from collections import Counter
-from urllib.parse import unquote
 
-from make_handouts import ROOT, make_pdf
+if __package__:
+    from .check_public import working_files
+    from .doc_links import check_markdown_links
+    from .make_handouts import ROOT, make_pdf
+else:
+    from check_public import working_files
+    from doc_links import check_markdown_links
+    from make_handouts import ROOT, make_pdf
 
 
 def require(condition, context):
@@ -17,25 +23,7 @@ def read(path):
 
 
 def check_links():
-    files = [ROOT / "README.md", ROOT / "AGENTS.md"]
-    files.extend(sorted((ROOT / "docs").glob("*.md")))
-    files.extend(sorted((ROOT / "contracts").glob("*.md")))
-    files.extend(sorted((ROOT / "deploy").glob("*.md")))
-    files.extend(sorted((ROOT / "evidence").rglob("*.md")))
-    checked = 0
-    for path in files:
-        for href in re.findall(r"\]\(([^)]+)\)", read(path)):
-            if href.startswith(("http://", "https://", "mailto:")):
-                continue
-            rel, _, key = unquote(href).partition("#")
-            other = (path.parent / rel).resolve() if rel else path
-            require(other.exists() and ROOT in other.parents, (path.name, href))
-            if key:
-                headings = re.findall(r"^#{1,6} (.+)$", read(other), re.MULTILINE)
-                ids = {re.sub(r"[^\w -]", "", h.lower()).strip().replace(" ", "-") for h in headings}
-                require(key in ids, (path.name, href, "无此标题"))
-            checked += 1
-    print(f"本地引用 {checked} 处均可定位")
+    print(check_markdown_links(ROOT, working_files(ROOT)))
 
 
 def check_plan():
