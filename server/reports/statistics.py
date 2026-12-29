@@ -2,13 +2,12 @@
 
 import json
 from collections import Counter
-from datetime import timedelta
 from sqlite3 import Connection, Row
 
-from server.review.schedule import counts
+from server.review.schedule import BEIJING_OFFSET, DAY, counts
 
 from .disclosure import MINIMUM, frequencies, point_means
-from .windows import Window, classroom_scope, local_day, personal_scope
+from .windows import Window, classroom_scope, personal_scope
 
 _LATEST = """
     WITH ranked AS (
@@ -61,22 +60,23 @@ def _bindings(scope: str, span: Window, users: list[str]) -> dict:
 
 
 def _activity(db: Connection, learner: str, scope: str, span: Window) -> tuple[int, int]:
+    # 同日多次判分都计入作答数。连续天数可回溯到统计期前，因此起点仅限制计数。
     rows = db.execute(
-        """SELECT b.saved_at FROM answers b JOIN attempts a ON a.id=b.attempt_id
-                       WHERE a.learner_id=? AND a.scope_id=? AND b.saved_at<?
-                         AND b.result IN ('correct','incorrect') ORDER BY b.saved_at DESC""",
-        (learner, scope, span.end),
+        """SELECT (b.saved_at + ?) / ? AS study_day,
+                  count(CASE WHEN b.saved_at>=? THEN 1 END) AS graded
+           FROM answers b JOIN attempts a ON a.id=b.attempt_id
+           WHERE a.learner_id=? AND a.scope_id=? AND b.saved_at<?
+             AND b.result IN ('correct','incorrect')
+           GROUP BY study_day ORDER BY study_day DESC""",
+        (BEIJING_OFFSET, DAY, span.start, learner, scope, span.end),
     )
     streak = total = 0
-    last = local_day(span.end - 1)
+    last = (span.end - 1 + BEIJING_OFFSET) // DAY
     for row in rows:
-        stamp = row["saved_at"]
-        if stamp >= span.start:
-            total += 1
-        current = local_day(stamp)
-        if current == last - timedelta(days=streak):
+        total += row["graded"]
+        if row["study_day"] == last - streak:
             streak += 1
-        elif current < last - timedelta(days=streak) and stamp < span.start:
+        elif not row["graded"]:
             break
     return total, streak
 
