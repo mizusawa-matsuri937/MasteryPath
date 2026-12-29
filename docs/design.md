@@ -29,4 +29,4 @@
 
 ## evidence
 
-[阶段记录](../evidence/README.md)按里程碑归档。[性能目标](spec.md#performance)与实测环境分别列出。生成题、模型不可用时的操作和教师抽样方法见[生成内容核对](ai-quality.md)。
+[阶段记录](../evidence/README.md)按里程碑归档。[云端联调](../evidence/cloud-demo.md)单列网页、微信开发者工具和备份恢复的实测范围。[性能目标](spec.md#performance)与实测环境分别列出。生成题、模型不可用时的操作和教师抽样方法见[生成内容核对](ai-quality.md)。
