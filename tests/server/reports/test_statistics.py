@@ -6,7 +6,7 @@ import pytest
 
 from server.context import ApiError
 from server.reports.disclosure import frequencies
-from server.reports.statistics import classroom, personal
+from server.reports.statistics import _activity, classroom, personal
 from server.reports.windows import Window
 from server.review.schedule import MINUTE, parse_instant, reschedule
 
@@ -59,6 +59,30 @@ def test_period_end_last_grade_same_millisecond_streak_gaps_and_open_ignored(roo
         assert latest["points"][0]["mastery"] == 0.9 and latest["points"][0]["mastered"]
         assert latest["streakDays"] == 1
         assert personal(db, "s2", "alpha", PERIOD)["status"] == "EMPTY"
+
+
+def test_activity_aggregates_by_beijing_day_including_prior_streak(room):
+    store, _ = room
+    midnight = instant(30, 0)
+    period = Window.dates("2026-12-30", "2026-12-30", midnight + 20)
+    with store.transaction(write=True) as db:
+        answer(db, "s1", "p1", midnight - 1, "incorrect")
+        for n in range(21):
+            answer(db, "s1", "p1", midnight + n, "correct")
+        answer(db, "s1", "p2", midnight + 20, "ungraded")
+        answer(db, "s1", "p1", midnight + 21, "correct")
+        answer(db, "s2", "p1", midnight, "correct")
+    with store.transaction() as db:
+        rows = 0
+
+        def count_rows(cursor, values):
+            nonlocal rows
+            rows += 1
+            return sqlite3.Row(cursor, values)
+
+        db.row_factory = count_rows
+        assert _activity(db, "s1", "alpha", period) == (21, 2)
+        assert rows <= 2
 
 
 @pytest.mark.parametrize(

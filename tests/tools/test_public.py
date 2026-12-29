@@ -1,3 +1,5 @@
+import os
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -43,3 +45,28 @@ def test_source_archive_build_does_not_require_a_git_index(tmp_path):
     (tmp_path / "web/index.html").touch()
     (tmp_path / "secret.key").touch()
     assert set(working_files(tmp_path)) == {Path("web/index.html"), Path("secret.key")}
+
+
+def test_worktree_checks_new_files_and_distinguishes_removed_files(tmp_path, monkeypatch):
+    from tools.check_public import working_files
+
+    # Isolate this scratch repository even when the parent process uses an alternate index.
+    for key in list(os.environ):
+        if key.startswith("GIT_"):
+            monkeypatch.delenv(key)
+
+    def git(*args):
+        subprocess.run(["git", *args], cwd=tmp_path, check=True)
+
+    git("init", "-q")
+    (tmp_path / ".gitignore").write_text(".local/\n")
+    (tmp_path / "old.md").write_text("obsolete")
+    (tmp_path / "kept.md").write_text("existing")
+    git("add", ".gitignore", "old.md", "kept.md")
+    (tmp_path / "old.md").unlink()
+    (tmp_path / ".local").mkdir()
+    (tmp_path / ".local/config.json").write_text("{}")
+    (tmp_path / "new file.md").write_text("sk-" + "x" * 32)
+    assert set(working_files(tmp_path)) == {Path(".gitignore"), Path("kept.md"), Path("new file.md")}
+    assert problems(Path("new file.md"), tmp_path)
+    assert problems(Path("old.md"), tmp_path) == ["交付文件缺失"]

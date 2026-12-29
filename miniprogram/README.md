@@ -26,7 +26,13 @@ python3 tools/wechat.py prepare
 
 导入第二条命令显示的目录，在微信开发者工具选择已授权的测试号并编译。第三条命令为本次演练建立独立数据库，关闭生成和推送。小程序和 Web 使用同一服务及同一账号。第一次通过微信建档的账号没有现成作业，体验既有课程可先用演练学生账号登录两端。请用尚未关联过的微信身份与该账号绑定，避免先创建另一账号。每次重新生成工程都需导入新副本。停止服务用 Ctrl+C。
 
-如遇 `ORIGIN_DENIED`，检查是否误用游客工程、是否导入旧副本，以及当前副本的应用标识是否与后端配置一致。小程序统一携带 `X-MP-Client: miniprogram`，开发者工具的同站请求还需通过官方来源核验。请勿关闭服务端同源检查。
+如遇 `ORIGIN_DENIED`，检查是否误用游客工程、是否导入旧副本，以及当前副本的应用标识是否与后端配置一致。小程序统一携带 `X-MP-Client: miniprogram`。开发工具向本机和远程 HTTPS 站点发请求时，浏览器的来源分类可能不同。反向代理应保留原始来源、请求模式、客户端标记和 User-Agent，并正确传递 HTTPS 协议。请勿关闭服务端同源检查。
+
+### 与已部署的网页共用课堂
+
+用 `python3 tools/wechat.py prepare --api https://example.edu/api/v1` 构建副本，替换为网页实际使用的 API 地址。只需在云端的同一个服务配置应用标识和换证凭据，无需启动本机 `serve --demo`。先用网页账号密码登录小程序，确认课程后在「我的」绑定微信。首次微信登录直接确认建档会创建独立账号。
+
+若仅使用公网 IP，按[测试号指南](https://developers.weixin.qq.com/miniprogram/dev/devtools/sandbox.html)在独立的受控开发副本中调试。开发者工具的临时选项也会跳过 TLS 证书校验，使用前应单独验证站点证书。请勿把这种设置带入正式工程，或把调试成功当成真机正式版验收。
 
 真机使用部署方的 HTTPS 服务。配置微信后台的 request、uploadFile、downloadFile 合法域名，并按应用实际使用情况完成用户隐私保护指引。运行 `python3 tools/wechat.py prepare --api https://example.edu/api/v1`，将示例地址替换为该服务的真实地址，再从开发者工具导入、编译和预览。服务端应用、提醒模板与平台环境要对应。详见[微信服务配置](../server/wechat/README.md)与[换证及消息契约](../contracts/m4-wechat.md)。
 

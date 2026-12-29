@@ -1,4 +1,4 @@
-# 个人学习空间的每日备份与恢复
+# 学习空间与课程的每日备份
 
 业务表、原件、题卡、作答快照、排期、问答引用和检索索引放在同一个 SQLite 数据库。服务运行时用 SQLite 在线备份接口取得一致快照。直接复制正在写入的主文件可能遗漏 WAL 中的提交。
 
@@ -23,17 +23,28 @@ MP_DB=.local/restored.sqlite3 .venv/bin/python -m uvicorn server.main:app --host
 
 ## Linux 定时执行
 
-部署模板为 [服务单元](masterypath-backup.service) 和 [定时器](masterypath-backup.timer)。模板使用 `masterypath` 系统用户、`/opt/masterypath` 工程、`/var/lib/masterypath/masterypath.sqlite3` 数据库及 `/var/backups/masterypath` 独立备份目录。安装前按实际环境更新服务单元，确保专用用户能读取数据库及 WAL、持有备份目录。将模板放入 `/etc/systemd/system/` 后，由部署维护者运行以下命令。
+[备份服务](masterypath-backup.service)和应用从同一个环境文件读取 `MP_DB`。两者都以 `masterypath` 用户运行，数据库及 WAL 应位于 `/var/lib/masterypath` 内。恢复后若改用其他路径，需同时核对两个服务的 `ReadWritePaths`。
+
+将独立卷挂在 `/var/backups/masterypath`，挂载后再给服务用户写权限。服务会等待挂载并检查目录是否确为挂载点。若卷掉线或漏挂，任务启动失败，避免把全备写进系统盘。更换备份目录时同步调整 `RequiresMountsFor`、`AssertPathIsMountPoint`、`ReadWritePaths` 和 `--directory`。直接调用 Python 脚本不经过 systemd，需自己检查目标卷。
+
+安装服务及[定时器](masterypath-backup.timer)后，先检查实际设备，再手动备份并复核。以下命令由部署管理员执行。
 
 ```sh
-systemctl daemon-reload
-systemctl start masterypath-backup.service
-systemctl status masterypath-backup.service
-systemctl enable --now masterypath-backup.timer
+set -e
+cd /opt/masterypath
+findmnt --mountpoint /var/backups/masterypath
+sudo systemctl daemon-reload
+sudo systemctl start masterypath-backup.service
+day=$(TZ=Asia/Shanghai date +%F)
+sudo -u masterypath .venv/bin/python -m deploy.backup verify \
+  --snapshot "/var/backups/masterypath/full-$day"
+sudo systemctl enable --now masterypath-backup.timer
 systemctl list-timers masterypath-backup.timer
 ```
 
-每天北京时间 02:10 开始全备。停机错过的任务会在定时器恢复后补做当日备份，无法补回过去日期的数据。使用 `journalctl -u masterypath-backup.service` 检查失败，定期在独立路径演练恢复。测试未在开发机启用系统定时任务。
+每天北京时间 02:10 开始全备。停机后只补做当日备份，无法补回停机期间的数据。挂载失败可查 `journalctl -u masterypath-backup.service`，恢复挂载后手动重跑上面的命令。
+
+若当天将 `MP_DB` 切换到恢复后的新文件，已有同日快照会触发同源保护。保留旧快照，把 `--directory` 改为已挂载卷内的新子目录，校验命令也指向该子目录。挂载检查仍针对卷根目录。修改服务后执行 `sudo systemctl daemon-reload`，再次备份并核验。
 
 ## 迭代二的每日快照和两轮恢复验收
 
