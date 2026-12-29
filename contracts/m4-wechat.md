@@ -2,6 +2,10 @@
 
 沿用 [M3 身份与授权](m3.md)。所有 HTTP 入口以 `/api/v1` 开头，失败体为 `{code,message}`。客户端先以 `GET /session` 取得访客会话。Web 使用 `GET /auth/me` 恢复身份，小程序冷启动后重新登录。Web 自动携带同源 HttpOnly 会话，小程序在当前进程内保留 `mp_session`，所有小程序请求均附 `X-MP-Client: miniprogram`。开发工具的同站请求须来自与服务端应用标识匹配的官方来源，此标记不授予业务权限。普通业务请求均附 `X-MP-Learner` 比对当前身份。登录成功使用服务端新会话。换号后丢弃旧页面、待处理请求和草稿，不从查询串、扫码结果或客户端字段信任账号标识。
 
+### 微信开发者工具连接远程服务
+
+开发者工具访问远程 HTTPS 地址时可能发送 `Sec-Fetch-Site: cross-site`。仅在无 `Origin`、单一小程序标记、`Sec-Fetch-Mode: cors`、开发者工具 User-Agent 和精确的 `https://servicewechat.com/<当前应用标识>/devtools/page-frame.html` 来源同时满足时识别该请求。来源标记只用于识别请求场景，服务不开放浏览器跨域授权。客户端仍须独立建立会话、验证账号与课程权限。
+
 ## 入站
 
 | 方法与路径 | 输入、成功响应和失败行为 |
